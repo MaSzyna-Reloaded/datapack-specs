@@ -69,6 +69,7 @@ Każdy niezależnie poruszany element ma node o pivocie w miejscu jego obrotu al
 | `vehicle.mirror.<end>.<side>` | Lustro |
 | `vehicle.wiper.<n>` | Mechanizm wycieraczki |
 | `vehicle.cooling_shutter.<n>` | Żaluzja chłodzenia |
+| `vehicle.part.<name>` | Element interaktywny; `<name>` wybiera autor (§7) |
 
 `end` przyjmuje `front` lub `rear`, `side` przyjmuje `left`, `right` albo `center`; system przewodu identyfikuje np. `brake` lub `supply`. Indeksy `<n>` są liczone od zera, według kolejności od przodu ku tyłowi. Wzorce są notacją dokumentu, a eksporter zapisuje konkretne identyfikatory.
 
@@ -118,6 +119,7 @@ Kanały są wartościami wejściowymi konkretnej instancji. Nazwy w tym dokumenc
 | `wiper.<n>.phase` | number [0,1] | Faza cyklu wycieraczki |
 | `cab.<n>.occupied` | bool | Zajęcie kabiny |
 | `display.destination.text` | string | Tekst kierunku |
+| `part.<name>.position` | liczba [0,1] | Położenie elementu interaktywnego, 0 = poza spoczynkowa modelu (§7) |
 
 Analogiczne kanały drzwi i stopni po prawej stronie używają `right`. Kanały nowych urządzeń MAY być dodawane w konfiguracji instancji z udokumentowanym typem i jednostką. Wszystkie użyte kanały MUST zostać rozwiązane. Kanał opisujący faktyczne otwarcie pochodzi z symulowanego mechanizmu i jego ograniczeń.
 
@@ -173,7 +175,53 @@ Dla wózka stosuje się `rotation_control` z osią [0,1,0] i kanałem `bogie.<n>
 
 Skala node'ów sterowanych i ich przodków MUST być jednostkowa po eksportowym wypieczeniu. Pivoty, offsety i geometria definiują fizyczne położenie mechanizmu w modelu.
 
-## 7. Światła pojazdu i przygaszenie
+## 7. Elementy interaktywne i zawiasy
+
+Element interaktywny to część, którą gracz obsługuje myszą poza kabiną: klapa maski lub luku, pokrywa skrzynki, żaluzja, drabinka, wiszący hak. Katalog z §3 nie zawiera nazw takich elementów: nic spoza modelu nie szuka ich po funkcji, element sam mówi w swoich extras, co robi. Jego identyfikator to `vehicle.part.<name>`, gdzie `<name>` wybiera autor z małych liter, cyfr, `_` i kropek (np. `vehicle.part.hood.front.left`), i MUST być unikalny w modelu.
+
+Stanem elementu jest kanał `part.<name>.position`, liczba [0,1], gdzie 0 to poza spoczynkowa modelu. Steruje on elementem jak każdy inny kanał: klipem `vehicle.part.<name>.opening` (§5) albo `rotation_control` / `translation_control` node'a elementu (§6).
+
+`interaction` w extras node'a elementu czyni go obsługiwalnym:
+
+```json
+{
+  "semantic_id": "vehicle.part.hood.front.left",
+  "interaction": {
+    "caption": "Klapa maski",
+    "states": 2
+  },
+  "rotation_control": {
+    "source": "part.hood.front.left.position",
+    "axis": [1.0, 0.0, 0.0],
+    "scale": 2.0944
+  },
+  "hinge": {
+    "limits_deg": [0.0, 120.0],
+    "mass_kg": 25.0,
+    "damping": 0.5,
+    "free": "open"
+  }
+}
+```
+
+- `caption` - nazwa pokazywana, gdy wskaźnik jest nad elementem. Wymagane.
+- `states` - liczba położeń rozłożonych równo na [0,1]; kliknięcie przestawia element na następne, po ostatnim z powrotem na 0. `0` oznacza położenie ciągłe ustawiane przeciąganiem. Domyślnie 2.
+- `command` - opcjonalne polecenie pojazdu wysyłane z identyfikatorem elementu, gdy element jest obsłużony. Bez niego runtime sam przechowuje położenie elementu: element jest wyłącznie wizualny. Z nim element jest sterownikiem symulacji (np. kurek końcowy), a jego kanał pochodzi z symulacji jak każdy inny kanał.
+
+`hinge` sprawia, że element wisi na zawiasie i buja się, gdy pojazd jedzie. Wymaga `rotation_control` tego samego node'a, którego `source` jest kanałem elementu: oś zawiasu i kąt `θ = position*scale + offset` są tego sterownika. Opis nie wskazuje solvera.
+
+- `limits_deg` - `[min,max]`, zakres θ w stopniach, zawierający 0. Wymagane.
+- `mass_kg` - masa elementu. Domyślnie 1.
+- `center_of_mass` - `[x,y,z]` w układzie node'a. Domyślnie środek obwiedni siatek elementu.
+- `damping` - tarcie lepkie zawiasu, N·m·s/rad. Domyślnie 0: puszczony element buja się bez utraty energii poza ogranicznikami.
+- `free` - kiedy element wisi swobodnie:
+  - `never` (domyślnie; także element bez `hinge`) - element stoi tam, gdzie ustawia go kanał;
+  - `open` - w położeniu 0 element jest zatrzaśnięty; po otwarciu wisi swobodnie;
+  - `always` - element zawsze wisi swobodnie (hak sprzęgu, szakla).
+
+Gdy element wisi swobodnie, symulacja zawiasu jest jedynym autorem jego kanału: zapisuje `position = (θ - offset)/scale`. Zatrzask i stan `command` należą do pojazdu. Symulację zawiasu wykonuje się tylko dla instancji blisko kamery; gdzie indziej puszczony element stoi w ostatnim położeniu.
+
+## 8. Światła pojazdu i przygaszenie
 
 Reflektor jest node'em ze standardowym światłem `KHR_lights_punctual`; jego soczewka lub odbłyśnik jest geometrią z materiałem. Oba mogą być potomkami zespołu o wspólnym ID. Autor może przygotować ten zestaw bezpośrednio w Blenderze.
 
@@ -209,7 +257,7 @@ Osobna geometria aureoli może być billboardem z materiałem emissive/unlit sto
 
 Właściwości rendererowe, takie jak rozdzielczość map cieni i bias, są dobierane przez renderer do jakości i skali sceny.
 
-## 8. Sprzęgi, przewody i punkty mocowania
+## 9. Sprzęgi, przewody i punkty mocowania
 
 Node zespołu sprzęgu ma `semantic_id: vehicle.coupler.front` albo `.rear`. Geometrie wariantów używają potomnych ID i `visibility_control` z kanałem `coupler.<end>.visual`. Przykład wariantu:
 
@@ -229,11 +277,11 @@ Przewody mają kanały `hose.<end>.<system>.<side>.visual`: `straight`, `slanted
 
 Punkty mocowania są node'ami transformacyjnymi z ID, np. `vehicle.coupler.front.anchor`, `vehicle.hose.front.brake.left.anchor`, `vehicle.pantograph.0.contact`. Lokalny +Z zaczepu wskazuje kierunek na zewnątrz, +Y jego górę. Instancja dołączana do zaczepu mnoży jego transform światowy przez swój transform lokalny.
 
-## 9. Pantograf: geometria, ruch i kontakt
+## 10. Pantograf: geometria, ruch i kontakt
 
 Pantograf ma node zespołu, części ruchome oraz node punktu kontaktu. Autor wybiera jeden z dwóch kontraktów mechanizmu: wypieczoną kinematykę sterowaną wysokością albo runtime IK. Wybór jest zapisany przez obecność odpowiedniego opisu sterowania.
 
-### 9.1. Kinematyka przygotowana przez autora
+### 10.1. Kinematyka przygotowana przez autora
 
 To zalecana reprezentacja pantografów ze złożonymi cięgnami, równoległobokiem lub kilkoma ramionami. Autor rozwiązuje więzy w narzędziu, eksportuje klip wszystkich członów, a następnie wiąże wysokość punktu kontaktu z czasem klipu.
 
@@ -265,7 +313,7 @@ Kanał wysokości dostarcza punkt docelowy już przeliczony do układu assetu, z
 
 Klip sterowany przez `pantograph` jest własnością tego mechanizmu. Stan kontaktu z siecią i przewodzenie prądu wylicza symulacja. Po osiągnięciu granicy mechanicznej raportuje osiągalną pozycję kontaktu do symulacji; renderer pokazuje pozycję graniczną. Autor może dołączyć osobny obrót ślizgacza sterowany przechyłem kontaktu przez dedykowany node.
 
-### 9.2. Runtime IK — łańcuch dwuczłonowy
+### 10.2. Runtime IK — łańcuch dwuczłonowy
 
 Profil definiuje `node.extras.ik` dla dwóch sztywnych członów. Służy mechanizmom o odpowiedniej strukturze i rigom pomocniczym. Kości/node'y, skiny i ich pozy spoczynkowe są zapisane standardowo w glTF.
 
@@ -294,7 +342,7 @@ Rotacja lokalna `tip` pozostaje spoczynkowa; osobny node ślizgacza może otrzym
 
 Eksporter MUST sprawdzić zgodność geometrii mechanizmu z wybranym solverem. Mechanizmy wieloczłonowe ze sprzężonymi więzami korzystają z kontraktu 9.1, który zapisuje pełną kinematykę autora.
 
-## 10. Kabiny, kamery, wyświetlacze i ładunki
+## 11. Kabiny, kamery, wyświetlacze i ładunki
 
 Kabina i przedziały są node'ami zespołów z odpowiednimi ID. Elementy ograniczone do wybranych widoków mogą mieć `node.extras.view_filter`, tablicę wartości `external`, `cab`, `passenger`, `reflection`, `shadow`, `editor`. Pominięcie oznacza wszystkie widoki. Filtr obowiązuje dla poddrzewa; wynik jest przecięciem filtrów przodków. Stan widoku dostarcza renderer dla konkretnego przebiegu.
 
@@ -321,7 +369,7 @@ Wszystkie pola są wymagane. Tekst Unicode jest rasteryzowany do obrazu sRGB o d
 
 Cyfry mechaniczne i wskazówki korzystają z klipów `position`. Widoczność ładunku lub postaci może być związana z kanałem przez `visibility_control`; deformacja i ruch korzystają z klipów, morphów albo skinu.
 
-## 11. Spaliny, para i ciepło silnika
+## 12. Spaliny, para i ciepło silnika
 
 Emiter `vehicle.exhaust.<n>` używa `smoke_source` z profilu wspólnego. Kanał `engine.exhaust.<n>.output` moduluje emisję, a `inherit_velocity` określa udział prędkości emitera przekazywany cząstkom przy narodzinach.
 
@@ -368,7 +416,7 @@ Ciepło silnika opisuje `heat_source` z profilu wspólnego (4.11.2). Przykład w
 
 `temperature` to temperatura przy pełnym nagrzaniu. Kanał `engine.heat` jest mnożnikiem nagrzania, który symulacja liczy z czasu pracy, obciążenia i czasu od wyłączenia; nagrzewanie i stygnięcie należą do symulacji. `default: 0.0` oznacza zimny silnik przed pierwszą aktualizacją. Ten sam kanał może sterować `material.extras.heat` materiału pokrywy silnika (4.11.1), dzięki czemu śnieg topnieje na pokrywie i pod pojazdem. Obszar porusza się razem z pudłem.
 
-## 12. Mapa danych autorskich do formatu
+## 13. Mapa danych autorskich do formatu
 
 | Element przygotowany w Blenderze | Dane docelowe | Dodatkowy kontrakt symulacji |
 |---|---|---|
@@ -387,11 +435,11 @@ Ciepło silnika opisuje `heat_source` z profilu wspólnego (4.11.2). Przykład w
 
 Eksport MUST zachować node'y używane jako pivoty, punkty kontaktu i cele referencji. Optymalizator aktualizuje indeksy i JSON Pointer, zachowując semantyczne ID. Importer tworzy mapy ID raz podczas ładowania assetu.
 
-## 13. Mapowanie T3D/E3D i MMD
+## 14. Mapowanie T3D/E3D i MMD
 
 Mapowanie dotyczy funkcji rozpoznanej z nazwy bazowej i konfiguracji pojazdu. Konwerter ustala znaczenie sufiksu w tym kontekście.
 
-### 13.1. Światła i sprzęgi
+### 14.1. Światła i sprzęgi
 
 | Legacy | Znaczenie w sprawdzonym kodzie | Wynik |
 |---|---|---|
@@ -411,7 +459,7 @@ Powiązania przód/tył oraz strona są odczytywane z konfiguracji legacy. W kod
 
 Kod wybiera `_xon` dla reflektorów przy `DimHeadlights`, a dla `highbeam` podczas włączenia długich. Wspólna klasa obsługująca te warianty jest szczegółem implementacji legacy; wynik mapowania wynika z funkcji urządzenia.
 
-### 13.2. Części i animacje
+### 14.2. Części i animacje
 
 | Legacy / MMD | Wynik |
 |---|---|
@@ -438,7 +486,7 @@ Kod wybiera `_xon` dla reflektorów przy `DimHeadlights`, a dla `highbeam` podcz
 
 Konwerter MUST wygenerować tabelę użytych nazw legacy, docelowych ID, kanałów i przybliżeń. Rig pantografu wymaga odtworzenia kinematyki z parametrów modelu; same nazwy członów służą identyfikacji. Materiały i światła są kalibrowane do docelowych parametrów PBR i fotometrii.
 
-## 14. Kolejność aktualizacji i własność danych
+## 15. Kolejność aktualizacji i własność danych
 
 1. Symulacja wyznacza transform instancji i migawkę kanałów.
 2. Runtime przywraca bazowe wartości sterowanych właściwości, następnie próbkuje klipy.
@@ -451,7 +499,7 @@ Mechanizm może odczytywać wynik przodka, ale kolejność zależności MUST two
 
 Współdzielony asset przechowuje dane bazowe. Materiały, światła, klipy, mechanizmy i cząstki mają stan przypisany instancji. Despawn kończy emisję i zwalnia jej stan zgodnie z polityką świata; ponowne utworzenie instancji odtwarza wartości bazowe.
 
-## 15. Walidacja i przykłady testów integracyjnych
+## 16. Walidacja i przykłady testów integracyjnych
 
 Walidator profilu MUST dodatkowo sprawdzić:
 
@@ -462,7 +510,8 @@ Walidator profilu MUST dodatkowo sprawdzić:
 - monotoniczność tabeli pantografu, jej pokrycie i tolerancję kontaktu;
 - strukturę, długości i płaszczyznę spoczynkową łańcucha IK;
 - domyślne stany widoczności wszystkich wariantów;
-- materiały wyświetlaczy, fonty i zasoby emiterów.
+- materiały wyświetlaczy, fonty i zasoby emiterów;
+- unikalność identyfikatorów `vehicle.part.<name>`, `interaction.caption` każdego obsługiwalnego elementu oraz dla każdego `hinge` istnienie `rotation_control` tego samego node'a sterowanego kanałem elementu, z `limits_deg` zawierającym 0.
 
 Testy integracyjne pipeline SHOULD obejmować:
 
@@ -479,8 +528,10 @@ Testy integracyjne pipeline SHOULD obejmować:
 | Przełączenie kamery cab/external/reflection | Właściwe poddrzewa i billboardy |
 | Emiter na jadącym i skręcającym pojeździe | Poprawne dziedziczenie prędkości |
 | Ponowny eksport z inną kolejnością node'ów | Zachowane ID i poprawione referencje indeksowe |
+| Element o 2 stanach kliknięty dwa razy | Położenie 0 → 1 → 0, poza klipu lub sterownika |
+| Element z `free: open` otwarty, pojazd hamuje | Element buja się w `limits_deg`; po zamknięciu stoi zatrzaśnięty na 0 |
 
-## 16. Źródła standardów i mapowania
+## 17. Źródła standardów i mapowania
 
 - [Reguły wspólne i źródła glTF](MODEL_FORMAT.md).
 - [KHR_animation_pointer](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer).

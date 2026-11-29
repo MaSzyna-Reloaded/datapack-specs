@@ -69,6 +69,7 @@ Every independently moving element has a node whose pivot is at its point of rot
 | `vehicle.mirror.<end>.<side>` | Mirror |
 | `vehicle.wiper.<n>` | Wiper mechanism |
 | `vehicle.cooling_shutter.<n>` | Cooling shutter |
+| `vehicle.part.<name>` | Interactive part; `<name>` is chosen by the author (§7) |
 
 `end` takes `front` or `rear`, `side` takes `left`, `right` or `center`; the hose system identifies e.g. `brake` or `supply`. `<n>` indices start at zero and are counted from front to rear. The patterns are document notation; the exporter writes concrete identifiers.
 
@@ -118,6 +119,7 @@ Channels are input values of a specific instance. The names in this document for
 | `wiper.<n>.phase` | number [0,1] | Wiper cycle phase |
 | `cab.<n>.occupied` | bool | Cab occupancy |
 | `display.destination.text` | string | Destination text |
+| `part.<name>.position` | number [0,1] | Position of an interactive part, 0 = the model's rest pose (§7) |
 
 The corresponding right-side door and step channels use `right`. Channels for new devices MAY be added in the instance configuration with a documented type and unit. All channels used MUST be resolved. A channel describing the actual opening comes from the simulated mechanism and its constraints.
 
@@ -173,7 +175,53 @@ For a bogie, `rotation_control` is used with axis [0,1,0] and the `bogie.<n>.yaw
 
 The scale of driven nodes and their ancestors MUST be identity after baking on export. Pivots, offsets and geometry define the physical position of the mechanism in the model.
 
-## 7. Vehicle lights and dimming
+## 7. Interactive parts and hinges
+
+An interactive part is an element the player operates with the mouse outside the cab: a hood or hatch flap, a box lid, a shutter, a ladder, a hanging hook. The catalog of §3 holds no names for such parts: nothing outside the model looks for them by function, the part itself states what it does in its extras. Its identifier is `vehicle.part.<name>`, where `<name>` is chosen by the author from lowercase letters, digits, `_` and dots (e.g. `vehicle.part.hood.front.left`) and MUST be unique in the model.
+
+The part's state is the channel `part.<name>.position`, a number [0,1], where 0 is the model's rest pose. It drives the part like any other channel: a clip `vehicle.part.<name>.opening` (§5), or a `rotation_control` / `translation_control` of the part's node (§6).
+
+`interaction` in the extras of the part's node makes it operable:
+
+```json
+{
+  "semantic_id": "vehicle.part.hood.front.left",
+  "interaction": {
+    "caption": "Engine hood",
+    "states": 2
+  },
+  "rotation_control": {
+    "source": "part.hood.front.left.position",
+    "axis": [1.0, 0.0, 0.0],
+    "scale": 2.0944
+  },
+  "hinge": {
+    "limits_deg": [0.0, 120.0],
+    "mass_kg": 25.0,
+    "damping": 0.5,
+    "free": "open"
+  }
+}
+```
+
+- `caption` - the name shown when the pointer is over the part. Required.
+- `states` - the number of positions spread evenly over [0,1]; a click moves the part to the next one, after the last back to 0. `0` means a continuous position set by dragging. Default 2.
+- `command` - optional vehicle command sent with the part's identifier when the part is operated. Without it the runtime keeps the part's position itself: the part is visual only. With it the part is a control of the simulation (e.g. an angle cock), and its channel comes from the simulation like any other channel.
+
+`hinge` makes a part hang on its hinge and swing as the vehicle moves. It requires a `rotation_control` of the same node whose `source` is the part's channel: the hinge's axis and the angle `θ = position*scale + offset` are that driver's. The description does not name a solver.
+
+- `limits_deg` - `[min,max]`, the range of θ in degrees, containing 0. Required.
+- `mass_kg` - the part's mass. Default 1.
+- `center_of_mass` - `[x,y,z]` in the node's frame. Default the centre of the bounds of the part's meshes.
+- `damping` - the hinge's viscous friction, N·m·s/rad. Default 0: a part left free swings without losing energy except at its limits.
+- `free` - when the part hangs free:
+  - `never` (default; also a part without `hinge`) - the part stands where its channel puts it;
+  - `open` - at position 0 the part is latched; once it is opened it hangs free;
+  - `always` - the part always hangs free (a coupler's hook, a shackle).
+
+While a part hangs free, the hinge's simulation is the single writer of its channel: it writes `position = (θ - offset)/scale`. The latch and a `command`'s state belong to the vehicle. Hinge simulation is performed only for instances near the camera; elsewhere a free part stands at its last position.
+
+## 8. Vehicle lights and dimming
 
 A headlight is a node with a standard `KHR_lights_punctual` light; its lens or reflector is geometry with a material. Both may be children of an assembly with a common ID. The author can prepare this set directly in Blender.
 
@@ -209,7 +257,7 @@ Separate halo geometry may be a billboard with an emissive/unlit material as app
 
 Renderer properties, such as shadow map resolution and bias, are chosen by the renderer to suit the quality and scale of the scene.
 
-## 8. Couplers, hoses and attachment points
+## 9. Couplers, hoses and attachment points
 
 The coupler assembly node has `semantic_id: vehicle.coupler.front` or `.rear`. Variant geometries use child IDs and `visibility_control` with the `coupler.<end>.visual` channel. Example variant:
 
@@ -229,11 +277,11 @@ Hoses have `hose.<end>.<system>.<side>.visual` channels: `straight`, `slanted`, 
 
 Attachment points are transform nodes with an ID, e.g. `vehicle.coupler.front.anchor`, `vehicle.hose.front.brake.left.anchor`, `vehicle.pantograph.0.contact`. The anchor's local +Z points outwards, +Y is its up. An instance attached to an anchor multiplies the anchor's world transform by its own local transform.
 
-## 9. Pantograph: geometry, motion and contact
+## 10. Pantograph: geometry, motion and contact
 
 A pantograph has an assembly node, moving parts and a contact point node. The author chooses one of two mechanism contracts: baked kinematics driven by height, or runtime IK. The choice is recorded by the presence of the corresponding control description.
 
-### 9.1. Author-prepared kinematics
+### 10.1. Author-prepared kinematics
 
 This is the recommended representation for pantographs with complex linkages, a parallelogram or several arms. The author solves the constraints in the tool, exports a clip of all members, and then binds the contact point height to the clip time.
 
@@ -265,7 +313,7 @@ The height channel supplies the target point already converted to the asset coor
 
 A clip driven by `pantograph` is owned by this mechanism. Contact state with the overhead line and current collection are computed by the simulation. When the mechanical limit is reached, it reports the reachable contact position to the simulation; the renderer shows the limit position. The author may add a separate pan head rotation driven by the contact tilt through a dedicated node.
 
-### 9.2. Runtime IK — two-bone chain
+### 10.2. Runtime IK — two-bone chain
 
 The profile defines `node.extras.ik` for two rigid members. It is used for mechanisms with a suitable structure and for auxiliary rigs. Bones/nodes, skins and their rest poses are stored in standard glTF.
 
@@ -294,7 +342,7 @@ The local rotation of `tip` remains at rest; a separate pan head node may receiv
 
 The exporter MUST check that the mechanism geometry is compatible with the selected solver. Multi-member mechanisms with coupled constraints use contract 9.1, which stores the author's full kinematics.
 
-## 10. Cabs, cameras, displays and loads
+## 11. Cabs, cameras, displays and loads
 
 The cab and compartments are assembly nodes with corresponding IDs. Elements restricted to selected views may have `node.extras.view_filter`, an array of values `external`, `cab`, `passenger`, `reflection`, `shadow`, `editor`. Omission means all views. The filter applies to the subtree; the result is the intersection of the ancestors' filters. The view state is supplied by the renderer for a specific pass.
 
@@ -321,7 +369,7 @@ All fields are required. Unicode text is rasterized into an sRGB image with a po
 
 Mechanical digits and gauge needles use `position` clips. Visibility of a load or a character may be bound to a channel via `visibility_control`; deformation and motion use clips, morphs or a skin.
 
-## 11. Exhaust, steam and engine heat
+## 12. Exhaust, steam and engine heat
 
 The `vehicle.exhaust.<n>` emitter uses `smoke_source` from the common profile. The `engine.exhaust.<n>.output` channel modulates emission, and `inherit_velocity` defines the share of the emitter's velocity passed to particles at birth.
 
@@ -368,7 +416,7 @@ Engine heat is described by `heat_source` from the common profile (4.11.2). Exam
 
 `temperature` is the temperature at full heating. The `engine.heat` channel is the heating multiplier, which the simulation computes from running time, load and time since shutdown; warming up and cooling down belong to the simulation. `default: 0.0` means a cold engine before the first update. The same channel may drive `material.extras.heat` of the engine cover material (4.11.1), so snow melts on the cover and under the vehicle. The region moves with the body.
 
-## 12. Mapping authoring data to the format
+## 13. Mapping authoring data to the format
 
 | Element prepared in Blender | Target data | Additional simulation contract |
 |---|---|---|
@@ -387,11 +435,11 @@ Engine heat is described by `heat_source` from the common profile (4.11.2). Exam
 
 Export MUST preserve nodes used as pivots, contact points and reference targets. The optimizer updates indices and JSON Pointers while preserving semantic IDs. The importer builds ID maps once while loading the asset.
 
-## 13. T3D/E3D and MMD mapping
+## 14. T3D/E3D and MMD mapping
 
 The mapping applies to the function recognized from the base name and the vehicle configuration. The converter determines the meaning of the suffix in this context.
 
-### 13.1. Lights and couplers
+### 14.1. Lights and couplers
 
 | Legacy | Meaning in the checked code | Result |
 |---|---|---|
@@ -411,7 +459,7 @@ Front/rear and side bindings are read from the legacy configuration. In the code
 
 The code selects `_xon` for headlights with `DimHeadlights`, and for `highbeam` when high beams are switched on. The shared class handling these variants is a legacy implementation detail; the mapping result follows from the device's function.
 
-### 13.2. Parts and animations
+### 14.2. Parts and animations
 
 | Legacy / MMD | Result |
 |---|---|
@@ -438,7 +486,7 @@ The code selects `_xon` for headlights with `DimHeadlights`, and for `highbeam` 
 
 The converter MUST generate a table of the legacy names used, target IDs, channels and approximations. The pantograph rig requires reconstructing the kinematics from model parameters; member names alone serve identification. Materials and lights are calibrated to the target PBR and photometric parameters.
 
-## 14. Update order and data ownership
+## 15. Update order and data ownership
 
 1. The simulation computes the instance transform and the channel snapshot.
 2. The runtime restores the base values of controlled properties, then samples clips.
@@ -451,7 +499,7 @@ A mechanism may read an ancestor's result, but the dependency order MUST form an
 
 A shared asset stores the base data. Materials, lights, clips, mechanisms and particles have state assigned to the instance. Despawn ends emission and releases its state according to the world's policy; recreating the instance restores the base values.
 
-## 15. Validation and integration test examples
+## 16. Validation and integration test examples
 
 The profile validator MUST additionally check:
 
@@ -462,7 +510,8 @@ The profile validator MUST additionally check:
 - monotonicity of the pantograph table, its coverage and the contact tolerance;
 - structure, lengths and rest plane of the IK chain;
 - default visibility states of all variants;
-- display materials, fonts and emitter resources.
+- display materials, fonts and emitter resources;
+- unique `vehicle.part.<name>` identifiers, an `interaction.caption` for every operable part, and for every `hinge` a `rotation_control` of the same node driven by the part's channel, with `limits_deg` containing 0.
 
 Pipeline integration tests SHOULD cover:
 
@@ -479,8 +528,10 @@ Pipeline integration tests SHOULD cover:
 | Switching camera cab/external/reflection | Correct subtrees and billboards |
 | Emitter on a moving and turning vehicle | Correct velocity inheritance |
 | Re-export with a different node order | IDs preserved and index references fixed |
+| Part of 2 states clicked twice | Position 0 → 1 → 0, the pose of the clip or driver |
+| Part with `free: open` opened, the vehicle braking | The part swings within `limits_deg`; once closed it stands latched at 0 |
 
-## 16. Standard and mapping sources
+## 17. Standard and mapping sources
 
 - [Common rules and glTF sources](MODEL_FORMAT_EN.md).
 - [KHR_animation_pointer](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer).
