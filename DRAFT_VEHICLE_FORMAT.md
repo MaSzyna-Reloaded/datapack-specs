@@ -323,6 +323,31 @@ Wszystkie pola są wymagane. Tekst Unicode jest rasteryzowany do obrazu sRGB o d
 
 Cyfry mechaniczne i wskazówki korzystają z klipów `position`. Widoczność ładunku lub postaci może być związana z kanałem przez `visibility_control`; deformacja i ruch korzystają z klipów, morphów albo skinu.
 
+### 10.1. Sondy odbić wnętrza
+
+Błyszczące powierzchnie we wnętrzu wagonu lub kabiny odbijają to, co uchwyci własna sonda wnętrza, a nie niebo i ziemię na zewnątrz. Sonda to pusty węzeł modelu wnętrza (kabiny, wnętrza szczegółowego; wnętrze uproszczone i nadwozie jej nie potrzebują). Jego początek to środek sondy, obrót i skala tożsamościowe:
+
+```json
+{
+  "semantic_id": "vehicle.interior.reflection_probe.compartment",
+  "reflection_probe": {
+    "size": [10.5, 2.1, 1.9],
+    "interior": true,
+    "box_projection": true,
+    "update": "once"
+  }
+}
+```
+
+| Pole | Znaczenie |
+|---|---|
+| `size` | Prostopadłościan sondy, wyśrodkowany w węźle, w metrach w układzie węzła (Y w górę) - objętość wnętrza |
+| `interior` | Bez nieba i otoczenia: tylko to, co sonda uchwyci wewnątrz. Sonda wnętrza daje wyłącznie odbicia - światło otoczenia pozostaje sceny - jest chwytana na nowo, gdy zmieniają się światła pojazdu, i styka się z sąsiednią na ścianie bez przenikania |
+| `box_projection` | Odbicia rzutowane na ściany prostopadłościanu (z korekcją paralaksy) |
+| `update` | `once`: uchwycona raz po wczytaniu; `always`: co klatkę, dla wnętrza z ruchomymi częściami |
+
+`<zone>` nazywa część wnętrza sondy, np. `compartment`, `vestibule_a`, `wc`. Sonda jest widoczna razem ze swoim węzłem.
+
 ## 11. Spaliny, para i ciepło silnika
 
 Emiter `vehicle.exhaust.<n>` używa `smoke_source` z profilu wspólnego. Kanał `engine.exhaust.<n>.output` moduluje emisję, a `inherit_velocity` określa udział prędkości emitera przekazywany cząstkom przy narodzinach.

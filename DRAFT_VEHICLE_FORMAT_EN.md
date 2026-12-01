@@ -323,6 +323,31 @@ All fields are required. Unicode text is rasterized into an sRGB image with a po
 
 Mechanical digits and gauge needles use `position` clips. Visibility of a load or a character may be bound to a channel via `visibility_control`; deformation and motion use clips, morphs or a skin.
 
+### 10.1. Interior reflection probes
+
+Shiny surfaces inside a car or a cab reflect what the interior's own probe captures, not the sky and the ground outside. A probe is an empty node of the interior model (a cab's, a detailed interior's; the low-poly interior and the exterior need none). Its origin is the probe's centre, with identity rotation and scale:
+
+```json
+{
+  "semantic_id": "vehicle.interior.reflection_probe.compartment",
+  "reflection_probe": {
+    "size": [10.5, 2.1, 1.9],
+    "interior": true,
+    "box_projection": true,
+    "update": "once"
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `size` | The probe's box, centred on the node, in metres in the node's frame (Y up) - the interior's volume |
+| `interior` | No sky or environment: only what the probe captures inside. An interior's probe gives reflections alone - the ambient light stays the scene's - is captured anew as the vehicle's lights change, and meets the next one at the wall with no fading between them |
+| `box_projection` | Reflections projected onto the box's walls (parallax-corrected) |
+| `update` | `once`: captured once after loading; `always`: every frame, for an interior of moving parts |
+
+`<zone>` names the probe's part of the interior, e.g. `compartment`, `vestibule_a`, `wc`. A probe is shown with its node.
+
 ## 11. Exhaust, steam and engine heat
 
 The `vehicle.exhaust.<n>` emitter uses `smoke_source` from the common profile. The `engine.exhaust.<n>.output` channel modulates emission, and `inherit_velocity` defines the share of the emitter's velocity passed to particles at birth.
