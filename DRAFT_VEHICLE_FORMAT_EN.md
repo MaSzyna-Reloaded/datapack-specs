@@ -47,7 +47,8 @@ Every independently moving element has a node whose pivot is at its point of rot
 | `vehicle.bogie.<n>` | Bogie |
 | `vehicle.axle.<n>` | Wheelset |
 | `vehicle.wheel.<n>.left` / `.right` | Separate visual wheels of a wheelset |
-| `vehicle.door.left.<n>` / `.right.<n>` | Door assembly |
+| `vehicle.door.left.<n>` / `.right.<n>` | Side door, an interactive part (§5) |
+| `vehicle.part.<name>` | Any other interactive part: a hatch, a lid, an inner door, a button (§5) |
 | `vehicle.doorstep.left.<n>` / `.right.<n>` | Step |
 | `vehicle.headlight.front.left` / `.right` / `.upper` | Front headlight |
 | `vehicle.headlight.rear.left` / `.right` / `.upper` | Rear headlight |
@@ -103,8 +104,9 @@ Channels are input values of a specific instance. The names in this document for
 
 | Channel | Type / unit | Meaning |
 |---|---|---|
-| `door.left.<n>.open_fraction` | number [0,1] | Actual door opening |
-| `doorstep.left.<n>.extension` | number [0,1] | Actual step extension |
+| `part.<id>.position` | number [0,1] | An interactive part's position (§5); a side door's `part.door.left.<n>.position` |
+| `part.doorstep.left.<n>.position` | number [0,1] | Actual step extension (a part no one operates, §5) |
+| `part.mirror.<end>.<side>.position` | number [0,1] | Mirror unfolded (a part no one operates, §5) |
 | `axle.<n>.angle` | number, rad | Wheelset rotation angle |
 | `bogie.<n>.yaw` | number, rad | Bogie yaw relative to its parent |
 | `body.heave` | number, m | Vertical body displacement |
@@ -125,26 +127,48 @@ The corresponding right-side door and step channels use `right`. Channels for ne
 
 Driver default values are used for preview and initialization. Vehicle state and visual state are separate for each instance, even with shared geometry and materials.
 
-## 5. Clips: doors, steps, wipers, indicator lights
+## 5. Interactive parts: doors, hatches, buttons
 
-A glTF animation stores motion prepared by the author. `animation.extras.playback` from the common profile binds it to a channel. Example extras of a door clip:
+A part a person operates - a side door, an end or inner door, a hatch, a lid, a button - is a node of `node.extras.interaction`. Its id in the vehicle is its function: `door.left.0` of `vehicle.door.left.0`, a plain part's name of `vehicle.part.<name>`. Its animation is a `rotation_control` or a `translation_control` (§6) of the channel `part.<id>.position`. Example extras of a sliding side door and of a request button next to it:
 
 ```json
 {
-  "semantic_id": "vehicle.door.left.0.opening",
-  "playback": {
-    "mode": "position",
-    "source": "door.left.0.open_fraction",
-    "input": [0.0, 1.0],
-    "time": [0.0, 3.0],
-    "default": 0.0
+  "semantic_id": "vehicle.door.left.0",
+  "interaction": {"caption": "Door", "states": 2},
+  "translation_control": {
+    "source": "part.door.left.0.position",
+    "axis": [0.0, 0.0, 1.0],
+    "scale": 0.58,
+    "time": 1.2
   }
 }
 ```
 
-The sample at 0 shows the door closed, and at 1 open. A single clip may move several leaves and linkages. Door speed, interlocks and stopping are determined by the simulation through the channel's course over time.
+```json
+{
+  "semantic_id": "vehicle.part.door_request_left_0",
+  "interaction": {"caption": "Open request", "operation": "request_open", "target": "door.left.0"}
+}
+```
 
-Steps, mirrors, shutters and controllers use the same rule. A wiper may have a full-cycle clip driven by `wiper.<n>.phase`; the start and end have the same pose. Cams and gears prepared in Blender are baked into the clip.
+`interaction` fields:
+
+| Field | Meaning |
+|---|---|
+| `caption` | Shown while the pointer is over the part |
+| `states` | Positions its channel steps through, spread from 0 to 1; default 2 (closed, open) |
+| `operation` | What operating it does: a name the vehicle defines, not this format - the runtime lists the operations a vehicle does. Default `toggle` |
+| `target` | The id of the part the operation acts on - a button's door; default the part itself |
+
+A part is operated one way: a click on it, a cab's control or a console sends its vehicle the command `interactive_part_operate` of its id. The vehicle does the operation to the target: a plain part's channel is set to its next state (`toggle`), to 1 (`open`) or 0 (`close`) and its animation plays over its `time`; a part the simulation governs - a door the vehicle's doors mechanism works - takes the operation into the simulation, which works it, sends it along the trainset where it must, and gives the channel its actual position at every step (its `time` is not used then). A locked part - a door kept shut by its lock or by a missing permit - is operated by nothing.
+
+A part no one operates - a step `vehicle.doorstep.<side>.<n>`, a mirror `vehicle.mirror.<end>.<side>` - has no `interaction`: it is the vehicle's part by its control of `part.<id>.position`, which the doors mechanism sets at every step (the step out with its side's, the mirror out at the driven cab's end). Generic operations: `toggle`, `open`, `close`, `request_open`, `request_close` (a request to open or close sent along the trainset, the doors opened once permitted).
+
+## 5a. Clips: steps, wipers, indicator lights
+
+A glTF animation stores motion prepared by the author. `animation.extras.playback` from the common profile binds it to a channel. The sample at 0 shows the rest pose, and at 1 the other end. A single clip may move several leaves and linkages.
+
+Shutters and controllers use the same rule. A wiper may have a full-cycle clip driven by `wiper.<n>.phase`; the start and end have the same pose. Cams and gears prepared in Blender are baked into the clip.
 
 Clips animating a light, material or visibility use [KHR_animation_pointer](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer). A shared clip may change lens emission and light intensity at the same time. In the configuration each property has a single active writer: a clip or the corresponding driver.
 
@@ -170,6 +194,8 @@ Motion computed directly by the simulation is described by `node.extras.rotation
 The simulation computes the wheel angle from rotational speed, or from distance and rolling radius, accounting for slip. Units and sign of the channel are part of the axle configuration.
 
 For a bogie, `rotation_control` is used with axis [0,1,0] and the `bogie.<n>.yaw` channel. Wheelsets are children of the bogie, so they inherit its motion.
+
+A control of a part with a `time` [s] moves it to its channel's new value over that time for each unit of the way; its optional `easing` is the curve of Godot's `ease()` the move follows: 1 (the default) at an even pace, greater than 1 soft at the start, between 0 and 1 soft at the end, negative soft at both ends.
 
 `translation_control` has the same fields. The result is `t_rest + axis*(source*scale+offset)` in meters. It is used e.g. for vertical body motion, suspension travel and buffer compression. To compose independent rotations around several axes, the author creates successive pivot nodes with separate channels.
 
@@ -419,9 +445,9 @@ The code selects `_xon` for headlights with `DimHeadlights`, and for `highbeam` 
 |---|---|
 | `bogie1/2`, `boogie01/02` | `vehicle.bogie.0/1`, rotation from the bogie channel |
 | `animwheelprefix:` | Corresponding wheelset or wheel, `rotation_control` |
-| `animdoorprefix:` | Door, `playback` clip of the opening fraction |
-| `animstepprefix:` | Step, extension clip |
-| `animmirrorprefix:` | Mirror, position clip |
+| `animdoorprefix:` | Side door `vehicle.door.<side>.<n>`, an interactive part (§5), three submodels a door, the odd ones on the left |
+| `animstepprefix:` | Step `vehicle.doorstep.<side>.<n>`, a part no one operates (§5) |
+| `animmirrorprefix:` | Mirror `vehicle.mirror.<end>.<side>`, a part no one operates (§5) |
 | `animwiperprefix:` | Wiper, phase clip |
 | `animpantrd1prefix:`, `animpantrd2prefix:` | Lower pantograph members |
 | `animpantrg1prefix:`, `animpantrg2prefix:` | Upper pantograph members |
