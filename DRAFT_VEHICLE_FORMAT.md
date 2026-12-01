@@ -1,6 +1,6 @@
 # Modele dynamiczne — profil glTF
 
-Status: projekt specyfikacji 0.5.0. Format bazowy: glTF 2.0.
+Status: projekt specyfikacji 0.6.0. Format bazowy: glTF 2.0.
 
 ## 1. Zakres i część wspólna
 
@@ -28,7 +28,7 @@ Przykład obiektu `asset`:
 {
   "version": "2.0",
   "extras": {
-    "model_format_version": "0.5.0"
+    "model_format_version": "0.6.0"
   }
 }
 ```
@@ -129,7 +129,7 @@ Wartości domyślne sterowników służą podglądowi i inicjalizacji. Stan poja
 
 ## 5. Części interaktywne: drzwi, klapy, przyciski
 
-Część obsługiwana przez człowieka - drzwi boczne, czołowe lub wewnętrzne, klapa, pokrywa, przycisk - to węzeł z `node.extras.interaction`. Jej identyfikatorem w pojeździe jest jej funkcja: `door.left.0` z `vehicle.door.left.0`, nazwa zwykłej części z `vehicle.part.<name>`. Jej animacją jest `rotation_control` albo `translation_control` (§6) kanału `part.<id>.position`. Przykład extras drzwi przesuwnych i przycisku żądania obok nich:
+Część obsługiwana przez człowieka - drzwi boczne, czołowe lub wewnętrzne, klapa, pokrywa, przycisk - to węzeł z `node.extras.interaction` (profil wspólny, 4.14). Jej identyfikatorem w pojeździe jest jej funkcja: `door.left.0` z `vehicle.door.left.0`, nazwa zwykłej części z `vehicle.part.<name>`. Jej animacją jest `rotation_control` albo `translation_control` (§6) kanału `part.<id>.position`; czas ruchu daje `time` sterownika w miejsce `interaction.time`. Przykład extras drzwi przesuwnych i przycisku żądania obok nich:
 
 ```json
 {

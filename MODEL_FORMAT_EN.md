@@ -1,6 +1,6 @@
 # Models — common glTF profile
 
-Status: draft specification 0.5.0. Base format: glTF 2.0.
+Status: draft specification 0.6.0. Base format: glTF 2.0.
 
 ## 1. Scope and common rules
 
@@ -67,7 +67,7 @@ Example `asset` header:
 {
   "version": "2.0",
   "extras": {
-    "model_format_version": "0.5.0"
+    "model_format_version": "0.6.0"
   }
 }
 ```
@@ -75,7 +75,7 @@ Example `asset` header:
 
 | Key in `asset.extras` | Described value | Example | Requirement |
 | --- | --- | --- | --- |
-| `model_format_version` | Model profile version. | `"0.5.0"` | Required |
+| `model_format_version` | Model profile version. | `"0.6.0"` | Required |
 | `osm` | Tags describing the model. | `{"natural":"tree"}` | Optional |
 | `geo` | Geographic position and orientation of the model. | `{"lat":54.3520,"lng":18.6466,"elevation":12.5,"heading":90.0}` | Optional |
 | `t3d` | T3D/E3D compatibility data. | `{"skins":["body","cab"]}` | Optional |
@@ -518,6 +518,96 @@ The body node's `extras.semantic_id` gives its role:
 
 `<object>` is the model's kind, e.g. `vehicle` (see the [dynamic models](DRAFT_VEHICLE_FORMAT_EN.md) catalog). A collision body under a node moved by a clip or a procedural driver (a door's `…opening`, a flap) moves with that node's pose.
 
+### 4.13. Sounds (DRAFT)
+
+Sounds are written with [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) (a draft Khronos extension, described by [OMI](https://omigroup.github.io/gltf-extensions/KHR_audio_emitter)). The sound data (`audio`) are files of the package - OGG Vorbis or WAV - with URIs relative to the glTF file. A source (`sources`) gives `gain` and `loop`; its `autoPlay` is always `false`, as every emitter of a model plays by its channel (`sound_control`). A model uses `positional` emitters, attached to nodes by `node.extensions.KHR_audio_emitter.emitter`; a sound with no position (the background of a place) belongs to the world.
+
+A `positional` emitter gives `refDistance`, `maxDistance`, `rolloffFactor` and `distanceModel` (`linear`, `inverse`, `exponential`) in metres, and the cone `coneInnerAngle`, `coneOuterAngle` (full angles in radians) and `coneOuterGain`. The cone points along the node's local −Z, as a `spot` light does. An emitter with no cone (both angles 2π) plays alike in every direction.
+
+Example of a bell on a platform:
+
+```json
+{
+  "extensionsUsed": ["KHR_audio_emitter"],
+  "extensions": {
+    "KHR_audio_emitter": {
+      "audio": [{"uri": "sounds/bell.ogg", "mimeType": "audio/ogg"}],
+      "sources": [{"gain": 1.0, "loop": true, "autoPlay": false, "audio": 0}],
+      "emitters": [{
+        "type": "positional",
+        "gain": 0.8,
+        "sources": [0],
+        "positional": {
+          "coneInnerAngle": 6.283185307179586,
+          "coneOuterAngle": 6.283185307179586,
+          "coneOuterGain": 0.0,
+          "distanceModel": "inverse",
+          "refDistance": 2.0,
+          "maxDistance": 80.0,
+          "rolloffFactor": 1.0
+        }
+      }]
+    }
+  },
+  "nodes": [{
+    "extensions": {"KHR_audio_emitter": {"emitter": 0}},
+    "extras": {
+      "semantic_id": "infrastructure.bell.0",
+      "sound_control": {"source": "bell.0.ringing", "default": 0.0, "play": "nonzero"}
+    }
+  }]
+}
+```
+
+The required `node.extras.sound_control` tells when the node's emitter plays, as `light_control` drives a light. An `"always"` emitter triggers itself: it plays from the model's appearing (a looped source on and on, one of no loop once), of no channel. The other modes play by a channel:
+
+| Key in `sound_control` | Described value | Example | Default | Requirement |
+| --- | --- | --- | --- | --- |
+| `source` | Channel [0,1] of the emitter's volume. | `"bell.0.ringing"` | — | Required, but of `play` `"always"` and `"never"` |
+| `default` | Value before the channel's first update. | `0.0` | — | Required with `source` |
+| `play` | When the emitter plays: `"always"` always, `"never"` never, `"nonzero"` while the value is above 0, `"zero"` while the value is 0, `"rising"` once as the value rises from 0, `"falling"` once as the value falls to 0. | `"rising"` | `"nonzero"` | Optional |
+
+With `"nonzero"` the engine multiplies the emitter's `gain` by the channel's value; a source with `loop: true` plays while the value is above 0, and a source with no loop starts from its beginning when the value rises from 0 and plays to its end. `"zero"` works the same while the value is 0, at full `gain`. `"always"` plays at full `gain` whatever the value, `"never"` does not play (the emitter turned off without removing it). With `"rising"` and `"falling"` the source starts from its beginning at that change and plays to its end, at the volume of the value after it (`"falling"`: of the value before it). Opening and closing a part are two emitters on the same channel `part.<id>.position`. An emitter with no `sound_control` is a profile error. Hiding the node with `KHR_node_visibility` silences the emitter. A model may use the world's channels, e.g. `weather.rain`.
+
+A light group of the model (4.6, 4.7) has the channel `light.<light_id>`: 1 while the group is lit, 0 while it is not - by its `light_control` or, with no channel, by `light_threshold` and the ambient light. Its one author is the engine that lights the group; the world does not set it. `sound_control` and `smoke_source` read it, e.g. a board's buzzer of `"source": "light.backlight"` and `"play": "rising"` sounds as its LEDs light up at dusk.
+
+### 4.14. Interactive parts (DRAFT)
+
+A part a person operates - a gate, a barrier, a door of a building, a hatch, a switch - is a node of `node.extras.interaction`. Its id in the instance is given by the profile; in a static model it is the `semantic_id` without its first segment, e.g. `gate.0` of `building.gate.0`. The part's position is the channel `part.<id>.position` in [0,1], and its movement a clip whose `playback` in the `position` mode is sampled by that channel (4.9). Example extras of a gate, of a button next to it and of the gate's clip:
+
+```json
+{
+  "semantic_id": "building.gate.0",
+  "interaction": {"caption": "Gate", "states": 2, "time": 6.0}
+}
+```
+
+```json
+{
+  "semantic_id": "building.gate_button.0",
+  "interaction": {"caption": "Open the gate", "operation": "toggle", "target": "gate.0"}
+}
+```
+
+```json
+{
+  "semantic_id": "building.gate.opening",
+  "playback": {"mode": "position", "source": "part.gate.0.position", "input": [0.0, 1.0], "time": [0.0, 6.0], "default": 0.0}
+}
+```
+
+| Field of `interaction` | Described value | Example | Default | Requirement |
+| --- | --- | --- | --- | --- |
+| `caption` | Shown while the pointer is over the part. | `"Gate"` | — | Required |
+| `states` | Positions the part's channel goes through, spread evenly from 0 to 1. | `3` | `2` | Optional |
+| `operation` | What operating the part does: the name of an operation the owner of the instance carries out. | `"open"` | `"toggle"` | Optional |
+| `target` | Id of the part the operation acts on. | `"gate.0"` | the part itself | Optional |
+| `time` | Time of the channel's move from 0 to 1, in seconds. | `6.0` | `1.0` | Optional |
+
+A part is operated one way: a click on it or a console command sends the owner of the instance the operation with its id. The owner of a static model is the world, of a vehicle the vehicle (vehicle profile, §5). Common operations: `toggle` moves the target's channel to its next state (after the last, to 0), `open` to 1, `close` to 0; the channel changes over `time`. The owner may add operations of its own; a part of an operation it does not know is not operated. A part the owner locks is not operated.
+
+The channel `part.<id>.position` has one author: the owner of the instance. A clip, a sound (`sound_control`) and a light (`light_control`) may read it, e.g. the sound of the gate's motor of the channel of its movement given by the world.
+
 ## 5. Export and validation
 
 1. The author prepares geometry, materials, lights, pivots and clips in the tool.
@@ -539,6 +629,8 @@ Profile validation checks:
 - ranges of `material.extras.weather` fields: `porosity` and `roughness` in [0,1], `min_slope` and `max_slope` in [0,π/2], existence of the referenced textures;
 - non-empty `edges` in `drip_line`, horizontal unit `outward`, positive `catchment_m2` in `drip_line` and `water_outlet`;
 - finite `temperature` in `heat` and `heat_source`, `shape` consistent with a positive `radius` or `size`, non-negative `falloff`;
+- `sound_control` on every node of a `positional` emitter, of a channel but of `play` `always` and `never`, `play` one of `always`, `never`, `nonzero`, `zero`, `rising`, `falling`, the sources' `autoPlay` `false`, sound files OGG Vorbis or WAV, `refDistance` > 0, `maxDistance` ≥ `refDistance`, cone angles in [0,2π], `coneInnerAngle` ≤ `coneOuterAngle`;
+- an integer `states` ≥ 2, a positive `time`, a `target` naming a part of `interaction`, a non-empty `caption`;
 - extension declarations, their constraints and importer capabilities.
 
 The profile version is independent of `asset.version`. `PATCH` clarifies the contract, `MINOR` adds optional capabilities, and `MAJOR` changes data interpretation. During the 0.x phase the importer explicitly negotiates every version.
@@ -547,5 +639,6 @@ The profile version is independent of `asset.version`. `PATCH` clarifies the con
 
 - [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
 - [Extension registry](https://github.com/KhronosGroup/glTF/blob/main/extensions/README.md).
-- [OMI glTF extensions](https://github.com/omigroup/gltf-extensions) — `OMI_physics_shape`, `OMI_physics_body`.
+- [OMI glTF extensions](https://github.com/omigroup/gltf-extensions) — `OMI_physics_shape`, `OMI_physics_body`, the description of `KHR_audio_emitter`.
+- [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) — the draft sound extension.
 - [Blender light exporter](https://github.com/blender/blender-addons/blob/main/io_scene_gltf2/blender/exp/gltf2_blender_gather_lights.py) — an example implementation of the conversion; the processing pipeline pins a specific exporter version.
