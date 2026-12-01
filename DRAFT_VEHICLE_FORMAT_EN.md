@@ -1,6 +1,6 @@
 # Dynamic models — glTF profile
 
-Status: draft specification 0.5.0. Base format: glTF 2.0.
+Status: draft specification 0.6.0. Base format: glTF 2.0.
 
 ## 1. Scope and common part
 
@@ -28,7 +28,7 @@ Example `asset` object:
 {
   "version": "2.0",
   "extras": {
-    "model_format_version": "0.5.0"
+    "model_format_version": "0.6.0"
   }
 }
 ```
@@ -129,7 +129,7 @@ Driver default values are used for preview and initialization. Vehicle state and
 
 ## 5. Interactive parts: doors, hatches, buttons
 
-A part a person operates - a side door, an end or inner door, a hatch, a lid, a button - is a node of `node.extras.interaction`. Its id in the vehicle is its function: `door.left.0` of `vehicle.door.left.0`, a plain part's name of `vehicle.part.<name>`. Its animation is a `rotation_control` or a `translation_control` (§6) of the channel `part.<id>.position`. Example extras of a sliding side door and of a request button next to it:
+A part a person operates - a side door, an end or inner door, a hatch, a lid, a button - is a node of `node.extras.interaction` (common profile, 4.14). Its id in the vehicle is its function: `door.left.0` of `vehicle.door.left.0`, a plain part's name of `vehicle.part.<name>`. Its animation is a `rotation_control` or a `translation_control` (§6) of the channel `part.<id>.position`; the driver's `time` gives the time of its move in place of `interaction.time`. Example extras of a sliding side door and of a request button next to it:
 
 ```json
 {

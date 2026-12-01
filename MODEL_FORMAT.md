@@ -1,6 +1,6 @@
 # Modele — wspólny profil glTF
 
-Status: projekt specyfikacji 0.5.0. Format bazowy: glTF 2.0.
+Status: projekt specyfikacji 0.6.0. Format bazowy: glTF 2.0.
 
 ## 1. Zakres i reguły wspólne
 
@@ -67,7 +67,7 @@ Przykład nagłówka `asset`:
 {
   "version": "2.0",
   "extras": {
-    "model_format_version": "0.5.0"
+    "model_format_version": "0.6.0"
   }
 }
 ```
@@ -75,7 +75,7 @@ Przykład nagłówka `asset`:
 
 | Klucz w `asset.extras` | Opisana wartość | Przykład | Wymaganie |
 | --- | --- | --- | --- |
-| `model_format_version` | Wersja profilu modelu. | `"0.5.0"` | Wymagane |
+| `model_format_version` | Wersja profilu modelu. | `"0.6.0"` | Wymagane |
 | `osm` | Tagi opisujące model. | `{"natural":"tree"}` | Opcjonalne |
 | `geo` | Położenie i orientacja geograficzna modelu. | `{"lat":54.3520,"lng":18.6466,"elevation":12.5,"heading":90.0}` | Opcjonalne |
 | `t3d` | Dane zgodności z T3D/E3D. | `{"skins":["body","cab"]}` | Opcjonalne |
@@ -518,6 +518,93 @@ Model może zawierać kształty kolizji. Są opcjonalne: model bez nich jest rys
 
 `<obiekt>` to rodzaj modelu, np. `vehicle` (zob. katalog [modeli dynamicznych](DRAFT_VEHICLE_FORMAT.md)). Ciało kolizji pod węzłem poruszanym klipem albo napędem proceduralnym (`…opening` drzwi, klapa) porusza się razem z pozą tego węzła.
 
+### 4.13. Dźwięki (DRAFT)
+
+Dźwięki zapisuje [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) (projekt rozszerzenia Khronos, opis: [OMI](https://omigroup.github.io/gltf-extensions/KHR_audio_emitter)). Dane dźwięku (`audio`) są plikami pakietu - OGG Vorbis albo WAV - o adresach URI względnych wobec pliku glTF. Źródło (`sources`) podaje `gain`, `loop` i `autoPlay`. Model używa emiterów `positional`, przypiętych do węzłów przez `node.extensions.KHR_audio_emitter.emitter`; dźwięk bez położenia (tło okolicy) należy do świata.
+
+Emiter `positional` podaje `refDistance`, `maxDistance`, `rolloffFactor` i `distanceModel` (`linear`, `inverse`, `exponential`) w metrach oraz stożek `coneInnerAngle`, `coneOuterAngle` (kąty pełne w radianach) i `coneOuterGain`. Stożek jest skierowany w lokalnym −Z węzła, jak światło `spot`. Emiter bez stożka (oba kąty 2π) gra jednakowo we wszystkich kierunkach.
+
+Przykład dzwonu na peronie:
+
+```json
+{
+  "extensionsUsed": ["KHR_audio_emitter"],
+  "extensions": {
+    "KHR_audio_emitter": {
+      "audio": [{"uri": "sounds/bell.ogg", "mimeType": "audio/ogg"}],
+      "sources": [{"gain": 1.0, "loop": true, "autoPlay": false, "audio": 0}],
+      "emitters": [{
+        "type": "positional",
+        "gain": 0.8,
+        "sources": [0],
+        "positional": {
+          "coneInnerAngle": 6.283185307179586,
+          "coneOuterAngle": 6.283185307179586,
+          "coneOuterGain": 0.0,
+          "distanceModel": "inverse",
+          "refDistance": 2.0,
+          "maxDistance": 80.0,
+          "rolloffFactor": 1.0
+        }
+      }]
+    }
+  },
+  "nodes": [{
+    "extensions": {"KHR_audio_emitter": {"emitter": 0}},
+    "extras": {
+      "semantic_id": "infrastructure.bell.0",
+      "sound_control": {"source": "bell.0.ringing", "default": 0.0}
+    }
+  }]
+}
+```
+
+Opcjonalne `node.extras.sound_control` steruje emiterem węzła z kanału, tak jak `light_control` światłem:
+
+| Klucz w `sound_control` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+| --- | --- | --- | --- | --- |
+| `source` | Kanał [0,1] głośności emitera. | `"bell.0.ringing"` | — | Wymagane |
+| `default` | Wartość przed pierwszą aktualizacją kanału. | `0.0` | — | Wymagane |
+
+Silnik mnoży `gain` emitera przez wartość kanału. Źródło z `loop: true` gra, dopóki wartość jest większa od 0; źródło bez pętli rusza od początku, gdy wartość rośnie od 0, i gra do końca. Emiter bez `sound_control` gra według `autoPlay` swoich źródeł. Ukrycie węzła przez `KHR_node_visibility` wycisza emiter. Model może używać kanałów świata, np. `weather.rain`.
+
+### 4.14. Części interaktywne (DRAFT)
+
+Część obsługiwana przez człowieka - brama, szlaban, drzwi budynku, klapa, przełącznik - to węzeł z `node.extras.interaction`. Jej identyfikator w instancji podaje profil; w modelu statycznym jest nim `semantic_id` bez pierwszego segmentu, np. `gate.0` z `building.gate.0`. Położenie części opisuje kanał `part.<id>.position` w [0,1], a jej ruch - klip z `playback` w trybie `position` próbkowany tym kanałem (4.9). Przykład extras bramy, przycisku obok niej i klipu ruchu bramy:
+
+```json
+{
+  "semantic_id": "building.gate.0",
+  "interaction": {"caption": "Brama", "states": 2, "time": 6.0}
+}
+```
+
+```json
+{
+  "semantic_id": "building.gate_button.0",
+  "interaction": {"caption": "Otwórz bramę", "operation": "toggle", "target": "gate.0"}
+}
+```
+
+```json
+{
+  "semantic_id": "building.gate.opening",
+  "playback": {"mode": "position", "source": "part.gate.0.position", "input": [0.0, 1.0], "time": [0.0, 6.0], "default": 0.0}
+}
+```
+
+| Pole `interaction` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+| --- | --- | --- | --- | --- |
+| `caption` | Pokazywany, gdy wskaźnik jest nad częścią. | `"Brama"` | — | Wymagane |
+| `states` | Położenia, przez które przechodzi kanał części, rozłożone równo od 0 do 1. | `3` | `2` | Opcjonalne |
+| `operation` | Co robi obsłużenie części: nazwa operacji, którą wykonuje właściciel instancji. | `"open"` | `"toggle"` | Opcjonalne |
+| `target` | Identyfikator części, na którą działa operacja. | `"gate.0"` | część sama | Opcjonalne |
+| `time` | Czas przejścia kanału z 0 do 1 w sekundach. | `6.0` | `1.0` | Opcjonalne |
+
+Część obsługuje się jednym sposobem: kliknięcie w nią albo polecenie konsoli wysyła właścicielowi instancji operację z jej identyfikatorem. Właścicielem modelu statycznego jest świat, pojazdu - pojazd (profil pojazdów, §5). Operacje ogólne: `toggle` przesuwa kanał celu do następnego stanu (po ostatnim do 0), `open` do 1, `close` do 0; kanał zmienia się w czasie `time`. Właściciel może dodać własne operacje; część o nieznanej mu operacji nie jest obsługiwana. Część zablokowana przez właściciela nie jest obsługiwana.
+
+Kanał `part.<id>.position` ma jednego autora: właściciela instancji. Klip, dźwięk (`sound_control`) i światło (`light_control`) mogą go czytać, np. dźwięk silnika bramy z kanału jej ruchu podanego przez świat.
+
 ## 5. Eksport i walidacja
 
 1. Autor przygotowuje geometrię, materiały, światła, pivoty i klipy w narzędziu.
@@ -539,6 +626,8 @@ Walidacja profilu sprawdza:
 - zakresy pól `material.extras.weather`: `porosity` i `roughness` w [0,1], `min_slope` i `max_slope` w [0,π/2], istnienie wskazanych tekstur;
 - niepuste `edges` w `drip_line`, poziome jednostkowe `outward`, dodatnie `catchment_m2` w `drip_line` i `water_outlet`;
 - skończone `temperature` w `heat` i `heat_source`, `shape` zgodny z `radius` albo `size` o dodatnich wartościach, nieujemne `falloff`;
+- przypisanie `sound_control` do węzła z emiterem `positional`, pliki dźwięku OGG Vorbis albo WAV, `refDistance` > 0, `maxDistance` ≥ `refDistance`, kąty stożka w [0,2π], `coneInnerAngle` ≤ `coneOuterAngle`;
+- całkowite `states` ≥ 2, dodatnie `time`, `target` wskazujący część z `interaction`, niepuste `caption`;
 - deklaracje rozszerzeń, ich ograniczenia i możliwości importera.
 
 Wersja profilu jest niezależna od `asset.version`. `PATCH` doprecyzowuje kontrakt, `MINOR` dodaje opcjonalne możliwości, a `MAJOR` zmienia interpretację danych. W fazie 0.x importer jawnie negocjuje każdą wersję.
@@ -547,5 +636,6 @@ Wersja profilu jest niezależna od `asset.version`. `PATCH` doprecyzowuje kontra
 
 - [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
 - [Rejestr rozszerzeń](https://github.com/KhronosGroup/glTF/blob/main/extensions/README.md).
-- [Rozszerzenia glTF OMI](https://github.com/omigroup/gltf-extensions) — `OMI_physics_shape`, `OMI_physics_body`.
+- [Rozszerzenia glTF OMI](https://github.com/omigroup/gltf-extensions) — `OMI_physics_shape`, `OMI_physics_body`, opis `KHR_audio_emitter`.
+- [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) — projekt rozszerzenia dźwięku.
 - [Eksporter świateł Blendera](https://github.com/blender/blender-addons/blob/main/io_scene_gltf2/blender/exp/gltf2_blender_gather_lights.py) — przykład implementacji konwersji; proces przetwarzania przypina konkretną wersję eksportera.
