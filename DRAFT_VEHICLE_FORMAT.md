@@ -47,7 +47,8 @@ Każdy niezależnie poruszany element ma node o pivocie w miejscu jego obrotu al
 | `vehicle.bogie.<n>` | Wózek |
 | `vehicle.axle.<n>` | Zestaw kołowy |
 | `vehicle.wheel.<n>.left` / `.right` | Osobne wizualne koła zestawu |
-| `vehicle.door.left.<n>` / `.right.<n>` | Zespół drzwi |
+| `vehicle.door.left.<n>` / `.right.<n>` | Drzwi boczne, część interaktywna (§5) |
+| `vehicle.part.<name>` | Każda inna część interaktywna: klapa, pokrywa, drzwi wewnętrzne, przycisk (§5) |
 | `vehicle.doorstep.left.<n>` / `.right.<n>` | Stopień |
 | `vehicle.headlight.front.left` / `.right` / `.upper` | Reflektor przedni |
 | `vehicle.headlight.rear.left` / `.right` / `.upper` | Reflektor tylny |
@@ -101,8 +102,9 @@ Kanały są wartościami wejściowymi konkretnej instancji. Nazwy w tym dokumenc
 
 | Kanał | Typ / jednostka | Znaczenie |
 |---|---|---|
-| `door.left.<n>.open_fraction` | number [0,1] | Rzeczywiste otwarcie drzwi |
-| `doorstep.left.<n>.extension` | number [0,1] | Rzeczywiste wysunięcie stopnia |
+| `part.<id>.position` | number [0,1] | Położenie części interaktywnej (§5); drzwi bocznych `part.door.left.<n>.position` |
+| `part.doorstep.left.<n>.position` | number [0,1] | Rzeczywiste wysunięcie stopnia (część nieobsługiwana, §5) |
+| `part.mirror.<end>.<side>.position` | number [0,1] | Rozłożenie lustra (część nieobsługiwana, §5) |
 | `axle.<n>.angle` | number, rad | Kąt obrotu zestawu |
 | `bogie.<n>.yaw` | number, rad | Skręt wózka względem rodzica |
 | `body.heave` | number, m | Pionowe przesunięcie pudła |
@@ -123,26 +125,48 @@ Analogiczne kanały drzwi i stopni po prawej stronie używają `right`. Kanały 
 
 Wartości domyślne sterowników służą podglądowi i inicjalizacji. Stan pojazdu i stan wizualny są odrębne dla każdej instancji, również przy współdzielonej geometrii i materiałach.
 
-## 5. Klipy: drzwi, stopnie, wycieraczki, kontrolki
+## 5. Części interaktywne: drzwi, klapy, przyciski
 
-Animacja glTF przechowuje ruch przygotowany przez autora. `animation.extras.playback` z profilu wspólnego wiąże ją z kanałem. Przykład extras klipu drzwi:
+Część obsługiwana przez człowieka - drzwi boczne, czołowe lub wewnętrzne, klapa, pokrywa, przycisk - to węzeł z `node.extras.interaction`. Jej identyfikatorem w pojeździe jest jej funkcja: `door.left.0` z `vehicle.door.left.0`, nazwa zwykłej części z `vehicle.part.<name>`. Jej animacją jest `rotation_control` albo `translation_control` (§6) kanału `part.<id>.position`. Przykład extras drzwi przesuwnych i przycisku żądania obok nich:
 
 ```json
 {
-  "semantic_id": "vehicle.door.left.0.opening",
-  "playback": {
-    "mode": "position",
-    "source": "door.left.0.open_fraction",
-    "input": [0.0, 1.0],
-    "time": [0.0, 3.0],
-    "default": 0.0
+  "semantic_id": "vehicle.door.left.0",
+  "interaction": {"caption": "Drzwi", "states": 2},
+  "translation_control": {
+    "source": "part.door.left.0.position",
+    "axis": [0.0, 0.0, 1.0],
+    "scale": 0.58,
+    "time": 1.2
   }
 }
 ```
 
-Próbka przy 0 przedstawia drzwi zamknięte, a przy 1 otwarte. Jeden klip może poruszać kilka skrzydeł i cięgien. Prędkość, blokady i zatrzymanie drzwi ustala symulacja przez przebieg kanału.
+```json
+{
+  "semantic_id": "vehicle.part.door_request_left_0",
+  "interaction": {"caption": "Żądanie otwarcia", "operation": "request_open", "target": "door.left.0"}
+}
+```
 
-Stopnie, lustra, żaluzje i nastawniki korzystają z tej samej reguły. Wycieraczka może mieć klip pełnego cyklu sterowany `wiper.<n>.phase`; początek i koniec mają tę samą pozę. Krzywki i przekładnie przygotowane w Blenderze są wypiekane do klipu.
+Pola `interaction`:
+
+| Pole | Znaczenie |
+|---|---|
+| `caption` | Pokazywany, gdy wskaźnik jest nad częścią |
+| `states` | Położenia, przez które przechodzi jej kanał, rozłożone od 0 do 1; domyślnie 2 (zamknięta, otwarta) |
+| `operation` | Co robi obsłużenie części: nazwa, którą definiuje pojazd, nie ten format - środowisko podaje operacje, które pojazd wykonuje. Domyślnie `toggle` |
+| `target` | Identyfikator części, na którą działa operacja - drzwi przycisku; domyślnie ona sama |
+
+Część obsługuje się jednym sposobem: kliknięcie w nią, kontrolka kabiny albo konsola wysyła jej pojazdowi polecenie `interactive_part_operate` z jej identyfikatorem. Pojazd wykonuje operację na celu: kanał zwykłej części przechodzi do następnego stanu (`toggle`), do 1 (`open`) albo do 0 (`close`), a jej animacja odgrywa się w jej `time`; część, którą rządzi symulacja - drzwi obsługiwane przez mechanizm drzwi pojazdu - przekazuje operację symulacji, która ją wykonuje, w razie potrzeby rozsyła po składzie i co krok daje kanałowi rzeczywiste położenie (`time` nie jest wtedy używane). Część zablokowana - drzwi trzymane zamknięte blokadą albo brakiem zezwolenia - nie jest obsługiwana.
+
+Część, której nikt nie obsługuje - stopień `vehicle.doorstep.<side>.<n>`, lustro `vehicle.mirror.<end>.<side>` - nie ma `interaction`: jest częścią pojazdu przez swoją kontrolę kanału `part.<id>.position`, który mechanizm drzwi ustawia co krok (stopień wysunięty jak stopień jego strony, lustro rozłożone na końcu kabiny prowadzonej). Operacje ogólne: `toggle`, `open`, `close`, `request_open`, `request_close` (żądanie otwarcia lub zamknięcia wysłane po składzie, drzwi otwierane po zezwoleniu).
+
+## 5a. Klipy: stopnie, wycieraczki, kontrolki
+
+Animacja glTF przechowuje ruch przygotowany przez autora. `animation.extras.playback` z profilu wspólnego wiąże ją z kanałem. Próbka przy 0 przedstawia pozę spoczynkową, a przy 1 drugi koniec. Jeden klip może poruszać kilka skrzydeł i cięgien.
+
+Żaluzje i nastawniki korzystają z tej samej reguły. Wycieraczka może mieć klip pełnego cyklu sterowany `wiper.<n>.phase`; początek i koniec mają tę samą pozę. Krzywki i przekładnie przygotowane w Blenderze są wypiekane do klipu.
 
 Klipy animujące światło, materiał lub widoczność używają [KHR_animation_pointer](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer). Wspólny klip może jednocześnie zmieniać emisję soczewki i natężenie światła. W konfiguracji każda właściwość ma jednego aktywnego autora: klip albo odpowiedni sterownik.
 
@@ -168,6 +192,8 @@ Ruchy wyznaczane bezpośrednio przez symulację opisuje `node.extras.rotation_co
 Symulacja wyznacza kąt koła z prędkości obrotowej albo drogi i promienia toczenia, uwzględniając poślizg. Jednostki i znak kanału są częścią konfiguracji osi.
 
 Dla wózka stosuje się `rotation_control` z osią [0,1,0] i kanałem `bogie.<n>.yaw`. Zestawy są potomkami wózka, dzięki czemu dziedziczą jego ruch.
+
+Kontrola części z `time` [s] przesuwa ją do nowej wartości kanału w tym czasie na każdą jednostkę drogi; jej opcjonalne `easing` to krzywa funkcji `ease()` Godota, po której idzie ruch: 1 (domyślnie) równym tempem, powyżej 1 łagodny start, od 0 do 1 łagodne hamowanie, ujemne łagodnie z obu stron.
 
 `translation_control` ma te same pola. Wynik to `t_rest + axis*(source*scale+offset)` w metrach. Służy np. pionowemu ruchowi pudła, skokowi zawieszenia i ściskaniu zderzaka. Dla złożenia niezależnych obrotów wokół kilku osi autor tworzy kolejne node'y pivotów z osobnymi kanałami.
 
@@ -417,9 +443,9 @@ Kod wybiera `_xon` dla reflektorów przy `DimHeadlights`, a dla `highbeam` podcz
 |---|---|
 | `bogie1/2`, `boogie01/02` | `vehicle.bogie.0/1`, obrót z kanału wózka |
 | `animwheelprefix:` | Odpowiedni zestaw lub koło, `rotation_control` |
-| `animdoorprefix:` | Drzwi, klip `playback` stopnia otwarcia |
-| `animstepprefix:` | Stopień, klip wysunięcia |
-| `animmirrorprefix:` | Lustro, klip położenia |
+| `animdoorprefix:` | Drzwi boczne `vehicle.door.<side>.<n>`, część interaktywna (§5), trzy submodele na drzwi, nieparzyste po lewej |
+| `animstepprefix:` | Stopień `vehicle.doorstep.<side>.<n>`, część nieobsługiwana (§5) |
+| `animmirrorprefix:` | Lustro `vehicle.mirror.<end>.<side>`, część nieobsługiwana (§5) |
 | `animwiperprefix:` | Wycieraczka, klip fazy |
 | `animpantrd1prefix:`, `animpantrd2prefix:` | Dolne człony pantografu |
 | `animpantrg1prefix:`, `animpantrg2prefix:` | Górne człony pantografu |
