@@ -215,10 +215,10 @@ Model może mieć kilka niezależnych grup świateł, np. komory semafora lub la
 
 | Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
 |---|---|---|---|---|
-| `light_id` | Identyfikator niezależnie sterowanej grupy świateł. | `0` | — | Wymagane w węźle z siatką świateł |
+| `light_id` | Identyfikator niezależnie sterowanej grupy świateł. | `"lamp"` | — | Wymagane w węźle z siatką świateł; opcjonalne w węźle światła (sekcja 4.7) |
 | `light_color` | Kolor światła jako RGB. | `[1.0, 0.0, 0.0]` | `[1.0, 1.0, 1.0]` | Opcjonalne w węźle z `light_id` |
 | `light_state` | Stan światła przedstawiany przez siatkę węzła: `"on"` albo `"off"`. | `"on"` | `"on"` | Opcjonalne w węźle z `light_id` |
-| `light_threshold` | Poziom oświetlenia środowiska, poniżej którego światło jest włączone. | `0.325` | `0.325` | Opcjonalne w węźle z `light_id` |
+| `light_threshold` | Poziom oświetlenia środowiska, poniżej którego światło jest włączone. | `0.325` | `0.325` | Opcjonalne w węźle z `light_id` (siatki lub światła) |
 
 ### 4.7. Definicje świateł (DRAFT)
 
@@ -264,6 +264,23 @@ To przykład mechanizmu światła; nagłówek profilu dodaje się według sekcji
 ```
 
 `source` wskazuje kanał liczbowy instancji w zakresie [0,1]. Wartość domyślna jest wymagana. Silnik mnoży bazowe `intensity` światła przez wartość kanału. Regułę zmierzchu lub harmonogram dostarcza świat. Wspólna definicja światła jest instancjonowana z oddzielnym stanem dla każdego sterowanego węzła.
+
+#### 4.7.1. Grupa świateł
+
+Węzeł światła może należeć do grupy świateł z sekcji 4.6 przez ten sam `light_id`, np. reflektory latarni i siatka jej kloszy. Światło grupy bez własnego `light_control` świeci razem z grupą: według `light_control` grupy (światła lub warstwy świateł o tym `light_id`), a gdy grupa nie ma kanału, gdy oświetlenie środowiska jest poniżej `light_threshold` — węzła światła, a bez niego warstwy świateł grupy. Światło bez `light_id` i bez `light_control` świeci zawsze.
+
+Rodzaju obiektu (latarnia, gablota, semafor) silnik nie rozpoznaje: reguły dotyczą każdej grupy świateł. Tagi z sekcji 4.2 są metadanymi.
+
+#### 4.7.2. Oszczędne rysowanie świateł
+
+Silnik może rysować światła oszczędnie. Wtedy światła jednej grupy w instancji zastępuje jedno światło, wyznaczone deterministycznie z ich definicji i położeń w modelu:
+
+- pozycja i kierunek to średnie ważone `intensity`;
+- `intensity` to suma, kolor to średnia ważona `intensity`;
+- stożek obejmuje stożki wszystkich świateł grupy; grupa ze światłem `point` albo stożek szerszy niż półsfera daje światło `point`;
+- `range` to największy zasięg powiększony o odległość światła od pozycji zastępczej.
+
+Światła bez `light_id` są rysowane każde osobno. Autor nie dopisuje danych dla trybu oszczędnego.
 
 Profile fotometryczne zapisuje opcjonalne [EXT_lights_ies](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_lights_ies); zasoby oświetlenia środowiskowego opisuje [EXT_lights_image_based](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_lights_image_based). Ich użycie wymaga zadeklarowanego wsparcia w procesie przetwarzania.
 

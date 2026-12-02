@@ -215,10 +215,10 @@ A model may have several independent light groups, e.g. signal light chambers or
 
 | Key in `node.extras` | Described value | Example | Default value | Requirement |
 |---|---|---|---|---|
-| `light_id` | Identifier of an independently controlled light group. | `0` | — | Required on a node with a light mesh |
+| `light_id` | Identifier of an independently controlled light group. | `"lamp"` | — | Required on a node with a light mesh; optional on a light's node (section 4.7) |
 | `light_color` | Light color as RGB. | `[1.0, 0.0, 0.0]` | `[1.0, 1.0, 1.0]` | Optional on a node with `light_id` |
 | `light_state` | Light state represented by the node's mesh: `"on"` or `"off"`. | `"on"` | `"on"` | Optional on a node with `light_id` |
-| `light_threshold` | Ambient light level below which the light is on. | `0.325` | `0.325` | Optional on a node with `light_id` |
+| `light_threshold` | Ambient light level below which the light is on. | `0.325` | `0.325` | Optional on a node with `light_id` (a mesh's or a light's) |
 
 ### 4.7. Light definitions (DRAFT)
 
@@ -264,6 +264,23 @@ This is an example of the light mechanism; the profile header is added as descri
 ```
 
 `source` points to a numeric instance channel in the range [0,1]. A default value is required. The engine multiplies the light's base `intensity` by the channel value. The dusk rule or schedule is supplied by the world. A shared light definition is instantiated with separate state for each controlled node.
+
+#### 4.7.1. Light group
+
+A light's node may belong to a light group of section 4.6 by the same `light_id`, e.g. a street lamp's spots and the mesh of its lenses. A light of a group without its own `light_control` is lit with the group: by the group's `light_control` (of a light or a light layer of that `light_id`), and when the group has no channel, while the ambient light is below `light_threshold` — the light node's, without one the group's light layer's. A light with neither `light_id` nor `light_control` is always on.
+
+The engine does not recognise the kind of object (street lamp, notice board, signal): the rules hold for every light group. Tags of section 4.2 are metadata.
+
+#### 4.7.2. Economical light drawing
+
+The engine may draw lights economically. The lights of one group of an instance are then replaced by one light, determined deterministically from their definitions and their places in the model:
+
+- position and direction are the `intensity`-weighted means;
+- `intensity` is the sum, the colour the `intensity`-weighted mean;
+- the cone covers the cones of every light of the group; a group with a `point` light or a cone wider than a hemisphere gives a `point` light;
+- `range` is the largest range increased by the light's distance from the replacing position.
+
+Lights without `light_id` are each drawn on their own. The author adds no data for the economical mode.
 
 Photometric profiles are stored with the optional [EXT_lights_ies](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_lights_ies); image-based lighting resources are described by [EXT_lights_image_based](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_lights_image_based). Their use requires declared support in the processing pipeline.
 
