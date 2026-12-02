@@ -648,6 +648,19 @@ Część obsługuje się jednym sposobem: kliknięcie w nią albo polecenie kons
 
 Kanał `part.<id>.position` ma jednego autora: właściciela instancji. Klip, dźwięk (`sound_control`) i światło (`light_control`) mogą go czytać, np. dźwięk silnika bramy z kanału jej ruchu podanego przez świat.
 
+### 4.15. Części powtarzalne (DRAFT)
+
+Model o zmiennej długości (ścianka peronowa, płot, ekran akustyczny) składa się z modułu powtarzanego wzdłuż osi oraz opcjonalnych części początkowej i końcowej. Model zawiera jedną kopię każdej części, ułożoną tak, jak wygląda przy jednym module: początek, moduł, koniec. Silnik rysuje moduł tyle razy, ile podaje instancja, każdą kolejną kopię o jeden krok dalej, a koniec za ostatnią kopią. Kopii nie zapisuje się w modelu.
+
+| Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+|---|---|---|---|---|
+| `repeat` | Rola węzła: `"start"`, `"middle"` (moduł powtarzany) albo `"end"`. | `"middle"` | — | Opcjonalne; jeden węzeł każdej roli |
+| `repeat_pitch` | Krok modułu [m]: odległość między kolejnymi kopiami. | `1.0` | — | Wymagane w węźle `"middle"` |
+| `repeat_axis` | Oś modelu, wzdłuż której kopie stoją: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | `"+X"` | Opcjonalne w węźle `"middle"` |
+| `repeat_count` | Liczba modułów rysowana, gdy instancja nie podaje własnej. | `10` | `1` | Opcjonalne w węźle `"middle"` |
+
+Krok podaje się jawnie, bo element bywa krótszy od modułu (element 99,5 cm w module 1,0 m). Liczbę modułów każdej instancji podaje świat, który ją stawia; długość edytor przelicza na liczbę modułów. Wymiary i obrys instancji obejmują wszystkie kopie. Węzeł bez `repeat` rysuje się raz, tam gdzie stoi.
+
 ## 5. Eksport i walidacja
 
 1. Autor przygotowuje geometrię, materiały, światła, pivoty i klipy w narzędziu.
@@ -666,6 +679,7 @@ Walidacja profilu sprawdza:
 - przypisanie `light_control` do węzła ze światłem;
 - wartość `light_state`, logiczną wartość `light_ambient` oraz liczbową wartość `light_threshold`;
 - `light_shadows` i `light_glare` jako wartości logiczne;
+- `repeat` jako `"start"`, `"middle"` albo `"end"`, najwyżej jeden węzeł każdej roli; w węźle `"middle"` dodatnie `repeat_pitch`, `repeat_axis` z listy osi i `repeat_count` jako liczba całkowita co najmniej 1;
 - `light_shape` równe `"area"` tylko w węźle światła `point`, `area_size` jako dwie dodatnie liczby;
 - istnienie materiału emitera i dodatnie limity jego życia;
 - zakresy pól `material.extras.weather`: `porosity` i `roughness` w [0,1], `min_slope` i `max_slope` w [0,π/2], istnienie wskazanych tekstur;

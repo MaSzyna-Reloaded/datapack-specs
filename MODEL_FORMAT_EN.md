@@ -648,6 +648,19 @@ A part is operated one way: a click on it or a console command sends the owner o
 
 The channel `part.<id>.position` has one author: the owner of the instance. A clip, a sound (`sound_control`) and a light (`light_control`) may read it, e.g. the sound of the gate's motor of the channel of its movement given by the world.
 
+### 4.15. Repeated parts (DRAFT)
+
+A model of a variable length (a platform wall, a fence, a noise barrier) is made of a module repeated along an axis and optional start and end parts. The model holds one copy of each part, laid out as it looks of one module: start, module, end. The engine draws the module as many times as the instance gives, each next copy one step further, and the end after the last copy. The copies are not written into the model.
+
+| Key in `node.extras` | Described value | Example | Default value | Requirement |
+|---|---|---|---|---|
+| `repeat` | The node's role: `"start"`, `"middle"` (the module repeated) or `"end"`. | `"middle"` | — | Optional; one node of each role |
+| `repeat_pitch` | The module's step [m]: the distance between consecutive copies. | `1.0` | — | Required on the `"middle"` node |
+| `repeat_axis` | The model's axis the copies stand along: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | `"+X"` | Optional on the `"middle"` node |
+| `repeat_count` | The number of modules drawn when the instance gives none. | `10` | `1` | Optional on the `"middle"` node |
+
+The step is given explicitly, since an element can be shorter than its module (a 99.5 cm element in a 1.0 m module). The world placing an instance gives its number of modules; an editor converts a length into a number of modules. The instance's dimensions and bounds cover every copy. A node of no `repeat` is drawn once, where it stands.
+
 ## 5. Export and validation
 
 1. The author prepares geometry, materials, lights, pivots and clips in the tool.
@@ -666,6 +679,7 @@ Profile validation checks:
 - assignment of `light_control` to a node with a light;
 - the value of `light_state`, the boolean value of `light_ambient` and the numeric value of `light_threshold`;
 - `light_shadows` and `light_glare` as booleans;
+- `repeat` as `"start"`, `"middle"` or `"end"`, at most one node of each role; on the `"middle"` node a positive `repeat_pitch`, a `repeat_axis` of the list of axes and `repeat_count` as an integer of at least 1;
 - `light_shape` of `"area"` only on a `point` light's node, `area_size` as two positive numbers;
 - existence of the emitter material and positive lifetime limits;
 - ranges of `material.extras.weather` fields: `porosity` and `roughness` in [0,1], `min_slope` and `max_slope` in [0,π/2], existence of the referenced textures;
