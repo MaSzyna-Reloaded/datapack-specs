@@ -265,6 +265,15 @@ This is an example of the light mechanism; the profile header is added as descri
 
 `source` points to a numeric instance channel in the range [0,1]. A default value is required. The engine multiplies the light's base `intensity` by the channel value. The dusk rule or schedule is supplied by the world. A shared light definition is instantiated with separate state for each controlled node.
 
+A light's falloff is stored in the optional `node.extras` of the light's node:
+
+| Key in `node.extras` | Described value | Example | Default value | Requirement |
+|---|---|---|---|---|
+| `light_attenuation` | Exponent of the intensity's falloff with the distance: `0` none up to `range`, `2` the inverse of the distance's square. | `2.0` | engine setting | Optional on a `point` or `spot` light's node |
+| `light_angle_attenuation` | Exponent of the intensity's falloff towards the cone's edge. | `1.0` | engine setting | Optional on a `spot` light's node |
+
+A light of a static object (a street lamp, a fixture, a backlight) stores `light_attenuation` of `2.0`. A light without the key has the falloff the engine sets.
+
 #### 4.7.1. Light group
 
 A light's node may belong to a light group of section 4.6 by the same `light_id`, e.g. a street lamp's spots and the mesh of its lenses. A light of a group without its own `light_control` is lit with the group: by the group's `light_control` (of a light or a light layer of that `light_id`), and when the group has no channel, while the ambient light is below `light_threshold` — the light node's, without one the group's light layer's. A light with neither `light_id` nor `light_control` is always on.

@@ -265,6 +265,15 @@ To przykład mechanizmu światła; nagłówek profilu dodaje się według sekcji
 
 `source` wskazuje kanał liczbowy instancji w zakresie [0,1]. Wartość domyślna jest wymagana. Silnik mnoży bazowe `intensity` światła przez wartość kanału. Regułę zmierzchu lub harmonogram dostarcza świat. Wspólna definicja światła jest instancjonowana z oddzielnym stanem dla każdego sterowanego węzła.
 
+Spadek światła zapisuje opcjonalne `node.extras` węzła światła:
+
+| Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+|---|---|---|---|---|
+| `light_attenuation` | Wykładnik spadku natężenia z odległością: `0` bez spadku do `range`, `2` odwrotność kwadratu odległości. | `2.0` | ustawienie silnika | Opcjonalne w węźle światła `point` lub `spot` |
+| `light_angle_attenuation` | Wykładnik spadku natężenia ku krawędzi stożka. | `1.0` | ustawienie silnika | Opcjonalne w węźle światła `spot` |
+
+Światło obiektu stałego (latarnia, oprawa, podświetlenie) zapisuje `light_attenuation` równe `2.0`. Światło bez tego klucza ma spadek ustawiony w silniku.
+
 #### 4.7.1. Grupa świateł
 
 Węzeł światła może należeć do grupy świateł z sekcji 4.6 przez ten sam `light_id`, np. reflektory latarni i siatka jej kloszy. Światło grupy bez własnego `light_control` świeci razem z grupą: według `light_control` grupy (światła lub warstwy świateł o tym `light_id`), a gdy grupa nie ma kanału, gdy oświetlenie środowiska jest poniżej `light_threshold` — węzła światła, a bez niego warstwy świateł grupy. Światło bez `light_id` i bez `light_control` świeci zawsze.
