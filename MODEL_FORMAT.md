@@ -546,7 +546,7 @@ Model może zawierać kształty kolizji. Są opcjonalne: model bez nich jest rys
 
 ### 4.13. Dźwięki (DRAFT)
 
-Dźwięki zapisuje [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) (projekt rozszerzenia Khronos, opis: [OMI](https://omigroup.github.io/gltf-extensions/KHR_audio_emitter)). Dane dźwięku (`audio`) są plikami pakietu - OGG Vorbis albo WAV - o adresach URI względnych wobec pliku glTF. Źródło (`sources`) podaje `gain`, `loop` i `autoPlay`. Model używa emiterów `positional`, przypiętych do węzłów przez `node.extensions.KHR_audio_emitter.emitter`; dźwięk bez położenia (tło okolicy) należy do świata.
+Dźwięki zapisuje [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) (projekt rozszerzenia Khronos, opis: [OMI](https://omigroup.github.io/gltf-extensions/KHR_audio_emitter)). Dane dźwięku (`audio`) są plikami pakietu - OGG Vorbis albo WAV - o adresach URI względnych wobec pliku glTF. Źródło (`sources`) podaje `gain` i `loop`; jego `autoPlay` jest zawsze `false`, bo każdy emiter modelu gra według swojego kanału (`sound_control`). Model używa emiterów `positional`, przypiętych do węzłów przez `node.extensions.KHR_audio_emitter.emitter`; dźwięk bez położenia (tło okolicy) należy do świata.
 
 Emiter `positional` podaje `refDistance`, `maxDistance`, `rolloffFactor` i `distanceModel` (`linear`, `inverse`, `exponential`) w metrach oraz stożek `coneInnerAngle`, `coneOuterAngle` (kąty pełne w radianach) i `coneOuterGain`. Stożek jest skierowany w lokalnym −Z węzła, jak światło `spot`. Emiter bez stożka (oba kąty 2π) gra jednakowo we wszystkich kierunkach.
 
@@ -579,20 +579,23 @@ Przykład dzwonu na peronie:
     "extensions": {"KHR_audio_emitter": {"emitter": 0}},
     "extras": {
       "semantic_id": "infrastructure.bell.0",
-      "sound_control": {"source": "bell.0.ringing", "default": 0.0}
+      "sound_control": {"source": "bell.0.ringing", "default": 0.0, "play": "nonzero"}
     }
   }]
 }
 ```
 
-Opcjonalne `node.extras.sound_control` steruje emiterem węzła z kanału, tak jak `light_control` światłem:
+Wymagane `node.extras.sound_control` mówi, kiedy emiter węzła gra, tak jak `light_control` steruje światłem. Emiter `"always"` wyzwala się sam: gra od pojawienia się modelu (źródło z pętlą stale, bez pętli raz), bez kanału. Pozostałe tryby grają według kanału:
 
 | Klucz w `sound_control` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
 | --- | --- | --- | --- | --- |
-| `source` | Kanał [0,1] głośności emitera. | `"bell.0.ringing"` | — | Wymagane |
-| `default` | Wartość przed pierwszą aktualizacją kanału. | `0.0` | — | Wymagane |
+| `source` | Kanał [0,1] głośności emitera. | `"bell.0.ringing"` | — | Wymagane, poza `play` `"always"` i `"never"` |
+| `default` | Wartość przed pierwszą aktualizacją kanału. | `0.0` | — | Wymagane przy `source` |
+| `play` | Kiedy emiter gra: `"always"` zawsze, `"never"` nigdy, `"nonzero"` dopóki wartość jest większa od 0, `"zero"` dopóki wartość jest równa 0, `"rising"` raz, gdy wartość rośnie od 0, `"falling"` raz, gdy wartość spada do 0. | `"rising"` | `"nonzero"` | Opcjonalne |
 
-Silnik mnoży `gain` emitera przez wartość kanału. Źródło z `loop: true` gra, dopóki wartość jest większa od 0; źródło bez pętli rusza od początku, gdy wartość rośnie od 0, i gra do końca. Emiter bez `sound_control` gra według `autoPlay` swoich źródeł. Ukrycie węzła przez `KHR_node_visibility` wycisza emiter. Model może używać kanałów świata, np. `weather.rain`.
+Przy `"nonzero"` silnik mnoży `gain` emitera przez wartość kanału; źródło z `loop: true` gra, dopóki wartość jest większa od 0, a źródło bez pętli rusza od początku, gdy wartość rośnie od 0, i gra do końca. `"zero"` działa tak samo, gdy wartość jest równa 0, z pełnym `gain`. `"always"` gra z pełnym `gain` niezależnie od wartości, `"never"` nie gra (emiter wyłączony bez usuwania). Przy `"rising"` i `"falling"` źródło rusza od początku przy danej zmianie i gra do końca, z głośnością wartości po niej (`"falling"`: wartości przed nią). Otwieranie i zamykanie części to dwa emitery na tym samym kanale `part.<id>.position`. Emiter bez `sound_control` jest błędem profilu. Ukrycie węzła przez `KHR_node_visibility` wycisza emiter. Model może używać kanałów świata, np. `weather.rain`.
+
+Grupa świateł modelu (4.6, 4.7) ma kanał `light.<light_id>`: 1, gdy grupa świeci, 0, gdy nie świeci - według jej `light_control` albo, bez kanału, według `light_threshold` i światła otoczenia. Jego jedynym autorem jest silnik, który zapala grupę; świat go nie ustawia. Czytają go `sound_control` i `smoke_source`, np. brzęczyk tablicy z `"source": "light.backlight"` i `"play": "rising"` odzywa się, gdy o zmroku zapalają się jej diody.
 
 ### 4.14. Części interaktywne (DRAFT)
 
@@ -652,7 +655,7 @@ Walidacja profilu sprawdza:
 - zakresy pól `material.extras.weather`: `porosity` i `roughness` w [0,1], `min_slope` i `max_slope` w [0,π/2], istnienie wskazanych tekstur;
 - niepuste `edges` w `drip_line`, poziome jednostkowe `outward`, dodatnie `catchment_m2` w `drip_line` i `water_outlet`;
 - skończone `temperature` w `heat` i `heat_source`, `shape` zgodny z `radius` albo `size` o dodatnich wartościach, nieujemne `falloff`;
-- przypisanie `sound_control` do węzła z emiterem `positional`, pliki dźwięku OGG Vorbis albo WAV, `refDistance` > 0, `maxDistance` ≥ `refDistance`, kąty stożka w [0,2π], `coneInnerAngle` ≤ `coneOuterAngle`;
+- `sound_control` na każdym węźle z emiterem `positional`, z kanałem poza `play` `always` i `never`, `play` jedno z `always`, `never`, `nonzero`, `zero`, `rising`, `falling`, `autoPlay` źródeł `false`, pliki dźwięku OGG Vorbis albo WAV, `refDistance` > 0, `maxDistance` ≥ `refDistance`, kąty stożka w [0,2π], `coneInnerAngle` ≤ `coneOuterAngle`;
 - całkowite `states` ≥ 2, dodatnie `time`, `target` wskazujący część z `interaction`, niepuste `caption`;
 - deklaracje rozszerzeń, ich ograniczenia i możliwości importera.
 

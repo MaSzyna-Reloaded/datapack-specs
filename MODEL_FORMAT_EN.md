@@ -546,7 +546,7 @@ The body node's `extras.semantic_id` gives its role:
 
 ### 4.13. Sounds (DRAFT)
 
-Sounds are written with [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) (a draft Khronos extension, described by [OMI](https://omigroup.github.io/gltf-extensions/KHR_audio_emitter)). The sound data (`audio`) are files of the package - OGG Vorbis or WAV - with URIs relative to the glTF file. A source (`sources`) gives `gain`, `loop` and `autoPlay`. A model uses `positional` emitters, attached to nodes by `node.extensions.KHR_audio_emitter.emitter`; a sound with no position (the background of a place) belongs to the world.
+Sounds are written with [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) (a draft Khronos extension, described by [OMI](https://omigroup.github.io/gltf-extensions/KHR_audio_emitter)). The sound data (`audio`) are files of the package - OGG Vorbis or WAV - with URIs relative to the glTF file. A source (`sources`) gives `gain` and `loop`; its `autoPlay` is always `false`, as every emitter of a model plays by its channel (`sound_control`). A model uses `positional` emitters, attached to nodes by `node.extensions.KHR_audio_emitter.emitter`; a sound with no position (the background of a place) belongs to the world.
 
 A `positional` emitter gives `refDistance`, `maxDistance`, `rolloffFactor` and `distanceModel` (`linear`, `inverse`, `exponential`) in metres, and the cone `coneInnerAngle`, `coneOuterAngle` (full angles in radians) and `coneOuterGain`. The cone points along the node's local −Z, as a `spot` light does. An emitter with no cone (both angles 2π) plays alike in every direction.
 
@@ -579,20 +579,23 @@ Example of a bell on a platform:
     "extensions": {"KHR_audio_emitter": {"emitter": 0}},
     "extras": {
       "semantic_id": "infrastructure.bell.0",
-      "sound_control": {"source": "bell.0.ringing", "default": 0.0}
+      "sound_control": {"source": "bell.0.ringing", "default": 0.0, "play": "nonzero"}
     }
   }]
 }
 ```
 
-The optional `node.extras.sound_control` drives the node's emitter from a channel, as `light_control` drives a light:
+The required `node.extras.sound_control` tells when the node's emitter plays, as `light_control` drives a light. An `"always"` emitter triggers itself: it plays from the model's appearing (a looped source on and on, one of no loop once), of no channel. The other modes play by a channel:
 
 | Key in `sound_control` | Described value | Example | Default | Requirement |
 | --- | --- | --- | --- | --- |
-| `source` | Channel [0,1] of the emitter's volume. | `"bell.0.ringing"` | — | Required |
-| `default` | Value before the channel's first update. | `0.0` | — | Required |
+| `source` | Channel [0,1] of the emitter's volume. | `"bell.0.ringing"` | — | Required, but of `play` `"always"` and `"never"` |
+| `default` | Value before the channel's first update. | `0.0` | — | Required with `source` |
+| `play` | When the emitter plays: `"always"` always, `"never"` never, `"nonzero"` while the value is above 0, `"zero"` while the value is 0, `"rising"` once as the value rises from 0, `"falling"` once as the value falls to 0. | `"rising"` | `"nonzero"` | Optional |
 
-The engine multiplies the emitter's `gain` by the channel's value. A source with `loop: true` plays while the value is above 0; a source with no loop starts from its beginning when the value rises from 0 and plays to its end. An emitter with no `sound_control` plays by its sources' `autoPlay`. Hiding the node with `KHR_node_visibility` silences the emitter. A model may use the world's channels, e.g. `weather.rain`.
+With `"nonzero"` the engine multiplies the emitter's `gain` by the channel's value; a source with `loop: true` plays while the value is above 0, and a source with no loop starts from its beginning when the value rises from 0 and plays to its end. `"zero"` works the same while the value is 0, at full `gain`. `"always"` plays at full `gain` whatever the value, `"never"` does not play (the emitter turned off without removing it). With `"rising"` and `"falling"` the source starts from its beginning at that change and plays to its end, at the volume of the value after it (`"falling"`: of the value before it). Opening and closing a part are two emitters on the same channel `part.<id>.position`. An emitter with no `sound_control` is a profile error. Hiding the node with `KHR_node_visibility` silences the emitter. A model may use the world's channels, e.g. `weather.rain`.
+
+A light group of the model (4.6, 4.7) has the channel `light.<light_id>`: 1 while the group is lit, 0 while it is not - by its `light_control` or, with no channel, by `light_threshold` and the ambient light. Its one author is the engine that lights the group; the world does not set it. `sound_control` and `smoke_source` read it, e.g. a board's buzzer of `"source": "light.backlight"` and `"play": "rising"` sounds as its LEDs light up at dusk.
 
 ### 4.14. Interactive parts (DRAFT)
 
@@ -652,7 +655,7 @@ Profile validation checks:
 - ranges of `material.extras.weather` fields: `porosity` and `roughness` in [0,1], `min_slope` and `max_slope` in [0,π/2], existence of the referenced textures;
 - non-empty `edges` in `drip_line`, horizontal unit `outward`, positive `catchment_m2` in `drip_line` and `water_outlet`;
 - finite `temperature` in `heat` and `heat_source`, `shape` consistent with a positive `radius` or `size`, non-negative `falloff`;
-- `sound_control` on a node of a `positional` emitter, sound files OGG Vorbis or WAV, `refDistance` > 0, `maxDistance` ≥ `refDistance`, cone angles in [0,2π], `coneInnerAngle` ≤ `coneOuterAngle`;
+- `sound_control` on every node of a `positional` emitter, of a channel but of `play` `always` and `never`, `play` one of `always`, `never`, `nonzero`, `zero`, `rising`, `falling`, the sources' `autoPlay` `false`, sound files OGG Vorbis or WAV, `refDistance` > 0, `maxDistance` ≥ `refDistance`, cone angles in [0,2π], `coneInnerAngle` ≤ `coneOuterAngle`;
 - an integer `states` ≥ 2, a positive `time`, a `target` naming a part of `interaction`, a non-empty `caption`;
 - extension declarations, their constraints and importer capabilities.
 
