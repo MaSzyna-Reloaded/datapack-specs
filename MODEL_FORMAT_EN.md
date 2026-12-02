@@ -218,7 +218,8 @@ A model may have several independent light groups, e.g. signal light chambers or
 | `light_id` | Identifier of an independently controlled light group. | `"lamp"` | — | Required on a node with a light mesh; optional on a light's node (section 4.7) |
 | `light_color` | Light color as RGB. | `[1.0, 0.0, 0.0]` | `[1.0, 1.0, 1.0]` | Optional on a node with `light_id` |
 | `light_state` | Light state represented by the node's mesh: `"on"` or `"off"`. | `"on"` | `"on"` | Optional on a node with `light_id` |
-| `light_threshold` | Ambient light level below which the light is on. | `0.325` | `0.325` | Optional on a node with `light_id` (a mesh's or a light's) |
+| `light_ambient` | Whether the light depends on the ambient light: on while it is below `light_threshold`. | `true` | `false` | Optional on a light mesh's node or a light's node (section 4.7) |
+| `light_threshold` | Ambient light level below which a light of `light_ambient` is on. | `0.325` | `0.325` | Optional on a node with `light_ambient` |
 
 ### 4.7. Light definitions (DRAFT)
 
@@ -276,7 +277,9 @@ A light of a static object (a street lamp, a fixture, a backlight) stores `light
 
 #### 4.7.1. Light group
 
-A light's node may belong to a light group of section 4.6 by the same `light_id`, e.g. a street lamp's spots and the mesh of its lenses. A light of a group without its own `light_control` is lit with the group: by the group's `light_control` (of a light or a light layer of that `light_id`), and when the group has no channel, while the ambient light is below `light_threshold` — the light node's, without one the group's light layer's. A light with neither `light_id` nor `light_control` is always on.
+A light's node may belong to a light group of section 4.6 by the same `light_id`, e.g. a street lamp's spots and the mesh of its lenses. A light of a group without its own `light_control` is lit with the group: by the group's `light_control` (of a light or a light layer of that `light_id`), and when the group has no channel and has `light_ambient`, while the ambient light is below `light_threshold` — the light node's, without one the group's light layer's. A light of no group is lit by its own `light_control`, and without one, with `light_ambient`, below its own `light_threshold`.
+
+Dependence on the ambient light is declared explicitly by `light_ambient`. A light or a group with neither `light_control` nor `light_ambient` is always on; `light_threshold` without `light_ambient` changes nothing.
 
 The engine does not recognise the kind of object (street lamp, notice board, signal): the rules hold for every light group. Tags of section 4.2 are metadata.
 
@@ -595,7 +598,7 @@ The required `node.extras.sound_control` tells when the node's emitter plays, as
 
 With `"nonzero"` the engine multiplies the emitter's `gain` by the channel's value; a source with `loop: true` plays while the value is above 0, and a source with no loop starts from its beginning when the value rises from 0 and plays to its end. `"zero"` works the same while the value is 0, at full `gain`. `"always"` plays at full `gain` whatever the value, `"never"` does not play (the emitter turned off without removing it). With `"rising"` and `"falling"` the source starts from its beginning at that change and plays to its end, at the volume of the value after it (`"falling"`: of the value before it). Opening and closing a part are two emitters on the same channel `part.<id>.position`. An emitter with no `sound_control` is a profile error. Hiding the node with `KHR_node_visibility` silences the emitter. A model may use the world's channels, e.g. `weather.rain`.
 
-A light group of the model (4.6, 4.7) has the channel `light.<light_id>`: 1 while the group is lit, 0 while it is not - by its `light_control` or, with no channel, by `light_threshold` and the ambient light. Its one author is the engine that lights the group; the world does not set it. `sound_control` and `smoke_source` read it, e.g. a board's buzzer of `"source": "light.backlight"` and `"play": "rising"` sounds as its LEDs light up at dusk.
+A light group of the model (4.6, 4.7) has the channel `light.<light_id>`: 1 while the group is lit, 0 while it is not - by its `light_control` or, with no channel, with `light_ambient` by `light_threshold` and the ambient light; with neither, always 1. Its one author is the engine that lights the group; the world does not set it. `sound_control` and `smoke_source` read it, e.g. a board's buzzer of `"source": "light.backlight"` and `"play": "rising"` sounds as its LEDs light up at dusk.
 
 ### 4.14. Interactive parts (DRAFT)
 
@@ -650,7 +653,7 @@ Profile validation checks:
 - value ranges in the optional `geo`;
 - channel types, numeric ranges and the single writer of each property;
 - assignment of `light_control` to a node with a light;
-- the value of `light_state` and the numeric value of `light_threshold`;
+- the value of `light_state`, the boolean value of `light_ambient` and the numeric value of `light_threshold`;
 - existence of the emitter material and positive lifetime limits;
 - ranges of `material.extras.weather` fields: `porosity` and `roughness` in [0,1], `min_slope` and `max_slope` in [0,π/2], existence of the referenced textures;
 - non-empty `edges` in `drip_line`, horizontal unit `outward`, positive `catchment_m2` in `drip_line` and `water_outlet`;
