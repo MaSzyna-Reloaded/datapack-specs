@@ -266,12 +266,14 @@ To przykład mechanizmu światła; nagłówek profilu dodaje się według sekcji
 
 `source` wskazuje kanał liczbowy instancji w zakresie [0,1]. Wartość domyślna jest wymagana. Silnik mnoży bazowe `intensity` światła przez wartość kanału. Regułę zmierzchu lub harmonogram dostarcza świat. Wspólna definicja światła jest instancjonowana z oddzielnym stanem dla każdego sterowanego węzła.
 
-Spadek światła zapisuje opcjonalne `node.extras` węzła światła:
+Spadek światła, cienie i poświatę zapisuje opcjonalne `node.extras` węzła światła:
 
 | Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
 |---|---|---|---|---|
 | `light_attenuation` | Wykładnik spadku natężenia z odległością: `0` bez spadku do `range`, `2` odwrotność kwadratu odległości. | `2.0` | ustawienie silnika | Opcjonalne w węźle światła `point` lub `spot` |
 | `light_angle_attenuation` | Wykładnik spadku natężenia ku krawędzi stożka. | `1.0` | ustawienie silnika | Opcjonalne w węźle światła `spot` |
+| `light_shadows` | Czy światło rzuca cienie. | `true` | `false` | Opcjonalne w węźle światła |
+| `light_glare` | Czy świecące źródło ma poświatę (gwiazdkę) rysowaną na ekranie. | `false` | `true` | Opcjonalne w węźle światła |
 
 Światło obiektu stałego (latarnia, oprawa, podświetlenie) zapisuje `light_attenuation` równe `2.0`. Światło bez tego klucza ma spadek ustawiony w silniku.
 
@@ -663,6 +665,7 @@ Walidacja profilu sprawdza:
 - typy kanałów, zakresy liczb i pojedynczego autora właściwości;
 - przypisanie `light_control` do węzła ze światłem;
 - wartość `light_state`, logiczną wartość `light_ambient` oraz liczbową wartość `light_threshold`;
+- `light_shadows` i `light_glare` jako wartości logiczne;
 - `light_shape` równe `"area"` tylko w węźle światła `point`, `area_size` jako dwie dodatnie liczby;
 - istnienie materiału emitera i dodatnie limity jego życia;
 - zakresy pól `material.extras.weather`: `porosity` i `roughness` w [0,1], `min_slope` i `max_slope` w [0,π/2], istnienie wskazanych tekstur;

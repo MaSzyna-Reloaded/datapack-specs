@@ -266,12 +266,14 @@ This is an example of the light mechanism; the profile header is added as descri
 
 `source` points to a numeric instance channel in the range [0,1]. A default value is required. The engine multiplies the light's base `intensity` by the channel value. The dusk rule or schedule is supplied by the world. A shared light definition is instantiated with separate state for each controlled node.
 
-A light's falloff is stored in the optional `node.extras` of the light's node:
+A light's falloff, shadows and glare are stored in the optional `node.extras` of the light's node:
 
 | Key in `node.extras` | Described value | Example | Default value | Requirement |
 |---|---|---|---|---|
 | `light_attenuation` | Exponent of the intensity's falloff with the distance: `0` none up to `range`, `2` the inverse of the distance's square. | `2.0` | engine setting | Optional on a `point` or `spot` light's node |
 | `light_angle_attenuation` | Exponent of the intensity's falloff towards the cone's edge. | `1.0` | engine setting | Optional on a `spot` light's node |
+| `light_shadows` | Whether the light casts shadows. | `true` | `false` | Optional on a light's node |
+| `light_glare` | Whether the lit source has a glare (a star) drawn on the screen. | `false` | `true` | Optional on a light's node |
 
 A light of a static object (a street lamp, a fixture, a backlight) stores `light_attenuation` of `2.0`. A light without the key has the falloff the engine sets.
 
@@ -663,6 +665,7 @@ Profile validation checks:
 - channel types, numeric ranges and the single writer of each property;
 - assignment of `light_control` to a node with a light;
 - the value of `light_state`, the boolean value of `light_ambient` and the numeric value of `light_threshold`;
+- `light_shadows` and `light_glare` as booleans;
 - `light_shape` of `"area"` only on a `point` light's node, `area_size` as two positive numbers;
 - existence of the emitter material and positive lifetime limits;
 - ranges of `material.extras.weather` fields: `porosity` and `roughness` in [0,1], `min_slope` and `max_slope` in [0,π/2], existence of the referenced textures;
