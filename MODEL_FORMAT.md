@@ -652,6 +652,72 @@ Część obsługuje się jednym sposobem: kliknięcie w nią albo polecenie kons
 
 Kanał `part.<id>.position` ma jednego autora: właściciela instancji. Klip, dźwięk (`sound_control`) i światło (`light_control`) mogą go czytać, np. dźwięk silnika bramy z kanału jej ruchu podanego przez świat.
 
+### 4.15. Części powtarzalne (DRAFT)
+
+Model o zmiennej długości (ścianka peronowa, płot, ekran akustyczny) składa się z modułu powtarzanego wzdłuż osi oraz opcjonalnych części początkowej i końcowej. Model zawiera jedną kopię każdej części, ułożoną tak, jak wygląda przy jednym module: początek, moduł, koniec. Silnik rysuje moduł tyle razy, ile podaje instancja, każdą kolejną kopię o jeden krok dalej, a koniec za ostatnią kopią. Kopii nie zapisuje się w modelu.
+
+| Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+|---|---|---|---|---|
+| `repeat` | Rola węzła: `"start"`, `"middle"` (moduł powtarzany) albo `"end"`. | `"middle"` | — | Opcjonalne; jeden węzeł każdej roli |
+| `repeat_pitch` | Krok modułu [m]: odległość między kolejnymi kopiami. | `1.0` | — | Wymagane w węźle `"middle"` |
+| `repeat_axis` | Oś modelu, wzdłuż której kopie stoją: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | `"+X"` | Opcjonalne w węźle `"middle"` |
+| `repeat_count` | Liczba modułów rysowana, gdy instancja nie podaje własnej. | `10` | `1` | Opcjonalne w węźle `"middle"` |
+| `repeat_fit` | Automatyczna długość: liczba modułów wynika z długości tekstu wyświetlacza na środku (4.17), a nie z `repeat_count`. | `true` | `false` | Opcjonalne w węźle `"middle"` |
+
+Krok podaje się jawnie, bo element bywa krótszy od modułu (element 99,5 cm w module 1,0 m). Liczbę modułów każdej instancji podaje świat, który ją stawia (`repeat_count` postawionego modelu); długość edytor przelicza na liczbę modułów. Wymiary i obrys instancji obejmują wszystkie kopie. Węzeł bez `repeat` rysuje się raz, tam gdzie stoi.
+
+### 4.16. Ruch części kanałem (DRAFT)
+
+Część obracaną albo przesuwaną bezpośrednio wartością kanału - wskazówkę zegara, szlaban, koło, zawias - opisuje `node.extras.rotation_control` lub `translation_control`, bez klipu. Przykład wskazówki minutowej:
+
+```json
+{
+  "rotation_control": {
+    "source": "clock.minute",
+    "axis": [0.0, 0.0, -1.0],
+    "scale": 0.10472,
+    "offset": 0.0,
+    "default": 0.0
+  }
+}
+```
+
+`source` i jednostkowa lokalna `axis` są wymagane. `scale` domyślnie 1, `offset` i `default` domyślnie 0. Kąt `θ = source*scale + offset`. Wynikowa rotacja lokalna to `q_rest * angleAxis(θ, axis)`, z kątem w radianach i regułą prawej dłoni. Opcjonalne `limits: [min,max]` ogranicza θ po przeliczeniu. Kąt może narastać ciągle; renderer redukuje go modulo 2π przy budowie kwaternionu.
+
+`translation_control` ma te same pola. Wynik to `t_rest + axis*(source*scale+offset)` w metrach. Dla złożenia niezależnych ruchów wokół kilku osi autor tworzy kolejne węzły pivotów z osobnymi kanałami.
+
+Kontrola z `time` [s] przesuwa część do nowej wartości kanału w tym czasie na każdą jednostkę drogi; jej opcjonalne `easing` to krzywa funkcji `ease()` Godota, po której idzie ruch: 1 (domyślnie) równym tempem, powyżej 1 łagodny start, od 0 do 1 łagodne hamowanie, ujemne łagodnie z obu stron.
+
+Skala węzłów sterowanych i ich przodków MUST być jednostkowa po eksportowym wypieczeniu. Pivoty, offsety i geometria definiują fizyczne położenie mechanizmu w modelu. Węzeł ma jednego autora ruchu: sterownik albo klip (4.9.1).
+
+### 4.17. Wyświetlacze (DRAFT)
+
+Materiał wyświetlacza - tablicy kierunkowej, ekranu LCD, matrycy LED - pokazuje tekst rysowany przez silnik. Opisuje go `material.extras.display`:
+
+```json
+{
+  "display": {
+    "type": "vehicle.side_display",
+    "style": "led_matrix",
+    "size": [256, 64]
+  }
+}
+```
+
+| Klucz | Opisana wartość | Wymaganie |
+|---|---|---|
+| `type` | Co wyświetlacz pokazuje: typ zarejestrowany przez silnik lub wtyczkę, z nazwanymi polami wejściowymi i ich źródłem w świecie. Nazwa albo tablica nazw, od najbardziej szczegółowej (np. `["sdip.wkr", "station.platform_display"]`). | Wymagane |
+| `style` | Jak tekst jest rysowany: styl zarejestrowany przez aplikację lub wtyczkę (np. `led_matrix`, `lcd_text`). Nazwa albo tablica nazw, od najbardziej szczegółowej (np. `["dysten.wkr", "platform_board"]`). | Wymagane |
+| `size` | Rozdzielczość rysowanej tekstury [px]. | Opcjonalne, domyślnie `[256, 64]` |
+
+Pola typu wypełnia właściciel instancji z kontekstu, w którym ją postawił (pojazd, jego skład i kurs). Kanał tekstowy `display.<pole>` instancji nadpisuje pole, np. ze scenariusza albo w edytorze. Silnik rysuje teksturę jeden raz dla tych samych wartości pól, stylu i rozmiaru i podstawia ją jako `baseColor` kopii materiału, a materiałowi świecącemu (z emisją w glTF) także jako emisję; wagony jednego pociągu dzielą jedną teksturę. Jak lista klas w CSS: silnik bierze pierwszy zarejestrowany typ i pierwszy zarejestrowany styl z listy, który rysuje ten typ. Gdy żaden typ albo żaden styl nie jest znany, tekstura materiału z glTF zostaje jako obraz zastępczy.
+
+Wyświetlacz na materiale powtarzanego środka (4.15) biegnie przez wszystkie kopie. Tekstura ma szerokość `size` razy liczba kopii, a każda kopia pokazuje swój wycinek. Każda ściana czyta wycinki w kolejności, w jakiej biegnie jej współrzędna `u`, więc przód i tył tablicy mają jeden materiał i jeden zestaw pól. Przy `repeat_fit` kopii jest tyle, ile potrzebuje tekst (styl zgłasza potrzebną szerokość); bez niego tekst mieści się w kopiach, których jest `repeat_count`.
+
+Typ `station.name_board` pokazuje nazwę stacji z kontekstu (pole `station`); postawiona w świecie tablica dostaje ją kanałem `display.station`. Silnik rejestruje dla niego styl `name_board`.
+
+Typ `station.platform_display` pokazuje najbliższe odjazdy ze stacji. Świat podaje postawionemu modelowi stację, peron i tor kanałami `display.station`, `display.platform` i `display.track` (kanały postawionego modelu). Pola: `station`, `platform`, `track`, `time` (godzina odjazdu), `number`, `to`, `via`, `delay` (opóźnienie, puste bez opóźnienia) oraz `next` (kolejne odjazdy, każdy w osobnym wierszu).
+
 ## 5. Eksport i walidacja
 
 1. Autor przygotowuje geometrię, materiały, światła, pivoty i klipy w narzędziu.
@@ -670,6 +736,9 @@ Walidacja profilu sprawdza:
 - przypisanie `light_control` do węzła ze światłem;
 - wartość `light_state`, wartość `light_mode` (`"manual"`, `"daylight"`, `"hours"`, `"blink"`), liczbową wartość `light_threshold`, `light_hours` jako dwie liczby od 0 do 24 oraz `light_blink` z dodatnim `period` i `ratio` od 0 do 1;
 - `light_shadows` i `light_glare` jako wartości logiczne;
+- `rotation_control` i `translation_control` z kanałem `source` i jednostkową `axis`, `limits` jako `[min,max]` z `min <= max`, `time` nieujemnym;
+- `display` z `type` i `style` jako niepusta nazwa albo niepusta tablica niepustych nazw oraz `size` jako dwie dodatnie liczby całkowite;
+- `repeat` jako `"start"`, `"middle"` albo `"end"`, najwyżej jeden węzeł każdej roli; w węźle `"middle"` dodatnie `repeat_pitch`, `repeat_axis` z listy osi, `repeat_count` jako liczba całkowita co najmniej 1 i `repeat_fit` jako wartość logiczna;
 - `light_shape` równe `"area"` tylko w węźle światła `point`, `area_size` jako dwie dodatnie liczby;
 - istnienie materiału emitera i dodatnie limity jego życia;
 - zakresy pól `material.extras.weather`: `porosity` i `roughness` w [0,1], `min_slope` i `max_slope` w [0,π/2], istnienie wskazanych tekstur;

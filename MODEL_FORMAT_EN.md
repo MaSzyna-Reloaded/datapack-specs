@@ -652,6 +652,72 @@ A part is operated one way: a click on it or a console command sends the owner o
 
 The channel `part.<id>.position` has one author: the owner of the instance. A clip, a sound (`sound_control`) and a light (`light_control`) may read it, e.g. the sound of the gate's motor of the channel of its movement given by the world.
 
+### 4.15. Repeated parts (DRAFT)
+
+A model of a variable length (a platform wall, a fence, a noise barrier) is made of a module repeated along an axis and optional start and end parts. The model holds one copy of each part, laid out as it looks of one module: start, module, end. The engine draws the module as many times as the instance gives, each next copy one step further, and the end after the last copy. The copies are not written into the model.
+
+| Key in `node.extras` | Described value | Example | Default value | Requirement |
+|---|---|---|---|---|
+| `repeat` | The node's role: `"start"`, `"middle"` (the module repeated) or `"end"`. | `"middle"` | — | Optional; one node of each role |
+| `repeat_pitch` | The module's step [m]: the distance between consecutive copies. | `1.0` | — | Required on the `"middle"` node |
+| `repeat_axis` | The model's axis the copies stand along: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | `"+X"` | Optional on the `"middle"` node |
+| `repeat_count` | The number of modules drawn when the instance gives none. | `10` | `1` | Optional on the `"middle"` node |
+| `repeat_fit` | Automatic length: the number of modules follows the length of the text of the middle's display (4.17), not `repeat_count`. | `true` | `false` | Optional on the `"middle"` node |
+
+The step is given explicitly, since an element can be shorter than its module (a 99.5 cm element in a 1.0 m module). The world placing an instance gives its number of modules (the placed model's `repeat_count`); an editor converts a length into a number of modules. The instance's dimensions and bounds cover every copy. A node of no `repeat` is drawn once, where it stands.
+
+### 4.16. Parts moved by a channel (DRAFT)
+
+A part turned or shifted directly by a channel's value - a clock's hand, a barrier, a wheel, a hinge - is described by `node.extras.rotation_control` or `translation_control`, with no clip. Example minute hand:
+
+```json
+{
+  "rotation_control": {
+    "source": "clock.minute",
+    "axis": [0.0, 0.0, -1.0],
+    "scale": 0.10472,
+    "offset": 0.0,
+    "default": 0.0
+  }
+}
+```
+
+`source` and a unit local `axis` are required. `scale` defaults to 1, `offset` and `default` to 0. Angle `θ = source*scale + offset`. The resulting local rotation is `q_rest * angleAxis(θ, axis)`, with the angle in radians and the right-hand rule. The optional `limits: [min,max]` clamps θ after conversion. The angle may grow continuously; the renderer reduces it modulo 2π when building the quaternion.
+
+`translation_control` has the same fields. The result is `t_rest + axis*(source*scale+offset)` in meters. To compose independent motions around several axes, the author creates successive pivot nodes with separate channels.
+
+A control with a `time` [s] moves the part to its channel's new value over that time for each unit of the way; its optional `easing` is the curve of Godot's `ease()` the move follows: 1 (the default) at an even pace, greater than 1 soft at the start, between 0 and 1 soft at the end, negative soft at both ends.
+
+The scale of driven nodes and their ancestors MUST be identity after baking on export. Pivots, offsets and geometry define the physical position of the mechanism in the model. A node has one author of its motion: a control or a clip (4.9.1).
+
+### 4.17. Displays (DRAFT)
+
+A display's material - a destination sign, an LCD screen, a LED matrix - shows text the engine draws. It is described by `material.extras.display`:
+
+```json
+{
+  "display": {
+    "type": "vehicle.side_display",
+    "style": "led_matrix",
+    "size": [256, 64]
+  }
+}
+```
+
+| Key | Described value | Requirement |
+|---|---|---|
+| `type` | What the display shows: a type the engine or a plugin registers, of named inputs and where they come from in the world. A name or an array of names, the most particular first (e.g. `["sdip.wkr", "station.platform_display"]`). | Required |
+| `style` | How the text is drawn: a style the application or a plugin registers (e.g. `led_matrix`, `lcd_text`). A name or an array of names, the most particular first (e.g. `["dysten.wkr", "platform_board"]`). | Required |
+| `size` | The resolution of the texture drawn [px]. | Optional, `[256, 64]` of none |
+
+The instance's owner fills the type's inputs of the context it placed it in (a vehicle, its trainset and run). An instance's text channel `display.<input>` overrides an input, e.g. of a scenario or in an editor. The engine draws one texture for the same inputs, style and size and puts it in as the `baseColor` of a copy of the material, and as its emission too of a glowing material (one of an emission in glTF); the wagons of one train share one texture. As a CSS class list: the engine takes the first registered type and the first registered style of the list that draws that type. While no type or no style is known, the glTF material's texture stays as the stand-in.
+
+A display on the material of a repeated middle part (4.15) runs across all its copies. Its texture is `size` wide times the count of copies, and each copy shows its slice. Each face reads the slices in the order its `u` coordinate runs, so a board's front and back share one material and one set of inputs. With `repeat_fit` there are as many copies as the text needs (the style tells the width it needs); without it the text fits in `repeat_count` copies.
+
+The type `station.name_board` shows the station's name of the context (input `station`); a board placed in a world gets it by the channel `display.station`. The engine registers the style `name_board` for it.
+
+The type `station.platform_display` shows the next departures from a station. The world hands a placed model its station, platform and track by the channels `display.station`, `display.platform` and `display.track` (the placed model's channels). Inputs: `station`, `platform`, `track`, `time` (the departure's time), `number`, `to`, `via`, `delay` (empty when on time) and `next` (the departures after it, one per line).
+
 ## 5. Export and validation
 
 1. The author prepares geometry, materials, lights, pivots and clips in the tool.
@@ -670,6 +736,9 @@ Profile validation checks:
 - assignment of `light_control` to a node with a light;
 - the value of `light_state`, the value of `light_mode` (`"manual"`, `"daylight"`, `"hours"`, `"blink"`), the numeric value of `light_threshold`, `light_hours` as two numbers from 0 to 24 and `light_blink` of a positive `period` and a `ratio` from 0 to 1;
 - `light_shadows` and `light_glare` as booleans;
+- `rotation_control` and `translation_control` of a `source` channel and a unit `axis`, `limits` as `[min,max]` of `min <= max`, a non-negative `time`;
+- `display` of `type` and `style` each a non-empty name or a non-empty array of non-empty names, and `size` as two positive integers;
+- `repeat` as `"start"`, `"middle"` or `"end"`, at most one node of each role; on the `"middle"` node a positive `repeat_pitch`, a `repeat_axis` of the list of axes, `repeat_count` as an integer of at least 1 and `repeat_fit` as a boolean;
 - `light_shape` of `"area"` only on a `point` light's node, `area_size` as two positive numbers;
 - existence of the emitter material and positive lifetime limits;
 - ranges of `material.extras.weather` fields: `porosity` and `roughness` in [0,1], `min_slope` and `max_slope` in [0,π/2], existence of the referenced textures;
