@@ -275,6 +275,15 @@ Spadek światła zapisuje opcjonalne `node.extras` węzła światła:
 
 Światło obiektu stałego (latarnia, oprawa, podświetlenie) zapisuje `light_attenuation` równe `2.0`. Światło bez tego klucza ma spadek ustawiony w silniku.
 
+Światło powierzchniowe (prostokąt świecący, np. pas lamp pod dachem wiaty) zapisuje się jako światło `point` z kształtem w `node.extras`. Czytnik bez obsługi kształtu widzi zwykłe światło punktowe tej samej światłości:
+
+| Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+|---|---|---|---|---|
+| `light_shape` | Kształt światła: `"area"` - prostokąt świecący wzdłuż lokalnego −Z węzła. | `"area"` | punkt | Opcjonalne w węźle światła `point` |
+| `area_size` | Wymiary prostokąta [m]: wzdłuż lokalnego X i Y węzła. | `[10.2, 1.4]` | `[1.0, 1.0]` | Opcjonalne w węźle z `light_shape` |
+
+`intensity` światła powierzchniowego jest w kandelach jak światła `point`; jego energia nie zależy od wymiarów prostokąta.
+
 #### 4.7.1. Grupa świateł
 
 Węzeł światła może należeć do grupy świateł z sekcji 4.6 przez ten sam `light_id`, np. reflektory latarni i siatka jej kloszy. Światło grupy bez własnego `light_control` świeci razem z grupą: według `light_control` grupy (światła lub warstwy świateł o tym `light_id`), a gdy grupa nie ma kanału i ma `light_ambient`, gdy oświetlenie środowiska jest poniżej `light_threshold` — węzła światła, a bez niego warstwy świateł grupy. Światło bez grupy świeci według własnego `light_control`, a bez niego, z `light_ambient`, poniżej własnego `light_threshold`.
@@ -654,6 +663,7 @@ Walidacja profilu sprawdza:
 - typy kanałów, zakresy liczb i pojedynczego autora właściwości;
 - przypisanie `light_control` do węzła ze światłem;
 - wartość `light_state`, logiczną wartość `light_ambient` oraz liczbową wartość `light_threshold`;
+- `light_shape` równe `"area"` tylko w węźle światła `point`, `area_size` jako dwie dodatnie liczby;
 - istnienie materiału emitera i dodatnie limity jego życia;
 - zakresy pól `material.extras.weather`: `porosity` i `roughness` w [0,1], `min_slope` i `max_slope` w [0,π/2], istnienie wskazanych tekstur;
 - niepuste `edges` w `drip_line`, poziome jednostkowe `outward`, dodatnie `catchment_m2` w `drip_line` i `water_outlet`;

@@ -275,6 +275,15 @@ A light's falloff is stored in the optional `node.extras` of the light's node:
 
 A light of a static object (a street lamp, a fixture, a backlight) stores `light_attenuation` of `2.0`. A light without the key has the falloff the engine sets.
 
+An area light (a glowing rectangle, e.g. a strip of lamps under a shelter's roof) is stored as a `point` light with its shape in `node.extras`. A reader with no support of the shape sees a plain point light of the same intensity:
+
+| Key in `node.extras` | Described value | Example | Default value | Requirement |
+|---|---|---|---|---|
+| `light_shape` | The light's shape: `"area"` - a rectangle shining along the node's local −Z. | `"area"` | a point | Optional on a `point` light's node |
+| `area_size` | The rectangle's size [m]: along the node's local X and Y. | `[10.2, 1.4]` | `[1.0, 1.0]` | Optional on a node with `light_shape` |
+
+An area light's `intensity` is in candelas as a `point` light's; its energy does not depend on the rectangle's size.
+
 #### 4.7.1. Light group
 
 A light's node may belong to a light group of section 4.6 by the same `light_id`, e.g. a street lamp's spots and the mesh of its lenses. A light of a group without its own `light_control` is lit with the group: by the group's `light_control` (of a light or a light layer of that `light_id`), and when the group has no channel and has `light_ambient`, while the ambient light is below `light_threshold` — the light node's, without one the group's light layer's. A light of no group is lit by its own `light_control`, and without one, with `light_ambient`, below its own `light_threshold`.
@@ -654,6 +663,7 @@ Profile validation checks:
 - channel types, numeric ranges and the single writer of each property;
 - assignment of `light_control` to a node with a light;
 - the value of `light_state`, the boolean value of `light_ambient` and the numeric value of `light_threshold`;
+- `light_shape` of `"area"` only on a `point` light's node, `area_size` as two positive numbers;
 - existence of the emitter material and positive lifetime limits;
 - ranges of `material.extras.weather` fields: `porosity` and `roughness` in [0,1], `min_slope` and `max_slope` in [0,π/2], existence of the referenced textures;
 - non-empty `edges` in `drip_line`, horizontal unit `outward`, positive `catchment_m2` in `drip_line` and `water_outlet`;
