@@ -660,7 +660,7 @@ Model o zmiennej długości (ścianka peronowa, płot, ekran akustyczny) składa
 | `repeat_count` | Liczba modułów rysowana, gdy instancja nie podaje własnej. | `10` | `1` | Opcjonalne w węźle `"middle"` |
 | `repeat_fit` | Automatyczna długość: liczba modułów wynika z długości tekstu wyświetlacza na środku (4.17), a nie z `repeat_count`. | `true` | `false` | Opcjonalne w węźle `"middle"` |
 
-Krok podaje się jawnie, bo element bywa krótszy od modułu (element 99,5 cm w module 1,0 m). Liczbę modułów każdej instancji podaje świat, który ją stawia; długość edytor przelicza na liczbę modułów. Wymiary i obrys instancji obejmują wszystkie kopie. Węzeł bez `repeat` rysuje się raz, tam gdzie stoi.
+Krok podaje się jawnie, bo element bywa krótszy od modułu (element 99,5 cm w module 1,0 m). Liczbę modułów każdej instancji podaje świat, który ją stawia (`repeat_count` postawionego modelu); długość edytor przelicza na liczbę modułów. Wymiary i obrys instancji obejmują wszystkie kopie. Węzeł bez `repeat` rysuje się raz, tam gdzie stoi.
 
 ### 4.16. Ruch części kanałem (DRAFT)
 
@@ -710,9 +710,9 @@ Pola typu wypełnia właściciel instancji z kontekstu, w którym ją postawił 
 
 Wyświetlacz na materiale powtarzanego środka (4.15) biegnie przez wszystkie kopie. Tekstura ma szerokość `size` razy liczba kopii, a każda kopia pokazuje swój wycinek. Każda ściana czyta wycinki w kolejności, w jakiej biegnie jej współrzędna `u`, więc przód i tył tablicy mają jeden materiał i jeden zestaw pól. Przy `repeat_fit` kopii jest tyle, ile potrzebuje tekst (styl zgłasza potrzebną szerokość); bez niego tekst mieści się w kopiach, których jest `repeat_count`.
 
-Typ `station.name_board` pokazuje nazwę stacji z kontekstu (pole `station`); silnik rejestruje dla niego styl `name_board`.
+Typ `station.name_board` pokazuje nazwę stacji z kontekstu (pole `station`); postawiona w świecie tablica dostaje ją kanałem `display.station`. Silnik rejestruje dla niego styl `name_board`.
 
-Typ `station.platform_display` pokazuje najbliższe odjazdy ze stacji. Świat podaje postawionemu modelowi stację, peron i tor. Pola: `station`, `platform`, `track`, `time` (godzina odjazdu), `number`, `to`, `via`, `delay` (opóźnienie, puste bez opóźnienia) oraz `next` (kolejne odjazdy, każdy w osobnym wierszu).
+Typ `station.platform_display` pokazuje najbliższe odjazdy ze stacji. Świat podaje postawionemu modelowi stację, peron i tor kanałami `display.station`, `display.platform` i `display.track` (kanały postawionego modelu). Pola: `station`, `platform`, `track`, `time` (godzina odjazdu), `number`, `to`, `via`, `delay` (opóźnienie, puste bez opóźnienia) oraz `next` (kolejne odjazdy, każdy w osobnym wierszu).
 
 ## 5. Eksport i walidacja
 

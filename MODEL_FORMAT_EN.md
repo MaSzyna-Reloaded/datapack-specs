@@ -660,7 +660,7 @@ A model of a variable length (a platform wall, a fence, a noise barrier) is made
 | `repeat_count` | The number of modules drawn when the instance gives none. | `10` | `1` | Optional on the `"middle"` node |
 | `repeat_fit` | Automatic length: the number of modules follows the length of the text of the middle's display (4.17), not `repeat_count`. | `true` | `false` | Optional on the `"middle"` node |
 
-The step is given explicitly, since an element can be shorter than its module (a 99.5 cm element in a 1.0 m module). The world placing an instance gives its number of modules; an editor converts a length into a number of modules. The instance's dimensions and bounds cover every copy. A node of no `repeat` is drawn once, where it stands.
+The step is given explicitly, since an element can be shorter than its module (a 99.5 cm element in a 1.0 m module). The world placing an instance gives its number of modules (the placed model's `repeat_count`); an editor converts a length into a number of modules. The instance's dimensions and bounds cover every copy. A node of no `repeat` is drawn once, where it stands.
 
 ### 4.16. Parts moved by a channel (DRAFT)
 
@@ -710,9 +710,9 @@ The instance's owner fills the type's inputs of the context it placed it in (a v
 
 A display on the material of a repeated middle part (4.15) runs across all its copies. Its texture is `size` wide times the count of copies, and each copy shows its slice. Each face reads the slices in the order its `u` coordinate runs, so a board's front and back share one material and one set of inputs. With `repeat_fit` there are as many copies as the text needs (the style tells the width it needs); without it the text fits in `repeat_count` copies.
 
-The type `station.name_board` shows the station's name of the context (input `station`); the engine registers the style `name_board` for it.
+The type `station.name_board` shows the station's name of the context (input `station`); a board placed in a world gets it by the channel `display.station`. The engine registers the style `name_board` for it.
 
-The type `station.platform_display` shows the next departures from a station. The world hands a placed model its station, platform and track. Inputs: `station`, `platform`, `track`, `time` (the departure's time), `number`, `to`, `via`, `delay` (empty when on time) and `next` (the departures after it, one per line).
+The type `station.platform_display` shows the next departures from a station. The world hands a placed model its station, platform and track by the channels `display.station`, `display.platform` and `display.track` (the placed model's channels). Inputs: `station`, `platform`, `track`, `time` (the departure's time), `number`, `to`, `via`, `delay` (empty when on time) and `next` (the departures after it, one per line).
 
 ## 5. Export and validation
 
