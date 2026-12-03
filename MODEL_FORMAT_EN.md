@@ -707,6 +707,8 @@ A display's material - a destination sign, an LCD screen, a LED matrix - shows t
 
 The instance's owner fills the type's inputs of the context it placed it in (a vehicle, its trainset and run). An instance's text channel `display.<input>` overrides an input, e.g. of a scenario or in an editor. The engine draws one texture for the same inputs, style and size and puts it in as the `baseColor` and the emission of a copy of the material; the wagons of one train share one texture. The glTF material's texture is the stand-in while the type or the style is not known.
 
+The type `station.platform_display` shows the next departures from a station. The world hands a placed model its station, platform and track. Inputs: `station`, `platform`, `track`, `time` (the departure's time), `number`, `to`, `via`, `delay` (empty when on time) and `next` (the departures after it, one per line).
+
 ## 5. Export and validation
 
 1. The author prepares geometry, materials, lights, pivots and clips in the tool.
