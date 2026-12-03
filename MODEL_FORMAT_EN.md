@@ -658,6 +658,7 @@ A model of a variable length (a platform wall, a fence, a noise barrier) is made
 | `repeat_pitch` | The module's step [m]: the distance between consecutive copies. | `1.0` | — | Required on the `"middle"` node |
 | `repeat_axis` | The model's axis the copies stand along: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | `"+X"` | Optional on the `"middle"` node |
 | `repeat_count` | The number of modules drawn when the instance gives none. | `10` | `1` | Optional on the `"middle"` node |
+| `repeat_fit` | Automatic length: the number of modules follows the length of the text of the middle's display (4.17), not `repeat_count`. | `true` | `false` | Optional on the `"middle"` node |
 
 The step is given explicitly, since an element can be shorter than its module (a 99.5 cm element in a 1.0 m module). The world placing an instance gives its number of modules; an editor converts a length into a number of modules. The instance's dimensions and bounds cover every copy. A node of no `repeat` is drawn once, where it stands.
 
@@ -705,7 +706,11 @@ A display's material - a destination sign, an LCD screen, a LED matrix - shows t
 | `style` | How the text is drawn: a style the application or a plugin registers (e.g. `led_matrix`, `lcd_text`). A name or an array of names, the most particular first (e.g. `["dysten.wkr", "platform_board"]`). | Required |
 | `size` | The resolution of the texture drawn [px]. | Optional, `[256, 64]` of none |
 
-The instance's owner fills the type's inputs of the context it placed it in (a vehicle, its trainset and run). An instance's text channel `display.<input>` overrides an input, e.g. of a scenario or in an editor. The engine draws one texture for the same inputs, style and size and puts it in as the `baseColor` and the emission of a copy of the material; the wagons of one train share one texture. As a CSS class list: the engine takes the first registered type and the first registered style of the list. While no type or no style is known, the glTF material's texture stays as the stand-in.
+The instance's owner fills the type's inputs of the context it placed it in (a vehicle, its trainset and run). An instance's text channel `display.<input>` overrides an input, e.g. of a scenario or in an editor. The engine draws one texture for the same inputs, style and size and puts it in as the `baseColor` of a copy of the material, and as its emission too of a glowing material (one of an emission in glTF); the wagons of one train share one texture. As a CSS class list: the engine takes the first registered type and the first registered style of the list that draws that type. While no type or no style is known, the glTF material's texture stays as the stand-in.
+
+A display on the material of a repeated middle part (4.15) runs across all its copies. Its texture is `size` wide times the count of copies, and each copy shows its slice. Each face reads the slices in the order its `u` coordinate runs, so a board's front and back share one material and one set of inputs. With `repeat_fit` there are as many copies as the text needs (the style tells the width it needs); without it the text fits in `repeat_count` copies.
+
+The type `station.name_board` shows the station's name of the context (input `station`); the engine registers the style `name_board` for it.
 
 The type `station.platform_display` shows the next departures from a station. The world hands a placed model its station, platform and track. Inputs: `station`, `platform`, `track`, `time` (the departure's time), `number`, `to`, `via`, `delay` (empty when on time) and `next` (the departures after it, one per line).
 
@@ -729,7 +734,7 @@ Profile validation checks:
 - `light_shadows` and `light_glare` as booleans;
 - `rotation_control` and `translation_control` of a `source` channel and a unit `axis`, `limits` as `[min,max]` of `min <= max`, a non-negative `time`;
 - `display` of `type` and `style` each a non-empty name or a non-empty array of non-empty names, and `size` as two positive integers;
-- `repeat` as `"start"`, `"middle"` or `"end"`, at most one node of each role; on the `"middle"` node a positive `repeat_pitch`, a `repeat_axis` of the list of axes and `repeat_count` as an integer of at least 1;
+- `repeat` as `"start"`, `"middle"` or `"end"`, at most one node of each role; on the `"middle"` node a positive `repeat_pitch`, a `repeat_axis` of the list of axes, `repeat_count` as an integer of at least 1 and `repeat_fit` as a boolean;
 - `light_shape` of `"area"` only on a `point` light's node, `area_size` as two positive numbers;
 - existence of the emitter material and positive lifetime limits;
 - ranges of `material.extras.weather` fields: `porosity` and `roughness` in [0,1], `min_slope` and `max_slope` in [0,π/2], existence of the referenced textures;
