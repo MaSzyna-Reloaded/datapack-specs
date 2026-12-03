@@ -701,11 +701,11 @@ Materiał wyświetlacza - tablicy kierunkowej, ekranu LCD, matrycy LED - pokazuj
 
 | Klucz | Opisana wartość | Wymaganie |
 |---|---|---|
-| `type` | Co wyświetlacz pokazuje: typ zarejestrowany przez silnik lub wtyczkę, z nazwanymi polami wejściowymi i ich źródłem w świecie. | Wymagane |
-| `style` | Jak tekst jest rysowany: styl zarejestrowany przez aplikację (np. `led_matrix`, `lcd_text`). | Wymagane |
+| `type` | Co wyświetlacz pokazuje: typ zarejestrowany przez silnik lub wtyczkę, z nazwanymi polami wejściowymi i ich źródłem w świecie. Nazwa albo tablica nazw, od najbardziej szczegółowej (np. `["sdip.wkr", "station.platform_display"]`). | Wymagane |
+| `style` | Jak tekst jest rysowany: styl zarejestrowany przez aplikację lub wtyczkę (np. `led_matrix`, `lcd_text`). Nazwa albo tablica nazw, od najbardziej szczegółowej (np. `["dysten.wkr", "platform_board"]`). | Wymagane |
 | `size` | Rozdzielczość rysowanej tekstury [px]. | Opcjonalne, domyślnie `[256, 64]` |
 
-Pola typu wypełnia właściciel instancji z kontekstu, w którym ją postawił (pojazd, jego skład i kurs). Kanał tekstowy `display.<pole>` instancji nadpisuje pole, np. ze scenariusza albo w edytorze. Silnik rysuje teksturę jeden raz dla tych samych wartości pól, stylu i rozmiaru i podstawia ją jako `baseColor` i emisję kopii materiału; wagony jednego pociągu dzielą jedną teksturę. Tekstura materiału z glTF jest obrazem zastępczym, gdy typ albo styl nie jest znany.
+Pola typu wypełnia właściciel instancji z kontekstu, w którym ją postawił (pojazd, jego skład i kurs). Kanał tekstowy `display.<pole>` instancji nadpisuje pole, np. ze scenariusza albo w edytorze. Silnik rysuje teksturę jeden raz dla tych samych wartości pól, stylu i rozmiaru i podstawia ją jako `baseColor` i emisję kopii materiału; wagony jednego pociągu dzielą jedną teksturę. Jak lista klas w CSS: silnik bierze pierwszy zarejestrowany typ i pierwszy zarejestrowany styl z listy. Gdy żaden typ albo żaden styl nie jest znany, tekstura materiału z glTF zostaje jako obraz zastępczy.
 
 Typ `station.platform_display` pokazuje najbliższe odjazdy ze stacji. Świat podaje postawionemu modelowi stację, peron i tor. Pola: `station`, `platform`, `track`, `time` (godzina odjazdu), `number`, `to`, `via`, `delay` (opóźnienie, puste bez opóźnienia) oraz `next` (kolejne odjazdy, każdy w osobnym wierszu).
 
@@ -728,7 +728,7 @@ Walidacja profilu sprawdza:
 - wartość `light_state`, logiczną wartość `light_ambient` oraz liczbową wartość `light_threshold`;
 - `light_shadows` i `light_glare` jako wartości logiczne;
 - `rotation_control` i `translation_control` z kanałem `source` i jednostkową `axis`, `limits` jako `[min,max]` z `min <= max`, `time` nieujemnym;
-- `display` z niepustymi `type` i `style` oraz `size` jako dwie dodatnie liczby całkowite;
+- `display` z `type` i `style` jako niepusta nazwa albo niepusta tablica niepustych nazw oraz `size` jako dwie dodatnie liczby całkowite;
 - `repeat` jako `"start"`, `"middle"` albo `"end"`, najwyżej jeden węzeł każdej roli; w węźle `"middle"` dodatnie `repeat_pitch`, `repeat_axis` z listy osi i `repeat_count` jako liczba całkowita co najmniej 1;
 - `light_shape` równe `"area"` tylko w węźle światła `point`, `area_size` jako dwie dodatnie liczby;
 - istnienie materiału emitera i dodatnie limity jego życia;

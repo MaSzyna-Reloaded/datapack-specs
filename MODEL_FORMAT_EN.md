@@ -701,11 +701,11 @@ A display's material - a destination sign, an LCD screen, a LED matrix - shows t
 
 | Key | Described value | Requirement |
 |---|---|---|
-| `type` | What the display shows: a type the engine or a plugin registers, of named inputs and where they come from in the world. | Required |
-| `style` | How the text is drawn: a style the application registers (e.g. `led_matrix`, `lcd_text`). | Required |
+| `type` | What the display shows: a type the engine or a plugin registers, of named inputs and where they come from in the world. A name or an array of names, the most particular first (e.g. `["sdip.wkr", "station.platform_display"]`). | Required |
+| `style` | How the text is drawn: a style the application or a plugin registers (e.g. `led_matrix`, `lcd_text`). A name or an array of names, the most particular first (e.g. `["dysten.wkr", "platform_board"]`). | Required |
 | `size` | The resolution of the texture drawn [px]. | Optional, `[256, 64]` of none |
 
-The instance's owner fills the type's inputs of the context it placed it in (a vehicle, its trainset and run). An instance's text channel `display.<input>` overrides an input, e.g. of a scenario or in an editor. The engine draws one texture for the same inputs, style and size and puts it in as the `baseColor` and the emission of a copy of the material; the wagons of one train share one texture. The glTF material's texture is the stand-in while the type or the style is not known.
+The instance's owner fills the type's inputs of the context it placed it in (a vehicle, its trainset and run). An instance's text channel `display.<input>` overrides an input, e.g. of a scenario or in an editor. The engine draws one texture for the same inputs, style and size and puts it in as the `baseColor` and the emission of a copy of the material; the wagons of one train share one texture. As a CSS class list: the engine takes the first registered type and the first registered style of the list. While no type or no style is known, the glTF material's texture stays as the stand-in.
 
 The type `station.platform_display` shows the next departures from a station. The world hands a placed model its station, platform and track. Inputs: `station`, `platform`, `track`, `time` (the departure's time), `number`, `to`, `via`, `delay` (empty when on time) and `next` (the departures after it, one per line).
 
@@ -728,7 +728,7 @@ Profile validation checks:
 - the value of `light_state`, the boolean value of `light_ambient` and the numeric value of `light_threshold`;
 - `light_shadows` and `light_glare` as booleans;
 - `rotation_control` and `translation_control` of a `source` channel and a unit `axis`, `limits` as `[min,max]` of `min <= max`, a non-negative `time`;
-- `display` of a non-empty `type` and `style`, and `size` as two positive integers;
+- `display` of `type` and `style` each a non-empty name or a non-empty array of non-empty names, and `size` as two positive integers;
 - `repeat` as `"start"`, `"middle"` or `"end"`, at most one node of each role; on the `"middle"` node a positive `repeat_pitch`, a `repeat_axis` of the list of axes and `repeat_count` as an integer of at least 1;
 - `light_shape` of `"area"` only on a `point` light's node, `area_size` as two positive numbers;
 - existence of the emitter material and positive lifetime limits;
