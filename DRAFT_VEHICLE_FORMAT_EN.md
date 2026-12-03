@@ -227,6 +227,19 @@ Separate halo geometry may be a billboard with an emissive/unlit material as app
 
 Renderer properties, such as shadow map resolution and bias, are chosen by the renderer to suit the quality and scale of the scene.
 
+### 7a. Destination displays
+
+A vehicle's head and side displays are the common profile's displays (4.17) of the types `vehicle.head_display` and `vehicle.side_display`. The engine fills their inputs of the vehicle's trainset and its run:
+
+| Input | Value |
+|---|---|
+| `number` | The train's category and number (`Os 91234`) |
+| `name` | The train's name |
+| `from` | The station it runs from |
+| `to` | The station it runs to |
+| `via` | The next stations it stops at, separated by commas |
+| `wagon` | The wagon's number in the trainset, from 1 (`vehicle.side_display` only) |
+
 ## 8. Couplers, hoses and attachment points
 
 The coupler assembly node has `semantic_id: vehicle.coupler.front` or `.rear`. Variant geometries use child IDs and `visibility_control` with the `coupler.<end>.visual` channel. Example variant:

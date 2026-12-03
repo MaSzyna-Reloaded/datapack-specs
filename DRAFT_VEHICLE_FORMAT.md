@@ -227,6 +227,19 @@ Osobna geometria aureoli może być billboardem z materiałem emissive/unlit sto
 
 Właściwości rendererowe, takie jak rozdzielczość map cieni i bias, są dobierane przez renderer do jakości i skali sceny.
 
+### 7a. Tablice kierunkowe
+
+Tablica czołowa i boczna pojazdu to wyświetlacze profilu wspólnego (4.17) typów `vehicle.head_display` i `vehicle.side_display`. Pola wypełnia silnik ze składu pojazdu i jego kursu:
+
+| Pole | Wartość |
+|---|---|
+| `number` | Kategoria i numer pociągu (`Os 91234`) |
+| `name` | Nazwa pociągu |
+| `from` | Stacja początkowa |
+| `to` | Stacja docelowa |
+| `via` | Kolejne stacje postoju, rozdzielone przecinkami |
+| `wagon` | Numer wagonu w składzie, od 1 (tylko `vehicle.side_display`) |
+
 ## 8. Sprzęgi, przewody i punkty mocowania
 
 Node zespołu sprzęgu ma `semantic_id: vehicle.coupler.front` albo `.rear`. Geometrie wariantów używają potomnych ID i `visibility_control` z kanałem `coupler.<end>.visual`. Przykład wariantu:

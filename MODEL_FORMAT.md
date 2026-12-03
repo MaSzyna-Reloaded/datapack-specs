@@ -685,6 +685,28 @@ Kontrola z `time` [s] przesuwa część do nowej wartości kanału w tym czasie 
 
 Skala węzłów sterowanych i ich przodków MUST być jednostkowa po eksportowym wypieczeniu. Pivoty, offsety i geometria definiują fizyczne położenie mechanizmu w modelu. Węzeł ma jednego autora ruchu: sterownik albo klip (4.9.1).
 
+### 4.17. Wyświetlacze (DRAFT)
+
+Materiał wyświetlacza - tablicy kierunkowej, ekranu LCD, matrycy LED - pokazuje tekst rysowany przez silnik. Opisuje go `material.extras.display`:
+
+```json
+{
+  "display": {
+    "type": "vehicle.side_display",
+    "style": "led_matrix",
+    "size": [256, 64]
+  }
+}
+```
+
+| Klucz | Opisana wartość | Wymaganie |
+|---|---|---|
+| `type` | Co wyświetlacz pokazuje: typ zarejestrowany przez silnik lub wtyczkę, z nazwanymi polami wejściowymi i ich źródłem w świecie. | Wymagane |
+| `style` | Jak tekst jest rysowany: styl zarejestrowany przez aplikację (np. `led_matrix`, `lcd_text`). | Wymagane |
+| `size` | Rozdzielczość rysowanej tekstury [px]. | Opcjonalne, domyślnie `[256, 64]` |
+
+Pola typu wypełnia właściciel instancji z kontekstu, w którym ją postawił (pojazd, jego skład i kurs). Kanał tekstowy `display.<pole>` instancji nadpisuje pole, np. ze scenariusza albo w edytorze. Silnik rysuje teksturę jeden raz dla tych samych wartości pól, stylu i rozmiaru i podstawia ją jako `baseColor` i emisję kopii materiału; wagony jednego pociągu dzielą jedną teksturę. Tekstura materiału z glTF jest obrazem zastępczym, gdy typ albo styl nie jest znany.
+
 ## 5. Eksport i walidacja
 
 1. Autor przygotowuje geometrię, materiały, światła, pivoty i klipy w narzędziu.
@@ -704,6 +726,7 @@ Walidacja profilu sprawdza:
 - wartość `light_state`, logiczną wartość `light_ambient` oraz liczbową wartość `light_threshold`;
 - `light_shadows` i `light_glare` jako wartości logiczne;
 - `rotation_control` i `translation_control` z kanałem `source` i jednostkową `axis`, `limits` jako `[min,max]` z `min <= max`, `time` nieujemnym;
+- `display` z niepustymi `type` i `style` oraz `size` jako dwie dodatnie liczby całkowite;
 - `repeat` jako `"start"`, `"middle"` albo `"end"`, najwyżej jeden węzeł każdej roli; w węźle `"middle"` dodatnie `repeat_pitch`, `repeat_axis` z listy osi i `repeat_count` jako liczba całkowita co najmniej 1;
 - `light_shape` równe `"area"` tylko w węźle światła `point`, `area_size` jako dwie dodatnie liczby;
 - istnienie materiału emitera i dodatnie limity jego życia;

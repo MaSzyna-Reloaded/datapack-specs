@@ -685,6 +685,28 @@ A control with a `time` [s] moves the part to its channel's new value over that 
 
 The scale of driven nodes and their ancestors MUST be identity after baking on export. Pivots, offsets and geometry define the physical position of the mechanism in the model. A node has one author of its motion: a control or a clip (4.9.1).
 
+### 4.17. Displays (DRAFT)
+
+A display's material - a destination sign, an LCD screen, a LED matrix - shows text the engine draws. It is described by `material.extras.display`:
+
+```json
+{
+  "display": {
+    "type": "vehicle.side_display",
+    "style": "led_matrix",
+    "size": [256, 64]
+  }
+}
+```
+
+| Key | Described value | Requirement |
+|---|---|---|
+| `type` | What the display shows: a type the engine or a plugin registers, of named inputs and where they come from in the world. | Required |
+| `style` | How the text is drawn: a style the application registers (e.g. `led_matrix`, `lcd_text`). | Required |
+| `size` | The resolution of the texture drawn [px]. | Optional, `[256, 64]` of none |
+
+The instance's owner fills the type's inputs of the context it placed it in (a vehicle, its trainset and run). An instance's text channel `display.<input>` overrides an input, e.g. of a scenario or in an editor. The engine draws one texture for the same inputs, style and size and puts it in as the `baseColor` and the emission of a copy of the material; the wagons of one train share one texture. The glTF material's texture is the stand-in while the type or the style is not known.
+
 ## 5. Export and validation
 
 1. The author prepares geometry, materials, lights, pivots and clips in the tool.
@@ -704,6 +726,7 @@ Profile validation checks:
 - the value of `light_state`, the boolean value of `light_ambient` and the numeric value of `light_threshold`;
 - `light_shadows` and `light_glare` as booleans;
 - `rotation_control` and `translation_control` of a `source` channel and a unit `axis`, `limits` as `[min,max]` of `min <= max`, a non-negative `time`;
+- `display` of a non-empty `type` and `style`, and `size` as two positive integers;
 - `repeat` as `"start"`, `"middle"` or `"end"`, at most one node of each role; on the `"middle"` node a positive `repeat_pitch`, a `repeat_axis` of the list of axes and `repeat_count` as an integer of at least 1;
 - `light_shape` of `"area"` only on a `point` light's node, `area_size` as two positive numbers;
 - existence of the emitter material and positive lifetime limits;
