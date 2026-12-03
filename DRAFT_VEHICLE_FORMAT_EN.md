@@ -14,6 +14,7 @@ The [common model profile](MODEL_FORMAT_EN.md) applies, including replaceable te
 | `point`, `spot`, `directional` lights | Head/tail signals, headlights and dimming |
 | Clips, skinning and morph targets | Sampling clips by door, controller and wiper state |
 | Visibility and emission | Variants of couplers, hoses and equipment |
+| Parts moved by a channel | Axle, bogie and suspension channels |
 | Smoke, steam and other particles | Emission depending on engine operation |
 | Data provenance | Source data of the model and measurements |
 | Stable IDs and input channels | Axles, bogies, cabs, contact points and attachment points |
@@ -129,7 +130,7 @@ Driver default values are used for preview and initialization. Vehicle state and
 
 ## 5. Interactive parts: doors, hatches, buttons
 
-A part a person operates - a side door, an end or inner door, a hatch, a lid, a button - is a node of `node.extras.interaction` (common profile, 4.14). Its id in the vehicle is its function: `door.left.0` of `vehicle.door.left.0`, a plain part's name of `vehicle.part.<name>`. Its animation is a `rotation_control` or a `translation_control` (§6) of the channel `part.<id>.position`; the driver's `time` gives the time of its move in place of `interaction.time`. Example extras of a sliding side door and of a request button next to it:
+A part a person operates - a side door, an end or inner door, a hatch, a lid, a button - is a node of `node.extras.interaction` (common profile, 4.14). Its id in the vehicle is its function: `door.left.0` of `vehicle.door.left.0`, a plain part's name of `vehicle.part.<name>`. Its animation is a `rotation_control` or a `translation_control` (common profile, 4.16) of the channel `part.<id>.position`; the driver's `time` gives the time of its move in place of `interaction.time`. Example extras of a sliding side door and of a request button next to it:
 
 ```json
 {
@@ -174,32 +175,21 @@ Clips animating a light, material or visibility use [KHR_animation_pointer](http
 
 ## 6. Procedural motion: axles, bogies and suspension
 
-Motion computed directly by the simulation is described by `node.extras.rotation_control` or `translation_control`. Example wheelset:
+Axles, bogies and suspension are moved by the [common profile's](MODEL_FORMAT_EN.md) `rotation_control` and `translation_control` (4.16), driven by the vehicle simulation's channels. Example wheelset:
 
 ```json
 {
   "semantic_id": "vehicle.axle.0",
   "rotation_control": {
     "source": "axle.0.angle",
-    "axis": [1.0, 0.0, 0.0],
-    "scale": 1.0,
-    "offset": 0.0,
-    "default": 0.0
+    "axis": [1.0, 0.0, 0.0]
   }
 }
 ```
 
-`source` and a unit local `axis` are required. `scale` defaults to 1, `offset` and `default` to 0. Angle `θ = source*scale + offset`. The resulting local rotation is `q_rest * angleAxis(θ, axis)`, with the angle in radians and the right-hand rule. The optional `limits: [min,max]` clamps θ after conversion. The wheel angle may grow continuously; the renderer reduces it modulo 2π when building the quaternion.
-
 The simulation computes the wheel angle from rotational speed, or from distance and rolling radius, accounting for slip. Units and sign of the channel are part of the axle configuration.
 
-For a bogie, `rotation_control` is used with axis [0,1,0] and the `bogie.<n>.yaw` channel. Wheelsets are children of the bogie, so they inherit its motion.
-
-A control of a part with a `time` [s] moves it to its channel's new value over that time for each unit of the way; its optional `easing` is the curve of Godot's `ease()` the move follows: 1 (the default) at an even pace, greater than 1 soft at the start, between 0 and 1 soft at the end, negative soft at both ends.
-
-`translation_control` has the same fields. The result is `t_rest + axis*(source*scale+offset)` in meters. It is used e.g. for vertical body motion, suspension travel and buffer compression. To compose independent rotations around several axes, the author creates successive pivot nodes with separate channels.
-
-The scale of driven nodes and their ancestors MUST be identity after baking on export. Pivots, offsets and geometry define the physical position of the mechanism in the model.
+For a bogie, `rotation_control` is used with axis [0,1,0] and the `bogie.<n>.yaw` channel. Wheelsets are children of the bogie, so they inherit its motion. `translation_control` is used e.g. for vertical body motion, suspension travel and buffer compression.
 
 ## 7. Vehicle lights and dimming
 

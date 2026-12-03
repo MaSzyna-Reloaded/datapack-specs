@@ -661,6 +661,30 @@ A model of a variable length (a platform wall, a fence, a noise barrier) is made
 
 The step is given explicitly, since an element can be shorter than its module (a 99.5 cm element in a 1.0 m module). The world placing an instance gives its number of modules; an editor converts a length into a number of modules. The instance's dimensions and bounds cover every copy. A node of no `repeat` is drawn once, where it stands.
 
+### 4.16. Parts moved by a channel (DRAFT)
+
+A part turned or shifted directly by a channel's value - a clock's hand, a barrier, a wheel, a hinge - is described by `node.extras.rotation_control` or `translation_control`, with no clip. Example minute hand:
+
+```json
+{
+  "rotation_control": {
+    "source": "clock.minute",
+    "axis": [0.0, 0.0, -1.0],
+    "scale": 0.10472,
+    "offset": 0.0,
+    "default": 0.0
+  }
+}
+```
+
+`source` and a unit local `axis` are required. `scale` defaults to 1, `offset` and `default` to 0. Angle `θ = source*scale + offset`. The resulting local rotation is `q_rest * angleAxis(θ, axis)`, with the angle in radians and the right-hand rule. The optional `limits: [min,max]` clamps θ after conversion. The angle may grow continuously; the renderer reduces it modulo 2π when building the quaternion.
+
+`translation_control` has the same fields. The result is `t_rest + axis*(source*scale+offset)` in meters. To compose independent motions around several axes, the author creates successive pivot nodes with separate channels.
+
+A control with a `time` [s] moves the part to its channel's new value over that time for each unit of the way; its optional `easing` is the curve of Godot's `ease()` the move follows: 1 (the default) at an even pace, greater than 1 soft at the start, between 0 and 1 soft at the end, negative soft at both ends.
+
+The scale of driven nodes and their ancestors MUST be identity after baking on export. Pivots, offsets and geometry define the physical position of the mechanism in the model. A node has one author of its motion: a control or a clip (4.9.1).
+
 ## 5. Export and validation
 
 1. The author prepares geometry, materials, lights, pivots and clips in the tool.
@@ -679,6 +703,7 @@ Profile validation checks:
 - assignment of `light_control` to a node with a light;
 - the value of `light_state`, the boolean value of `light_ambient` and the numeric value of `light_threshold`;
 - `light_shadows` and `light_glare` as booleans;
+- `rotation_control` and `translation_control` of a `source` channel and a unit `axis`, `limits` as `[min,max]` of `min <= max`, a non-negative `time`;
 - `repeat` as `"start"`, `"middle"` or `"end"`, at most one node of each role; on the `"middle"` node a positive `repeat_pitch`, a `repeat_axis` of the list of axes and `repeat_count` as an integer of at least 1;
 - `light_shape` of `"area"` only on a `point` light's node, `area_size` as two positive numbers;
 - existence of the emitter material and positive lifetime limits;

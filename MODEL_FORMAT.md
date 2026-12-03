@@ -661,6 +661,30 @@ Model o zmiennej długości (ścianka peronowa, płot, ekran akustyczny) składa
 
 Krok podaje się jawnie, bo element bywa krótszy od modułu (element 99,5 cm w module 1,0 m). Liczbę modułów każdej instancji podaje świat, który ją stawia; długość edytor przelicza na liczbę modułów. Wymiary i obrys instancji obejmują wszystkie kopie. Węzeł bez `repeat` rysuje się raz, tam gdzie stoi.
 
+### 4.16. Ruch części kanałem (DRAFT)
+
+Część obracaną albo przesuwaną bezpośrednio wartością kanału - wskazówkę zegara, szlaban, koło, zawias - opisuje `node.extras.rotation_control` lub `translation_control`, bez klipu. Przykład wskazówki minutowej:
+
+```json
+{
+  "rotation_control": {
+    "source": "clock.minute",
+    "axis": [0.0, 0.0, -1.0],
+    "scale": 0.10472,
+    "offset": 0.0,
+    "default": 0.0
+  }
+}
+```
+
+`source` i jednostkowa lokalna `axis` są wymagane. `scale` domyślnie 1, `offset` i `default` domyślnie 0. Kąt `θ = source*scale + offset`. Wynikowa rotacja lokalna to `q_rest * angleAxis(θ, axis)`, z kątem w radianach i regułą prawej dłoni. Opcjonalne `limits: [min,max]` ogranicza θ po przeliczeniu. Kąt może narastać ciągle; renderer redukuje go modulo 2π przy budowie kwaternionu.
+
+`translation_control` ma te same pola. Wynik to `t_rest + axis*(source*scale+offset)` w metrach. Dla złożenia niezależnych ruchów wokół kilku osi autor tworzy kolejne węzły pivotów z osobnymi kanałami.
+
+Kontrola z `time` [s] przesuwa część do nowej wartości kanału w tym czasie na każdą jednostkę drogi; jej opcjonalne `easing` to krzywa funkcji `ease()` Godota, po której idzie ruch: 1 (domyślnie) równym tempem, powyżej 1 łagodny start, od 0 do 1 łagodne hamowanie, ujemne łagodnie z obu stron.
+
+Skala węzłów sterowanych i ich przodków MUST być jednostkowa po eksportowym wypieczeniu. Pivoty, offsety i geometria definiują fizyczne położenie mechanizmu w modelu. Węzeł ma jednego autora ruchu: sterownik albo klip (4.9.1).
+
 ## 5. Eksport i walidacja
 
 1. Autor przygotowuje geometrię, materiały, światła, pivoty i klipy w narzędziu.
@@ -679,6 +703,7 @@ Walidacja profilu sprawdza:
 - przypisanie `light_control` do węzła ze światłem;
 - wartość `light_state`, logiczną wartość `light_ambient` oraz liczbową wartość `light_threshold`;
 - `light_shadows` i `light_glare` jako wartości logiczne;
+- `rotation_control` i `translation_control` z kanałem `source` i jednostkową `axis`, `limits` jako `[min,max]` z `min <= max`, `time` nieujemnym;
 - `repeat` jako `"start"`, `"middle"` albo `"end"`, najwyżej jeden węzeł każdej roli; w węźle `"middle"` dodatnie `repeat_pitch`, `repeat_axis` z listy osi i `repeat_count` jako liczba całkowita co najmniej 1;
 - `light_shape` równe `"area"` tylko w węźle światła `point`, `area_size` jako dwie dodatnie liczby;
 - istnienie materiału emitera i dodatnie limity jego życia;
