@@ -77,6 +77,7 @@ Przykład nagłówka `asset`:
 | --- | --- | --- | --- |
 | `model_format_version` | Wersja profilu modelu. | `"0.6.0"` | Wymagane |
 | `osm` | Tagi opisujące model. | `{"natural":"tree"}` | Opcjonalne |
+| `osm_element` | Element OSM, którym jest model. | `"way/169274682"` | Opcjonalne |
 | `geo` | Położenie i orientacja geograficzna modelu. | `{"lat":54.3520,"lng":18.6466,"elevation":12.5,"heading":90.0}` | Opcjonalne |
 | `t3d` | Dane zgodności z T3D/E3D. | `{"skins":["body","cab"]}` | Opcjonalne |
 | `forward_axis` | Oś glTF, w którą zwrócony jest przód modelu: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | Opcjonalne; domyślnie `"+Z"` |
@@ -97,6 +98,9 @@ Model identyfikuje ścieżka jego pliku w pakiecie danych. Semantykę modelu opi
 | Klucz w `asset.extras` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|
 | `osm` | Mapa tagów opisujących przeznaczenie modelu. | `{"natural":"tree"}` | Opcjonalne |
+| `osm_element` | Element OSM, którym jest model, w zapisie OSM `<typ>/<id>`; typ to `node`, `way` albo `relation`. | `"way/169274682"` | Opcjonalne |
+
+Model konkretnego obiektu, np. budynku dworca, podaje w `asset.extras.osm_element` jeden element OSM, który jednoznacznie go identyfikuje: obrys budynku albo obiektu. Narzędzie budujące scenerię z OSM odnajduje po nim model elementu i stawia go w miejsce tego elementu. Tagi w `osm` mogą opisywać model ogólniej, element zawsze wskazuje jeden obiekt.
 
 #### 4.2.1. Well-known tag sets
 

@@ -77,6 +77,7 @@ Example `asset` header:
 | --- | --- | --- | --- |
 | `model_format_version` | Model profile version. | `"0.6.0"` | Required |
 | `osm` | Tags describing the model. | `{"natural":"tree"}` | Optional |
+| `osm_element` | The OSM element the model is. | `"way/169274682"` | Optional |
 | `geo` | Geographic position and orientation of the model. | `{"lat":54.3520,"lng":18.6466,"elevation":12.5,"heading":90.0}` | Optional |
 | `t3d` | T3D/E3D compatibility data. | `{"skins":["body","cab"]}` | Optional |
 | `forward_axis` | glTF axis the model's front faces along: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | Optional; `"+Z"` by default |
@@ -97,6 +98,9 @@ A model is identified by the path of its file in the data package. Model semanti
 | Key in `asset.extras` | Described value | Example | Requirement |
 |---|---|---|---|
 | `osm` | Map of tags describing the model's purpose. | `{"natural":"tree"}` | Optional |
+| `osm_element` | The OSM element the model is, in OSM's notation `<type>/<id>`; the type is `node`, `way` or `relation`. | `"way/169274682"` | Optional |
+
+A model of a particular object, e.g. a station building, gives in `asset.extras.osm_element` the one OSM element that identifies it unambiguously: the outline of the building or object. A tool building a scenery from OSM finds the element's model by it and places the model in the element's stead. The tags in `osm` may describe the model more generally; the element always points to one object.
 
 #### 4.2.1. Well-known tag sets
 
