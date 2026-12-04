@@ -77,11 +77,13 @@ Przykład nagłówka `asset`:
 | --- | --- | --- | --- |
 | `model_format_version` | Wersja profilu modelu. | `"0.6.0"` | Wymagane |
 | `osm` | Tagi opisujące model. | `{"natural":"tree"}` | Opcjonalne |
+| `osm_element` | Element OSM, którym jest model. | `"way/169274682"` | Opcjonalne |
 | `geo` | Położenie i orientacja geograficzna modelu. | `{"lat":54.3520,"lng":18.6466,"elevation":12.5,"heading":90.0}` | Opcjonalne |
 | `t3d` | Dane zgodności z T3D/E3D. | `{"skins":["body","cab"]}` | Opcjonalne |
 | `forward_axis` | Oś glTF, w którą zwrócony jest przód modelu: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | Opcjonalne; domyślnie `"+Z"` |
 | `left_axis` | Oś glTF, w którą zwrócona jest lewa strona modelu, z tych samych wartości. | `"-Z"` | Opcjonalne; domyślnie `"+X"` |
 | `up_axis` | Oś glTF, w którą zwrócona jest góra modelu, z tych samych wartości. | `"+Y"` | Opcjonalne; domyślnie `"+Y"` |
+| `epochs` | Epoki kolejowe, w których obiekt występuje (I–VI); po nich i po tagach narzędzie wybiera modele do scenerii danej epoki. | `["IV","V"]` | Opcjonalne; brak oznacza każdą epokę |
 
 
 `extras.semantic_id` w węzłach, materiałach i animacjach identyfikuje elementy używane przez symulację. Wartości są unikalne w obrębie danej kolekcji modelu i stabilne przy ponownym eksporcie. Typ referencji wynika z pola: `node` wskazuje węzeł, `material` materiał, a `animation` klip. Wartością jest zawsze `semantic_id` docelowego obiektu.
@@ -97,6 +99,9 @@ Model identyfikuje ścieżka jego pliku w pakiecie danych. Semantykę modelu opi
 | Klucz w `asset.extras` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|
 | `osm` | Mapa tagów opisujących przeznaczenie modelu. | `{"natural":"tree"}` | Opcjonalne |
+| `osm_element` | Element OSM, którym jest model, w zapisie OSM `<typ>/<id>`; typ to `node`, `way` albo `relation`. | `"way/169274682"` | Opcjonalne |
+
+Model konkretnego obiektu, np. budynku dworca, podaje w `asset.extras.osm_element` jeden element OSM, który jednoznacznie go identyfikuje: obrys budynku albo obiektu. Narzędzie budujące scenerię z OSM odnajduje po nim model elementu i stawia go w miejsce tego elementu. Tagi w `osm` mogą opisywać model ogólniej, element zawsze wskazuje jeden obiekt.
 
 #### 4.2.1. Well-known tag sets
 
@@ -200,10 +205,17 @@ Model zawiera domyślne materiały i tekstury glTF. Zestaw wymiennych tekstur je
 | Klucz w `asset.extras.t3d` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|
 | `skins` | Nazwy slotów wymiennych tekstur w kolejności indeksów T3D/E3D; indeks 0 odpowiada `-1`. | `["body", "cab"]` | Opcjonalne |
+| `model` | Model w danych gry, z którego powstał model, ścieżką w danych bez rozszerzenia (`.e3d` albo `.t3d`). | `"models/stacje/dworzec_olkusz"` | Opcjonalne |
+| `textures` | Tekstury wymienne modelu tak, jak podaje je węzeł scenerii: lista slotów `a\|b` albo nazwa zestawu `nazwa,1` … `nazwa,4`; pierwsza rysuje model, każda jest malowaniem. | `["stacje/dworzec_a", "stacje/dworzec_b"]` | Opcjonalne w `t3d` z `model` |
+
+Model z `t3d.model` narzędzie może zbudować ponownie z danych gry: ten sam model i te same tekstury dają ten sam glTF.
+
+Malowania modelu, czyli jego własne zestawy kolorów, są wariantami materiałów [KHR_materials_variants](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_variants): nazwa wariantu jest nazwą malowania, a prymityw wskazuje swój materiał w każdym wariancie. Malowania nie używają slotów wymiennych tekstur. Sloty służą teksturom nakładanym na model z zewnątrz, np. malowaniom przewoźników na pojeździe.
 
 | Klucz w `node.extras` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|
 | `replacable_texture` | Nazwa wymiennej tekstury części modelu reprezentowanej przez węzeł. | `"body"` | Opcjonalne; obecne dla części z wymienną teksturą |
+| `variants` | Wariant albo lista wariantów modelu, w których węzeł jest rysowany, np. przebudowy budynku albo wyposażenie wariantu pojazdu; obiekt wybiera jeden wariant. | `["z_kominkiem"]` | Opcjonalne; brak oznacza każdy wariant |
 
 | Klucz w `material.extras` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|

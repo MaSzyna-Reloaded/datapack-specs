@@ -77,11 +77,13 @@ Example `asset` header:
 | --- | --- | --- | --- |
 | `model_format_version` | Model profile version. | `"0.6.0"` | Required |
 | `osm` | Tags describing the model. | `{"natural":"tree"}` | Optional |
+| `osm_element` | The OSM element the model is. | `"way/169274682"` | Optional |
 | `geo` | Geographic position and orientation of the model. | `{"lat":54.3520,"lng":18.6466,"elevation":12.5,"heading":90.0}` | Optional |
 | `t3d` | T3D/E3D compatibility data. | `{"skins":["body","cab"]}` | Optional |
 | `forward_axis` | glTF axis the model's front faces along: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | Optional; `"+Z"` by default |
 | `left_axis` | glTF axis the model's left side faces along, of the same values. | `"-Z"` | Optional; `"+X"` by default |
 | `up_axis` | glTF axis the model's top faces along, of the same values. | `"+Y"` | Optional; `"+Y"` by default |
+| `epochs` | The railway epochs the object belongs to (I–VI); by them and by its tags a tool picks the models for a scenery of an epoch. | `["IV","V"]` | Optional; none means every epoch |
 
 
 `extras.semantic_id` on nodes, materials and animations identifies elements used by the simulation. Values are unique within the given model collection and stable across re-exports. The reference type follows from the field: `node` points to a node, `material` to a material, and `animation` to a clip. The value is always the `semantic_id` of the target object.
@@ -97,6 +99,9 @@ A model is identified by the path of its file in the data package. Model semanti
 | Key in `asset.extras` | Described value | Example | Requirement |
 |---|---|---|---|
 | `osm` | Map of tags describing the model's purpose. | `{"natural":"tree"}` | Optional |
+| `osm_element` | The OSM element the model is, in OSM's notation `<type>/<id>`; the type is `node`, `way` or `relation`. | `"way/169274682"` | Optional |
+
+A model of a particular object, e.g. a station building, gives in `asset.extras.osm_element` the one OSM element that identifies it unambiguously: the outline of the building or object. A tool building a scenery from OSM finds the element's model by it and places the model in the element's stead. The tags in `osm` may describe the model more generally; the element always points to one object.
 
 #### 4.2.1. Well-known tag sets
 
@@ -200,10 +205,17 @@ The model contains default glTF materials and textures. A set of replaceable tex
 | Key in `asset.extras.t3d` | Described value | Example | Requirement |
 |---|---|---|---|
 | `skins` | Names of replaceable texture slots in T3D/E3D index order; index 0 corresponds to `-1`. | `["body", "cab"]` | Optional |
+| `model` | The model in the game's data the model was made of, by its path in the data without its extension (`.e3d` or `.t3d`). | `"models/stacje/dworzec_olkusz"` | Optional |
+| `textures` | The model's replaceable textures as a scenery node gives them: a list of slots `a\|b` or the name of a set `name,1` … `name,4`; the first draws the model, each is a painting. | `["stacje/dworzec_a", "stacje/dworzec_b"]` | Optional in a `t3d` of `model` |
+
+A tool can build a model of `t3d.model` again of the game's data: the same model and the same textures give the same glTF.
+
+The model's paintings, its own colour sets, are variants of its materials, [KHR_materials_variants](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_variants): a variant's name is the painting's name, and a primitive names its material in each variant. Paintings use no slots of replaceable textures. The slots serve textures put on the model from outside, e.g. operators' liveries on a vehicle.
 
 | Key in `node.extras` | Described value | Example | Requirement |
 |---|---|---|---|
 | `replacable_texture` | Name of the replaceable texture of the model part represented by the node. | `"body"` | Optional; present for parts with a replaceable texture |
+| `variants` | The model's variant, or a list of them, the node is drawn in, e.g. a building's rebuildings or a vehicle variant's equipment; the object chooses one variant. | `["with_chimney"]` | Optional; none means every variant |
 
 | Key in `material.extras` | Described value | Example | Requirement |
 |---|---|---|---|
