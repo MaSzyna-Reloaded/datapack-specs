@@ -204,6 +204,10 @@ Model zawiera domyślne materiały i tekstury glTF. Zestaw wymiennych tekstur je
 | Klucz w `asset.extras.t3d` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|
 | `skins` | Nazwy slotów wymiennych tekstur w kolejności indeksów T3D/E3D; indeks 0 odpowiada `-1`. | `["body", "cab"]` | Opcjonalne |
+| `model` | Model w danych gry, z którego powstał model, ścieżką w danych bez rozszerzenia (`.e3d` albo `.t3d`). | `"models/stacje/dworzec_olkusz"` | Opcjonalne |
+| `textures` | Tekstury wymienne modelu tak, jak podaje je węzeł scenerii: lista slotów `a\|b` albo nazwa zestawu `nazwa,1` … `nazwa,4`; pierwsza rysuje model, każda jest malowaniem. | `["stacje/dworzec_a", "stacje/dworzec_b"]` | Opcjonalne w `t3d` z `model` |
+
+Model z `t3d.model` narzędzie może zbudować ponownie z danych gry: ten sam model i te same tekstury dają ten sam glTF.
 
 | Klucz w `node.extras` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|

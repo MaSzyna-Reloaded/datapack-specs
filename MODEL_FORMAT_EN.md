@@ -204,6 +204,10 @@ The model contains default glTF materials and textures. A set of replaceable tex
 | Key in `asset.extras.t3d` | Described value | Example | Requirement |
 |---|---|---|---|
 | `skins` | Names of replaceable texture slots in T3D/E3D index order; index 0 corresponds to `-1`. | `["body", "cab"]` | Optional |
+| `model` | The model in the game's data the model was made of, by its path in the data without its extension (`.e3d` or `.t3d`). | `"models/stacje/dworzec_olkusz"` | Optional |
+| `textures` | The model's replaceable textures as a scenery node gives them: a list of slots `a\|b` or the name of a set `name,1` … `name,4`; the first draws the model, each is a painting. | `["stacje/dworzec_a", "stacje/dworzec_b"]` | Optional in a `t3d` of `model` |
+
+A tool can build a model of `t3d.model` again of the game's data: the same model and the same textures give the same glTF.
 
 | Key in `node.extras` | Described value | Example | Requirement |
 |---|---|---|---|
