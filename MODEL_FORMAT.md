@@ -226,8 +226,10 @@ Model może mieć kilka niezależnych grup świateł, np. komory semafora lub la
 | `light_id` | Identyfikator niezależnie sterowanej grupy świateł. | `"lamp"` | — | Wymagane w węźle z siatką świateł; opcjonalne w węźle światła (sekcja 4.7) |
 | `light_color` | Kolor światła jako RGB. | `[1.0, 0.0, 0.0]` | `[1.0, 1.0, 1.0]` | Opcjonalne w węźle z `light_id` |
 | `light_state` | Stan światła przedstawiany przez siatkę węzła: `"on"` albo `"off"`. | `"on"` | `"on"` | Opcjonalne w węźle z `light_id` |
-| `light_ambient` | Czy światło zależy od oświetlenia środowiska: włączone, gdy jest ono poniżej `light_threshold`. | `true` | `false` | Opcjonalne w węźle siatki świateł lub światła (sekcja 4.7) |
-| `light_threshold` | Poziom oświetlenia środowiska, poniżej którego światło z `light_ambient` jest włączone. | `0.325` | `0.325` | Opcjonalne w węźle z `light_ambient` |
+| `light_mode` | Kiedy światło świeci: `"manual"` - według `light_control`, a bez kanału zawsze; `"daylight"` - gdy oświetlenie środowiska jest poniżej `light_threshold`; `"hours"` - jak `"daylight"`, ale tylko w godzinach `light_hours`; `"blink"` - miga według `light_blink`. | `"daylight"` | `"manual"` | Opcjonalne w węźle siatki świateł lub światła (sekcja 4.7) |
+| `light_threshold` | Poziom oświetlenia środowiska, poniżej którego świeci światło trybu `"daylight"` albo `"hours"`. | `0.325` | `0.325` | Opcjonalne w węźle trybu `"daylight"` albo `"hours"` |
+| `light_hours` | Godziny `[od, do]` czasu symulacji, w których świeci światło trybu `"hours"`; zakres może przechodzić przez północ. | `[5, 1]` | `[0, 24]` | Opcjonalne w węźle trybu `"hours"` |
+| `light_blink` | Miganie światła trybu `"blink"`: okres w sekundach czasu symulacji (`period`) i część okresu, przez którą świeci (`ratio`, od 0 do 1). | `{"period": 1.0, "ratio": 0.5}` | `{"period": 1.0, "ratio": 0.5}` | Opcjonalne w węźle trybu `"blink"` |
 
 ### 4.7. Definicje świateł (DRAFT)
 
@@ -296,9 +298,11 @@ Spadek światła, cienie i poświatę zapisuje opcjonalne `node.extras` węzła 
 
 #### 4.7.1. Grupa świateł
 
-Węzeł światła może należeć do grupy świateł z sekcji 4.6 przez ten sam `light_id`, np. reflektory latarni i siatka jej kloszy. Światło grupy bez własnego `light_control` świeci razem z grupą: według `light_control` grupy (światła lub warstwy świateł o tym `light_id`), a gdy grupa nie ma kanału i ma `light_ambient`, gdy oświetlenie środowiska jest poniżej `light_threshold` — węzła światła, a bez niego warstwy świateł grupy. Światło bez grupy świeci według własnego `light_control`, a bez niego, z `light_ambient`, poniżej własnego `light_threshold`.
+Węzeł światła może należeć do grupy świateł z sekcji 4.6 przez ten sam `light_id`, np. reflektory latarni i siatka jej kloszy. Światło grupy bez własnego `light_control` i `light_mode` świeci razem z grupą: w jej trybie (`light_mode` światła lub warstwy świateł o tym `light_id`, z jego parametrami), a w trybie `"manual"` według `light_control` grupy. Światło bez grupy świeci we własnym trybie.
 
-Zależność od oświetlenia środowiska deklaruje się jawnie przez `light_ambient`. Światło albo grupa bez `light_control` i bez `light_ambient` świeci zawsze; `light_threshold` bez `light_ambient` niczego nie zmienia.
+Tryb deklaruje się jawnie przez `light_mode`. Światło albo grupa bez `light_mode` i bez `light_control` świeci zawsze; parametry innego trybu niż własny niczego nie zmieniają.
+
+Postawienie modelu może zmienić tryb grupy kanałem tekstowym `light_mode.<light_id>` (np. scenerią albo w prefabie): jego wartość, nazwa trybu, zastępuje `light_mode` grupy, a parametry trybu zostają modelu. Tak lampa modelu domyślnie świecąca po zmroku może w jednym miejscu świecić zawsze albo być zgaszona (`"manual"` z kanałem `light_control` grupy).
 
 Rodzaju obiektu (latarnia, gablota, semafor) silnik nie rozpoznaje: reguły dotyczą każdej grupy świateł. Tagi z sekcji 4.2 są metadanymi.
 
@@ -617,7 +621,7 @@ Wymagane `node.extras.sound_control` mówi, kiedy emiter węzła gra, tak jak `l
 
 Przy `"nonzero"` silnik mnoży `gain` emitera przez wartość kanału; źródło z `loop: true` gra, dopóki wartość jest większa od 0, a źródło bez pętli rusza od początku, gdy wartość rośnie od 0, i gra do końca. `"zero"` działa tak samo, gdy wartość jest równa 0, z pełnym `gain`. `"always"` gra z pełnym `gain` niezależnie od wartości, `"never"` nie gra (emiter wyłączony bez usuwania). Przy `"rising"` i `"falling"` źródło rusza od początku przy danej zmianie i gra do końca, z głośnością wartości po niej (`"falling"`: wartości przed nią). Otwieranie i zamykanie części to dwa emitery na tym samym kanale `part.<id>.position`. Emiter bez `sound_control` jest błędem profilu. Ukrycie węzła przez `KHR_node_visibility` wycisza emiter. Model może używać kanałów świata, np. `weather.rain`.
 
-Grupa świateł modelu (4.6, 4.7) ma kanał `light.<light_id>`: 1, gdy grupa świeci, 0, gdy nie świeci - według jej `light_control` albo, bez kanału, z `light_ambient` według `light_threshold` i światła otoczenia; bez obu stale 1. Jego jedynym autorem jest silnik, który zapala grupę; świat go nie ustawia. Czytają go `sound_control` i `smoke_source`, np. brzęczyk tablicy z `"source": "light.backlight"` i `"play": "rising"` odzywa się, gdy o zmroku zapalają się jej diody.
+Grupa świateł modelu (4.6, 4.7) ma kanał `light.<light_id>`: 1, gdy grupa świeci, 0, gdy nie świeci - według jej trybu (`light_mode`, 4.6) - w trybie `"manual"` według `light_control`, a bez kanału stale 1. Jego jedynym autorem jest silnik, który zapala grupę; świat go nie ustawia. Czytają go `sound_control` i `smoke_source`, np. brzęczyk tablicy z `"source": "light.backlight"` i `"play": "rising"` odzywa się, gdy o zmroku zapalają się jej diody.
 
 ### 4.14. Części interaktywne (DRAFT)
 
@@ -738,7 +742,7 @@ Walidacja profilu sprawdza:
 - zakresy wartości w opcjonalnym `geo`;
 - typy kanałów, zakresy liczb i pojedynczego autora właściwości;
 - przypisanie `light_control` do węzła ze światłem;
-- wartość `light_state`, logiczną wartość `light_ambient` oraz liczbową wartość `light_threshold`;
+- wartość `light_state`, wartość `light_mode` (`"manual"`, `"daylight"`, `"hours"`, `"blink"`), liczbową wartość `light_threshold`, `light_hours` jako dwie liczby od 0 do 24 oraz `light_blink` z dodatnim `period` i `ratio` od 0 do 1;
 - `light_shadows` i `light_glare` jako wartości logiczne;
 - `rotation_control` i `translation_control` z kanałem `source` i jednostkową `axis`, `limits` jako `[min,max]` z `min <= max`, `time` nieujemnym;
 - `display` z `type` i `style` jako niepusta nazwa albo niepusta tablica niepustych nazw oraz `size` jako dwie dodatnie liczby całkowite;

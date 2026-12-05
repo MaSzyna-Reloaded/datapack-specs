@@ -226,8 +226,10 @@ A model may have several independent light groups, e.g. signal light chambers or
 | `light_id` | Identifier of an independently controlled light group. | `"lamp"` | — | Required on a node with a light mesh; optional on a light's node (section 4.7) |
 | `light_color` | Light color as RGB. | `[1.0, 0.0, 0.0]` | `[1.0, 1.0, 1.0]` | Optional on a node with `light_id` |
 | `light_state` | Light state represented by the node's mesh: `"on"` or `"off"`. | `"on"` | `"on"` | Optional on a node with `light_id` |
-| `light_ambient` | Whether the light depends on the ambient light: on while it is below `light_threshold`. | `true` | `false` | Optional on a light mesh's node or a light's node (section 4.7) |
-| `light_threshold` | Ambient light level below which a light of `light_ambient` is on. | `0.325` | `0.325` | Optional on a node with `light_ambient` |
+| `light_mode` | When the light is on: `"manual"` - by `light_control`, and with no channel always; `"daylight"` - while the ambient light is below `light_threshold`; `"hours"` - as `"daylight"`, but only within the hours `light_hours`; `"blink"` - blinking by `light_blink`. | `"daylight"` | `"manual"` | Optional on a light mesh's node or a light's node (section 4.7) |
+| `light_threshold` | Ambient light level below which a light of the mode `"daylight"` or `"hours"` is on. | `0.325` | `0.325` | Optional on a node of the mode `"daylight"` or `"hours"` |
+| `light_hours` | The hours `[from, to]` of the simulation's time a light of the mode `"hours"` is on within; the range may pass midnight. | `[5, 1]` | `[0, 24]` | Optional on a node of the mode `"hours"` |
+| `light_blink` | The blinking of a light of the mode `"blink"`: its period in seconds of the simulation's time (`period`) and the share of it the light is on (`ratio`, 0 to 1). | `{"period": 1.0, "ratio": 0.5}` | `{"period": 1.0, "ratio": 0.5}` | Optional on a node of the mode `"blink"` |
 
 ### 4.7. Light definitions (DRAFT)
 
@@ -296,9 +298,11 @@ An area light's `intensity` is in candelas as a `point` light's; its energy does
 
 #### 4.7.1. Light group
 
-A light's node may belong to a light group of section 4.6 by the same `light_id`, e.g. a street lamp's spots and the mesh of its lenses. A light of a group without its own `light_control` is lit with the group: by the group's `light_control` (of a light or a light layer of that `light_id`), and when the group has no channel and has `light_ambient`, while the ambient light is below `light_threshold` — the light node's, without one the group's light layer's. A light of no group is lit by its own `light_control`, and without one, with `light_ambient`, below its own `light_threshold`.
+A light's node may belong to a light group of section 4.6 by the same `light_id`, e.g. a street lamp's spots and the mesh of its lenses. A light of a group without its own `light_control` and `light_mode` is lit with the group: in its mode (the `light_mode` of a light or a light layer of that `light_id`, with its parameters), and in the mode `"manual"` by the group's `light_control`. A light of no group is lit in its own mode.
 
-Dependence on the ambient light is declared explicitly by `light_ambient`. A light or a group with neither `light_control` nor `light_ambient` is always on; `light_threshold` without `light_ambient` changes nothing.
+The mode is declared explicitly by `light_mode`. A light or a group with neither `light_mode` nor `light_control` is always on; the parameters of a mode other than its own change nothing.
+
+A placed model may change a group's mode by the text channel `light_mode.<light_id>` (e.g. by a scenery or in a prefab): its value, a mode's name, takes the place of the group's `light_mode`, the mode's parameters staying the model's. So a model's lamp lit at dusk by default may in one place be always on, or off (`"manual"` with the group's `light_control` channel).
 
 The engine does not recognise the kind of object (street lamp, notice board, signal): the rules hold for every light group. Tags of section 4.2 are metadata.
 
@@ -617,7 +621,7 @@ The required `node.extras.sound_control` tells when the node's emitter plays, as
 
 With `"nonzero"` the engine multiplies the emitter's `gain` by the channel's value; a source with `loop: true` plays while the value is above 0, and a source with no loop starts from its beginning when the value rises from 0 and plays to its end. `"zero"` works the same while the value is 0, at full `gain`. `"always"` plays at full `gain` whatever the value, `"never"` does not play (the emitter turned off without removing it). With `"rising"` and `"falling"` the source starts from its beginning at that change and plays to its end, at the volume of the value after it (`"falling"`: of the value before it). Opening and closing a part are two emitters on the same channel `part.<id>.position`. An emitter with no `sound_control` is a profile error. Hiding the node with `KHR_node_visibility` silences the emitter. A model may use the world's channels, e.g. `weather.rain`.
 
-A light group of the model (4.6, 4.7) has the channel `light.<light_id>`: 1 while the group is lit, 0 while it is not - by its `light_control` or, with no channel, with `light_ambient` by `light_threshold` and the ambient light; with neither, always 1. Its one author is the engine that lights the group; the world does not set it. `sound_control` and `smoke_source` read it, e.g. a board's buzzer of `"source": "light.backlight"` and `"play": "rising"` sounds as its LEDs light up at dusk.
+A light group of the model (4.6, 4.7) has the channel `light.<light_id>`: 1 while the group is lit, 0 while it is not - by its mode (`light_mode`, 4.6) - in the mode `"manual"` by its `light_control`, and with no channel always 1. Its one author is the engine that lights the group; the world does not set it. `sound_control` and `smoke_source` read it, e.g. a board's buzzer of `"source": "light.backlight"` and `"play": "rising"` sounds as its LEDs light up at dusk.
 
 ### 4.14. Interactive parts (DRAFT)
 
@@ -738,7 +742,7 @@ Profile validation checks:
 - value ranges in the optional `geo`;
 - channel types, numeric ranges and the single writer of each property;
 - assignment of `light_control` to a node with a light;
-- the value of `light_state`, the boolean value of `light_ambient` and the numeric value of `light_threshold`;
+- the value of `light_state`, the value of `light_mode` (`"manual"`, `"daylight"`, `"hours"`, `"blink"`), the numeric value of `light_threshold`, `light_hours` as two numbers from 0 to 24 and `light_blink` of a positive `period` and a `ratio` from 0 to 1;
 - `light_shadows` and `light_glare` as booleans;
 - `rotation_control` and `translation_control` of a `source` channel and a unit `axis`, `limits` as `[min,max]` of `min <= max`, a non-negative `time`;
 - `display` of `type` and `style` each a non-empty name or a non-empty array of non-empty names, and `size` as two positive integers;
