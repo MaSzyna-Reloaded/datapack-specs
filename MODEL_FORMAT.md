@@ -1,6 +1,6 @@
 # Modele — wspólny profil glTF
 
-Status: projekt specyfikacji 0.5.0. Format bazowy: glTF 2.0.
+Status: projekt specyfikacji 0.6.0. Format bazowy: glTF 2.0.
 
 ## 1. Zakres i reguły wspólne
 
@@ -67,7 +67,7 @@ Przykład nagłówka `asset`:
 {
   "version": "2.0",
   "extras": {
-    "model_format_version": "0.5.0"
+    "model_format_version": "0.6.0"
   }
 }
 ```
@@ -75,8 +75,9 @@ Przykład nagłówka `asset`:
 
 | Klucz w `asset.extras` | Opisana wartość | Przykład | Wymaganie |
 | --- | --- | --- | --- |
-| `model_format_version` | Wersja profilu modelu. | `"0.5.0"` | Wymagane |
+| `model_format_version` | Wersja profilu modelu. | `"0.6.0"` | Wymagane |
 | `osm` | Tagi opisujące model. | `{"natural":"tree"}` | Opcjonalne |
+| `osm_element` | Element OSM, którym jest model. | `"way/169274682"` | Opcjonalne |
 | `geo` | Położenie i orientacja geograficzna modelu. | `{"lat":54.3520,"lng":18.6466,"elevation":12.5,"heading":90.0}` | Opcjonalne |
 | `t3d` | Dane zgodności z T3D/E3D. | `{"skins":["body","cab"]}` | Opcjonalne |
 | `forward_axis` | Oś glTF, w którą zwrócony jest przód modelu: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | Opcjonalne; domyślnie `"+Z"` |
@@ -97,6 +98,9 @@ Model identyfikuje ścieżka jego pliku w pakiecie danych. Semantykę modelu opi
 | Klucz w `asset.extras` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|
 | `osm` | Mapa tagów opisujących przeznaczenie modelu. | `{"natural":"tree"}` | Opcjonalne |
+| `osm_element` | Element OSM, którym jest model, w zapisie OSM `<typ>/<id>`; typ to `node`, `way` albo `relation`. | `"way/169274682"` | Opcjonalne |
+
+Model konkretnego obiektu, np. budynku dworca, podaje w `asset.extras.osm_element` jeden element OSM, który jednoznacznie go identyfikuje: obrys budynku albo obiektu. Narzędzie budujące scenerię z OSM odnajduje po nim model elementu i stawia go w miejsce tego elementu. Tagi w `osm` mogą opisywać model ogólniej, element zawsze wskazuje jeden obiekt.
 
 #### 4.2.1. Well-known tag sets
 
@@ -200,6 +204,10 @@ Model zawiera domyślne materiały i tekstury glTF. Zestaw wymiennych tekstur je
 | Klucz w `asset.extras.t3d` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|
 | `skins` | Nazwy slotów wymiennych tekstur w kolejności indeksów T3D/E3D; indeks 0 odpowiada `-1`. | `["body", "cab"]` | Opcjonalne |
+| `model` | Model w danych gry, z którego powstał model, ścieżką w danych bez rozszerzenia (`.e3d` albo `.t3d`). | `"models/stacje/dworzec_olkusz"` | Opcjonalne |
+| `textures` | Tekstury wymienne modelu tak, jak podaje je węzeł scenerii: lista slotów `a\|b` albo nazwa zestawu `nazwa,1` … `nazwa,4`; pierwsza rysuje model, każda jest malowaniem. | `["stacje/dworzec_a", "stacje/dworzec_b"]` | Opcjonalne w `t3d` z `model` |
+
+Model z `t3d.model` narzędzie może zbudować ponownie z danych gry: ten sam model i te same tekstury dają ten sam glTF.
 
 | Klucz w `node.extras` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|
@@ -215,10 +223,13 @@ Model może mieć kilka niezależnych grup świateł, np. komory semafora lub la
 
 | Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
 |---|---|---|---|---|
-| `light_id` | Identyfikator niezależnie sterowanej grupy świateł. | `0` | — | Wymagane w węźle z siatką świateł |
+| `light_id` | Identyfikator niezależnie sterowanej grupy świateł. | `"lamp"` | — | Wymagane w węźle z siatką świateł; opcjonalne w węźle światła (sekcja 4.7) |
 | `light_color` | Kolor światła jako RGB. | `[1.0, 0.0, 0.0]` | `[1.0, 1.0, 1.0]` | Opcjonalne w węźle z `light_id` |
 | `light_state` | Stan światła przedstawiany przez siatkę węzła: `"on"` albo `"off"`. | `"on"` | `"on"` | Opcjonalne w węźle z `light_id` |
-| `light_threshold` | Poziom oświetlenia środowiska, poniżej którego światło jest włączone. | `0.325` | `0.325` | Opcjonalne w węźle z `light_id` |
+| `light_mode` | Kiedy światło świeci: `"manual"` - według `light_control`, a bez kanału zawsze; `"daylight"` - gdy oświetlenie środowiska jest poniżej `light_threshold`; `"hours"` - jak `"daylight"`, ale tylko w godzinach `light_hours`; `"blink"` - miga według `light_blink`. | `"daylight"` | `"manual"` | Opcjonalne w węźle siatki świateł lub światła (sekcja 4.7) |
+| `light_threshold` | Poziom oświetlenia środowiska, poniżej którego świeci światło trybu `"daylight"` albo `"hours"`. | `0.325` | `0.325` | Opcjonalne w węźle trybu `"daylight"` albo `"hours"` |
+| `light_hours` | Godziny `[od, do]` czasu symulacji, w których świeci światło trybu `"hours"`; zakres może przechodzić przez północ. | `[5, 1]` | `[0, 24]` | Opcjonalne w węźle trybu `"hours"` |
+| `light_blink` | Miganie światła trybu `"blink"`: okres w sekundach czasu symulacji (`period`) i część okresu, przez którą świeci (`ratio`, od 0 do 1). | `{"period": 1.0, "ratio": 0.5}` | `{"period": 1.0, "ratio": 0.5}` | Opcjonalne w węźle trybu `"blink"` |
 
 ### 4.7. Definicje świateł (DRAFT)
 
@@ -264,6 +275,47 @@ To przykład mechanizmu światła; nagłówek profilu dodaje się według sekcji
 ```
 
 `source` wskazuje kanał liczbowy instancji w zakresie [0,1]. Wartość domyślna jest wymagana. Silnik mnoży bazowe `intensity` światła przez wartość kanału. Regułę zmierzchu lub harmonogram dostarcza świat. Wspólna definicja światła jest instancjonowana z oddzielnym stanem dla każdego sterowanego węzła.
+
+Spadek światła, cienie i poświatę zapisuje opcjonalne `node.extras` węzła światła:
+
+| Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+|---|---|---|---|---|
+| `light_attenuation` | Wykładnik spadku natężenia z odległością: `0` bez spadku do `range`, `2` odwrotność kwadratu odległości. | `2.0` | ustawienie silnika | Opcjonalne w węźle światła `point` lub `spot` |
+| `light_angle_attenuation` | Wykładnik spadku natężenia ku krawędzi stożka. | `1.0` | ustawienie silnika | Opcjonalne w węźle światła `spot` |
+| `light_shadows` | Czy światło rzuca cienie. | `true` | `false` | Opcjonalne w węźle światła |
+| `light_glare` | Czy świecące źródło ma poświatę (gwiazdkę) rysowaną na ekranie. | `false` | `true` | Opcjonalne w węźle światła |
+
+Światło obiektu stałego (latarnia, oprawa, podświetlenie) zapisuje `light_attenuation` równe `2.0`. Światło bez tego klucza ma spadek ustawiony w silniku.
+
+Światło powierzchniowe (prostokąt świecący, np. pas lamp pod dachem wiaty) zapisuje się jako światło `point` z kształtem w `node.extras`. Czytnik bez obsługi kształtu widzi zwykłe światło punktowe tej samej światłości:
+
+| Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+|---|---|---|---|---|
+| `light_shape` | Kształt światła: `"area"` - prostokąt świecący wzdłuż lokalnego −Z węzła. | `"area"` | punkt | Opcjonalne w węźle światła `point` |
+| `area_size` | Wymiary prostokąta [m]: wzdłuż lokalnego X i Y węzła. | `[10.2, 1.4]` | `[1.0, 1.0]` | Opcjonalne w węźle z `light_shape` |
+
+`intensity` światła powierzchniowego jest w kandelach jak światła `point`; jego energia nie zależy od wymiarów prostokąta.
+
+#### 4.7.1. Grupa świateł
+
+Węzeł światła może należeć do grupy świateł z sekcji 4.6 przez ten sam `light_id`, np. reflektory latarni i siatka jej kloszy. Światło grupy bez własnego `light_control` i `light_mode` świeci razem z grupą: w jej trybie (`light_mode` światła lub warstwy świateł o tym `light_id`, z jego parametrami), a w trybie `"manual"` według `light_control` grupy. Światło bez grupy świeci we własnym trybie.
+
+Tryb deklaruje się jawnie przez `light_mode`. Światło albo grupa bez `light_mode` i bez `light_control` świeci zawsze; parametry innego trybu niż własny niczego nie zmieniają.
+
+Postawienie modelu może zmienić tryb grupy kanałem tekstowym `light_mode.<light_id>` (np. scenerią albo w prefabie): jego wartość, nazwa trybu, zastępuje `light_mode` grupy, a parametry trybu zostają modelu. Tak lampa modelu domyślnie świecąca po zmroku może w jednym miejscu świecić zawsze albo być zgaszona (`"manual"` z kanałem `light_control` grupy).
+
+Rodzaju obiektu (latarnia, gablota, semafor) silnik nie rozpoznaje: reguły dotyczą każdej grupy świateł. Tagi z sekcji 4.2 są metadanymi.
+
+#### 4.7.2. Oszczędne rysowanie świateł
+
+Silnik może rysować światła oszczędnie. Wtedy światła jednej grupy w instancji zastępuje jedno światło, wyznaczone deterministycznie z ich definicji i położeń w modelu:
+
+- pozycja i kierunek to średnie ważone `intensity`;
+- `intensity` to suma, kolor to średnia ważona `intensity`;
+- stożek obejmuje stożki wszystkich świateł grupy; grupa ze światłem `point` albo stożek szerszy niż półsfera daje światło `point`;
+- `range` to największy zasięg powiększony o odległość światła od pozycji zastępczej.
+
+Światła bez `light_id` są rysowane każde osobno. Autor nie dopisuje danych dla trybu oszczędnego.
 
 Profile fotometryczne zapisuje opcjonalne [EXT_lights_ies](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_lights_ies); zasoby oświetlenia środowiskowego opisuje [EXT_lights_image_based](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_lights_image_based). Ich użycie wymaga zadeklarowanego wsparcia w procesie przetwarzania.
 
@@ -518,6 +570,162 @@ Model może zawierać kształty kolizji. Są opcjonalne: model bez nich jest rys
 
 `<obiekt>` to rodzaj modelu, np. `vehicle` (zob. katalog [modeli dynamicznych](DRAFT_VEHICLE_FORMAT.md)). Ciało kolizji pod węzłem poruszanym klipem albo napędem proceduralnym (`…opening` drzwi, klapa) porusza się razem z pozą tego węzła.
 
+### 4.13. Dźwięki (DRAFT)
+
+Dźwięki zapisuje [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) (projekt rozszerzenia Khronos, opis: [OMI](https://omigroup.github.io/gltf-extensions/KHR_audio_emitter)). Dane dźwięku (`audio`) są plikami pakietu - OGG Vorbis albo WAV - o adresach URI względnych wobec pliku glTF. Źródło (`sources`) podaje `gain` i `loop`; jego `autoPlay` jest zawsze `false`, bo każdy emiter modelu gra według swojego kanału (`sound_control`). Model używa emiterów `positional`, przypiętych do węzłów przez `node.extensions.KHR_audio_emitter.emitter`; dźwięk bez położenia (tło okolicy) należy do świata.
+
+Emiter `positional` podaje `refDistance`, `maxDistance`, `rolloffFactor` i `distanceModel` (`linear`, `inverse`, `exponential`) w metrach oraz stożek `coneInnerAngle`, `coneOuterAngle` (kąty pełne w radianach) i `coneOuterGain`. Stożek jest skierowany w lokalnym −Z węzła, jak światło `spot`. Emiter bez stożka (oba kąty 2π) gra jednakowo we wszystkich kierunkach.
+
+Przykład dzwonu na peronie:
+
+```json
+{
+  "extensionsUsed": ["KHR_audio_emitter"],
+  "extensions": {
+    "KHR_audio_emitter": {
+      "audio": [{"uri": "sounds/bell.ogg", "mimeType": "audio/ogg"}],
+      "sources": [{"gain": 1.0, "loop": true, "autoPlay": false, "audio": 0}],
+      "emitters": [{
+        "type": "positional",
+        "gain": 0.8,
+        "sources": [0],
+        "positional": {
+          "coneInnerAngle": 6.283185307179586,
+          "coneOuterAngle": 6.283185307179586,
+          "coneOuterGain": 0.0,
+          "distanceModel": "inverse",
+          "refDistance": 2.0,
+          "maxDistance": 80.0,
+          "rolloffFactor": 1.0
+        }
+      }]
+    }
+  },
+  "nodes": [{
+    "extensions": {"KHR_audio_emitter": {"emitter": 0}},
+    "extras": {
+      "semantic_id": "infrastructure.bell.0",
+      "sound_control": {"source": "bell.0.ringing", "default": 0.0, "play": "nonzero"}
+    }
+  }]
+}
+```
+
+Wymagane `node.extras.sound_control` mówi, kiedy emiter węzła gra, tak jak `light_control` steruje światłem. Emiter `"always"` wyzwala się sam: gra od pojawienia się modelu (źródło z pętlą stale, bez pętli raz), bez kanału. Pozostałe tryby grają według kanału:
+
+| Klucz w `sound_control` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+| --- | --- | --- | --- | --- |
+| `source` | Kanał [0,1] głośności emitera. | `"bell.0.ringing"` | — | Wymagane, poza `play` `"always"` i `"never"` |
+| `default` | Wartość przed pierwszą aktualizacją kanału. | `0.0` | — | Wymagane przy `source` |
+| `play` | Kiedy emiter gra: `"always"` zawsze, `"never"` nigdy, `"nonzero"` dopóki wartość jest większa od 0, `"zero"` dopóki wartość jest równa 0, `"rising"` raz, gdy wartość rośnie od 0, `"falling"` raz, gdy wartość spada do 0. | `"rising"` | `"nonzero"` | Opcjonalne |
+
+Przy `"nonzero"` silnik mnoży `gain` emitera przez wartość kanału; źródło z `loop: true` gra, dopóki wartość jest większa od 0, a źródło bez pętli rusza od początku, gdy wartość rośnie od 0, i gra do końca. `"zero"` działa tak samo, gdy wartość jest równa 0, z pełnym `gain`. `"always"` gra z pełnym `gain` niezależnie od wartości, `"never"` nie gra (emiter wyłączony bez usuwania). Przy `"rising"` i `"falling"` źródło rusza od początku przy danej zmianie i gra do końca, z głośnością wartości po niej (`"falling"`: wartości przed nią). Otwieranie i zamykanie części to dwa emitery na tym samym kanale `part.<id>.position`. Emiter bez `sound_control` jest błędem profilu. Ukrycie węzła przez `KHR_node_visibility` wycisza emiter. Model może używać kanałów świata, np. `weather.rain`.
+
+Grupa świateł modelu (4.6, 4.7) ma kanał `light.<light_id>`: 1, gdy grupa świeci, 0, gdy nie świeci - według jej trybu (`light_mode`, 4.6) - w trybie `"manual"` według `light_control`, a bez kanału stale 1. Jego jedynym autorem jest silnik, który zapala grupę; świat go nie ustawia. Czytają go `sound_control` i `smoke_source`, np. brzęczyk tablicy z `"source": "light.backlight"` i `"play": "rising"` odzywa się, gdy o zmroku zapalają się jej diody.
+
+### 4.14. Części interaktywne (DRAFT)
+
+Część obsługiwana przez człowieka - brama, szlaban, drzwi budynku, klapa, przełącznik - to węzeł z `node.extras.interaction`. Jej identyfikator w instancji podaje profil; w modelu statycznym jest nim `semantic_id` bez pierwszego segmentu, np. `gate.0` z `building.gate.0`. Położenie części opisuje kanał `part.<id>.position` w [0,1], a jej ruch - klip z `playback` w trybie `position` próbkowany tym kanałem (4.9). Przykład extras bramy, przycisku obok niej i klipu ruchu bramy:
+
+```json
+{
+  "semantic_id": "building.gate.0",
+  "interaction": {"caption": "Brama", "states": 2, "time": 6.0}
+}
+```
+
+```json
+{
+  "semantic_id": "building.gate_button.0",
+  "interaction": {"caption": "Otwórz bramę", "operation": "toggle", "target": "gate.0"}
+}
+```
+
+```json
+{
+  "semantic_id": "building.gate.opening",
+  "playback": {"mode": "position", "source": "part.gate.0.position", "input": [0.0, 1.0], "time": [0.0, 6.0], "default": 0.0}
+}
+```
+
+| Pole `interaction` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+| --- | --- | --- | --- | --- |
+| `caption` | Pokazywany, gdy wskaźnik jest nad częścią. | `"Brama"` | — | Wymagane |
+| `states` | Położenia, przez które przechodzi kanał części, rozłożone równo od 0 do 1. | `3` | `2` | Opcjonalne |
+| `operation` | Co robi obsłużenie części: nazwa operacji, którą wykonuje właściciel instancji. | `"open"` | `"toggle"` | Opcjonalne |
+| `target` | Identyfikator części, na którą działa operacja. | `"gate.0"` | część sama | Opcjonalne |
+| `time` | Czas przejścia kanału z 0 do 1 w sekundach. | `6.0` | `1.0` | Opcjonalne |
+
+Część obsługuje się jednym sposobem: kliknięcie w nią albo polecenie konsoli wysyła właścicielowi instancji operację z jej identyfikatorem. Właścicielem modelu statycznego jest świat, pojazdu - pojazd (profil pojazdów, §5). Operacje ogólne: `toggle` przesuwa kanał celu do następnego stanu (po ostatnim do 0), `open` do 1, `close` do 0; kanał zmienia się w czasie `time`. Właściciel może dodać własne operacje; część o nieznanej mu operacji nie jest obsługiwana. Część zablokowana przez właściciela nie jest obsługiwana.
+
+Kanał `part.<id>.position` ma jednego autora: właściciela instancji. Klip, dźwięk (`sound_control`) i światło (`light_control`) mogą go czytać, np. dźwięk silnika bramy z kanału jej ruchu podanego przez świat.
+
+### 4.15. Części powtarzalne (DRAFT)
+
+Model o zmiennej długości (ścianka peronowa, płot, ekran akustyczny) składa się z modułu powtarzanego wzdłuż osi oraz opcjonalnych części początkowej i końcowej. Model zawiera jedną kopię każdej części, ułożoną tak, jak wygląda przy jednym module: początek, moduł, koniec. Silnik rysuje moduł tyle razy, ile podaje instancja, każdą kolejną kopię o jeden krok dalej, a koniec za ostatnią kopią. Kopii nie zapisuje się w modelu.
+
+| Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
+|---|---|---|---|---|
+| `repeat` | Rola węzła: `"start"`, `"middle"` (moduł powtarzany) albo `"end"`. | `"middle"` | — | Opcjonalne; jeden węzeł każdej roli |
+| `repeat_pitch` | Krok modułu [m]: odległość między kolejnymi kopiami. | `1.0` | — | Wymagane w węźle `"middle"` |
+| `repeat_axis` | Oś modelu, wzdłuż której kopie stoją: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | `"+X"` | Opcjonalne w węźle `"middle"` |
+| `repeat_count` | Liczba modułów rysowana, gdy instancja nie podaje własnej. | `10` | `1` | Opcjonalne w węźle `"middle"` |
+| `repeat_fit` | Automatyczna długość: liczba modułów wynika z długości tekstu wyświetlacza na środku (4.17), a nie z `repeat_count`. | `true` | `false` | Opcjonalne w węźle `"middle"` |
+
+Krok podaje się jawnie, bo element bywa krótszy od modułu (element 99,5 cm w module 1,0 m). Liczbę modułów każdej instancji podaje świat, który ją stawia (`repeat_count` postawionego modelu); długość edytor przelicza na liczbę modułów. Wymiary i obrys instancji obejmują wszystkie kopie. Węzeł bez `repeat` rysuje się raz, tam gdzie stoi.
+
+### 4.16. Ruch części kanałem (DRAFT)
+
+Część obracaną albo przesuwaną bezpośrednio wartością kanału - wskazówkę zegara, szlaban, koło, zawias - opisuje `node.extras.rotation_control` lub `translation_control`, bez klipu. Przykład wskazówki minutowej:
+
+```json
+{
+  "rotation_control": {
+    "source": "clock.minute",
+    "axis": [0.0, 0.0, -1.0],
+    "scale": 0.10472,
+    "offset": 0.0,
+    "default": 0.0
+  }
+}
+```
+
+`source` i jednostkowa lokalna `axis` są wymagane. `scale` domyślnie 1, `offset` i `default` domyślnie 0. Kąt `θ = source*scale + offset`. Wynikowa rotacja lokalna to `q_rest * angleAxis(θ, axis)`, z kątem w radianach i regułą prawej dłoni. Opcjonalne `limits: [min,max]` ogranicza θ po przeliczeniu. Kąt może narastać ciągle; renderer redukuje go modulo 2π przy budowie kwaternionu.
+
+`translation_control` ma te same pola. Wynik to `t_rest + axis*(source*scale+offset)` w metrach. Dla złożenia niezależnych ruchów wokół kilku osi autor tworzy kolejne węzły pivotów z osobnymi kanałami.
+
+Kontrola z `time` [s] przesuwa część do nowej wartości kanału w tym czasie na każdą jednostkę drogi; jej opcjonalne `easing` to krzywa funkcji `ease()` Godota, po której idzie ruch: 1 (domyślnie) równym tempem, powyżej 1 łagodny start, od 0 do 1 łagodne hamowanie, ujemne łagodnie z obu stron.
+
+Skala węzłów sterowanych i ich przodków MUST być jednostkowa po eksportowym wypieczeniu. Pivoty, offsety i geometria definiują fizyczne położenie mechanizmu w modelu. Węzeł ma jednego autora ruchu: sterownik albo klip (4.9.1).
+
+### 4.17. Wyświetlacze (DRAFT)
+
+Materiał wyświetlacza - tablicy kierunkowej, ekranu LCD, matrycy LED - pokazuje tekst rysowany przez silnik. Opisuje go `material.extras.display`:
+
+```json
+{
+  "display": {
+    "type": "vehicle.side_display",
+    "style": "led_matrix",
+    "size": [256, 64]
+  }
+}
+```
+
+| Klucz | Opisana wartość | Wymaganie |
+|---|---|---|
+| `type` | Co wyświetlacz pokazuje: typ zarejestrowany przez silnik lub wtyczkę, z nazwanymi polami wejściowymi i ich źródłem w świecie. Nazwa albo tablica nazw, od najbardziej szczegółowej (np. `["sdip.wkr", "station.platform_display"]`). | Wymagane |
+| `style` | Jak tekst jest rysowany: styl zarejestrowany przez aplikację lub wtyczkę (np. `led_matrix`, `lcd_text`). Nazwa albo tablica nazw, od najbardziej szczegółowej (np. `["dysten.wkr", "platform_board"]`). | Wymagane |
+| `size` | Rozdzielczość rysowanej tekstury [px]. | Opcjonalne, domyślnie `[256, 64]` |
+
+Pola typu wypełnia właściciel instancji z kontekstu, w którym ją postawił (pojazd, jego skład i kurs). Kanał tekstowy `display.<pole>` instancji nadpisuje pole, np. ze scenariusza albo w edytorze. Silnik rysuje teksturę jeden raz dla tych samych wartości pól, stylu i rozmiaru i podstawia ją jako `baseColor` kopii materiału, a materiałowi świecącemu (z emisją w glTF) także jako emisję; wagony jednego pociągu dzielą jedną teksturę. Jak lista klas w CSS: silnik bierze pierwszy zarejestrowany typ i pierwszy zarejestrowany styl z listy, który rysuje ten typ. Gdy żaden typ albo żaden styl nie jest znany, tekstura materiału z glTF zostaje jako obraz zastępczy.
+
+Wyświetlacz na materiale powtarzanego środka (4.15) biegnie przez wszystkie kopie. Tekstura ma szerokość `size` razy liczba kopii, a każda kopia pokazuje swój wycinek. Każda ściana czyta wycinki w kolejności, w jakiej biegnie jej współrzędna `u`, więc przód i tył tablicy mają jeden materiał i jeden zestaw pól. Przy `repeat_fit` kopii jest tyle, ile potrzebuje tekst (styl zgłasza potrzebną szerokość); bez niego tekst mieści się w kopiach, których jest `repeat_count`.
+
+Typ `station.name_board` pokazuje nazwę stacji z kontekstu (pole `station`); postawiona w świecie tablica dostaje ją kanałem `display.station`. Silnik rejestruje dla niego styl `name_board`.
+
+Typ `station.platform_display` pokazuje najbliższe odjazdy ze stacji. Świat podaje postawionemu modelowi stację, peron i tor kanałami `display.station`, `display.platform` i `display.track` (kanały postawionego modelu). Pola: `station`, `platform`, `track`, `time` (godzina odjazdu), `number`, `to`, `via`, `delay` (opóźnienie, puste bez opóźnienia) oraz `next` (kolejne odjazdy, każdy w osobnym wierszu).
+
 ## 5. Eksport i walidacja
 
 1. Autor przygotowuje geometrię, materiały, światła, pivoty i klipy w narzędziu.
@@ -534,11 +742,18 @@ Walidacja profilu sprawdza:
 - zakresy wartości w opcjonalnym `geo`;
 - typy kanałów, zakresy liczb i pojedynczego autora właściwości;
 - przypisanie `light_control` do węzła ze światłem;
-- wartość `light_state` oraz liczbową wartość `light_threshold`;
+- wartość `light_state`, wartość `light_mode` (`"manual"`, `"daylight"`, `"hours"`, `"blink"`), liczbową wartość `light_threshold`, `light_hours` jako dwie liczby od 0 do 24 oraz `light_blink` z dodatnim `period` i `ratio` od 0 do 1;
+- `light_shadows` i `light_glare` jako wartości logiczne;
+- `rotation_control` i `translation_control` z kanałem `source` i jednostkową `axis`, `limits` jako `[min,max]` z `min <= max`, `time` nieujemnym;
+- `display` z `type` i `style` jako niepusta nazwa albo niepusta tablica niepustych nazw oraz `size` jako dwie dodatnie liczby całkowite;
+- `repeat` jako `"start"`, `"middle"` albo `"end"`, najwyżej jeden węzeł każdej roli; w węźle `"middle"` dodatnie `repeat_pitch`, `repeat_axis` z listy osi, `repeat_count` jako liczba całkowita co najmniej 1 i `repeat_fit` jako wartość logiczna;
+- `light_shape` równe `"area"` tylko w węźle światła `point`, `area_size` jako dwie dodatnie liczby;
 - istnienie materiału emitera i dodatnie limity jego życia;
 - zakresy pól `material.extras.weather`: `porosity` i `roughness` w [0,1], `min_slope` i `max_slope` w [0,π/2], istnienie wskazanych tekstur;
 - niepuste `edges` w `drip_line`, poziome jednostkowe `outward`, dodatnie `catchment_m2` w `drip_line` i `water_outlet`;
 - skończone `temperature` w `heat` i `heat_source`, `shape` zgodny z `radius` albo `size` o dodatnich wartościach, nieujemne `falloff`;
+- `sound_control` na każdym węźle z emiterem `positional`, z kanałem poza `play` `always` i `never`, `play` jedno z `always`, `never`, `nonzero`, `zero`, `rising`, `falling`, `autoPlay` źródeł `false`, pliki dźwięku OGG Vorbis albo WAV, `refDistance` > 0, `maxDistance` ≥ `refDistance`, kąty stożka w [0,2π], `coneInnerAngle` ≤ `coneOuterAngle`;
+- całkowite `states` ≥ 2, dodatnie `time`, `target` wskazujący część z `interaction`, niepuste `caption`;
 - deklaracje rozszerzeń, ich ograniczenia i możliwości importera.
 
 Wersja profilu jest niezależna od `asset.version`. `PATCH` doprecyzowuje kontrakt, `MINOR` dodaje opcjonalne możliwości, a `MAJOR` zmienia interpretację danych. W fazie 0.x importer jawnie negocjuje każdą wersję.
@@ -547,5 +762,6 @@ Wersja profilu jest niezależna od `asset.version`. `PATCH` doprecyzowuje kontra
 
 - [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
 - [Rejestr rozszerzeń](https://github.com/KhronosGroup/glTF/blob/main/extensions/README.md).
-- [Rozszerzenia glTF OMI](https://github.com/omigroup/gltf-extensions) — `OMI_physics_shape`, `OMI_physics_body`.
+- [Rozszerzenia glTF OMI](https://github.com/omigroup/gltf-extensions) — `OMI_physics_shape`, `OMI_physics_body`, opis `KHR_audio_emitter`.
+- [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) — projekt rozszerzenia dźwięku.
 - [Eksporter świateł Blendera](https://github.com/blender/blender-addons/blob/main/io_scene_gltf2/blender/exp/gltf2_blender_gather_lights.py) — przykład implementacji konwersji; proces przetwarzania przypina konkretną wersję eksportera.

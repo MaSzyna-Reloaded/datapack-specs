@@ -1,6 +1,6 @@
 # Models — common glTF profile
 
-Status: draft specification 0.5.0. Base format: glTF 2.0.
+Status: draft specification 0.6.0. Base format: glTF 2.0.
 
 ## 1. Scope and common rules
 
@@ -67,7 +67,7 @@ Example `asset` header:
 {
   "version": "2.0",
   "extras": {
-    "model_format_version": "0.5.0"
+    "model_format_version": "0.6.0"
   }
 }
 ```
@@ -75,8 +75,9 @@ Example `asset` header:
 
 | Key in `asset.extras` | Described value | Example | Requirement |
 | --- | --- | --- | --- |
-| `model_format_version` | Model profile version. | `"0.5.0"` | Required |
+| `model_format_version` | Model profile version. | `"0.6.0"` | Required |
 | `osm` | Tags describing the model. | `{"natural":"tree"}` | Optional |
+| `osm_element` | The OSM element the model is. | `"way/169274682"` | Optional |
 | `geo` | Geographic position and orientation of the model. | `{"lat":54.3520,"lng":18.6466,"elevation":12.5,"heading":90.0}` | Optional |
 | `t3d` | T3D/E3D compatibility data. | `{"skins":["body","cab"]}` | Optional |
 | `forward_axis` | glTF axis the model's front faces along: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | Optional; `"+Z"` by default |
@@ -97,6 +98,9 @@ A model is identified by the path of its file in the data package. Model semanti
 | Key in `asset.extras` | Described value | Example | Requirement |
 |---|---|---|---|
 | `osm` | Map of tags describing the model's purpose. | `{"natural":"tree"}` | Optional |
+| `osm_element` | The OSM element the model is, in OSM's notation `<type>/<id>`; the type is `node`, `way` or `relation`. | `"way/169274682"` | Optional |
+
+A model of a particular object, e.g. a station building, gives in `asset.extras.osm_element` the one OSM element that identifies it unambiguously: the outline of the building or object. A tool building a scenery from OSM finds the element's model by it and places the model in the element's stead. The tags in `osm` may describe the model more generally; the element always points to one object.
 
 #### 4.2.1. Well-known tag sets
 
@@ -200,6 +204,10 @@ The model contains default glTF materials and textures. A set of replaceable tex
 | Key in `asset.extras.t3d` | Described value | Example | Requirement |
 |---|---|---|---|
 | `skins` | Names of replaceable texture slots in T3D/E3D index order; index 0 corresponds to `-1`. | `["body", "cab"]` | Optional |
+| `model` | The model in the game's data the model was made of, by its path in the data without its extension (`.e3d` or `.t3d`). | `"models/stacje/dworzec_olkusz"` | Optional |
+| `textures` | The model's replaceable textures as a scenery node gives them: a list of slots `a\|b` or the name of a set `name,1` … `name,4`; the first draws the model, each is a painting. | `["stacje/dworzec_a", "stacje/dworzec_b"]` | Optional in a `t3d` of `model` |
+
+A tool can build a model of `t3d.model` again of the game's data: the same model and the same textures give the same glTF.
 
 | Key in `node.extras` | Described value | Example | Requirement |
 |---|---|---|---|
@@ -215,10 +223,13 @@ A model may have several independent light groups, e.g. signal light chambers or
 
 | Key in `node.extras` | Described value | Example | Default value | Requirement |
 |---|---|---|---|---|
-| `light_id` | Identifier of an independently controlled light group. | `0` | — | Required on a node with a light mesh |
+| `light_id` | Identifier of an independently controlled light group. | `"lamp"` | — | Required on a node with a light mesh; optional on a light's node (section 4.7) |
 | `light_color` | Light color as RGB. | `[1.0, 0.0, 0.0]` | `[1.0, 1.0, 1.0]` | Optional on a node with `light_id` |
 | `light_state` | Light state represented by the node's mesh: `"on"` or `"off"`. | `"on"` | `"on"` | Optional on a node with `light_id` |
-| `light_threshold` | Ambient light level below which the light is on. | `0.325` | `0.325` | Optional on a node with `light_id` |
+| `light_mode` | When the light is on: `"manual"` - by `light_control`, and with no channel always; `"daylight"` - while the ambient light is below `light_threshold`; `"hours"` - as `"daylight"`, but only within the hours `light_hours`; `"blink"` - blinking by `light_blink`. | `"daylight"` | `"manual"` | Optional on a light mesh's node or a light's node (section 4.7) |
+| `light_threshold` | Ambient light level below which a light of the mode `"daylight"` or `"hours"` is on. | `0.325` | `0.325` | Optional on a node of the mode `"daylight"` or `"hours"` |
+| `light_hours` | The hours `[from, to]` of the simulation's time a light of the mode `"hours"` is on within; the range may pass midnight. | `[5, 1]` | `[0, 24]` | Optional on a node of the mode `"hours"` |
+| `light_blink` | The blinking of a light of the mode `"blink"`: its period in seconds of the simulation's time (`period`) and the share of it the light is on (`ratio`, 0 to 1). | `{"period": 1.0, "ratio": 0.5}` | `{"period": 1.0, "ratio": 0.5}` | Optional on a node of the mode `"blink"` |
 
 ### 4.7. Light definitions (DRAFT)
 
@@ -264,6 +275,47 @@ This is an example of the light mechanism; the profile header is added as descri
 ```
 
 `source` points to a numeric instance channel in the range [0,1]. A default value is required. The engine multiplies the light's base `intensity` by the channel value. The dusk rule or schedule is supplied by the world. A shared light definition is instantiated with separate state for each controlled node.
+
+A light's falloff, shadows and glare are stored in the optional `node.extras` of the light's node:
+
+| Key in `node.extras` | Described value | Example | Default value | Requirement |
+|---|---|---|---|---|
+| `light_attenuation` | Exponent of the intensity's falloff with the distance: `0` none up to `range`, `2` the inverse of the distance's square. | `2.0` | engine setting | Optional on a `point` or `spot` light's node |
+| `light_angle_attenuation` | Exponent of the intensity's falloff towards the cone's edge. | `1.0` | engine setting | Optional on a `spot` light's node |
+| `light_shadows` | Whether the light casts shadows. | `true` | `false` | Optional on a light's node |
+| `light_glare` | Whether the lit source has a glare (a star) drawn on the screen. | `false` | `true` | Optional on a light's node |
+
+A light of a static object (a street lamp, a fixture, a backlight) stores `light_attenuation` of `2.0`. A light without the key has the falloff the engine sets.
+
+An area light (a glowing rectangle, e.g. a strip of lamps under a shelter's roof) is stored as a `point` light with its shape in `node.extras`. A reader with no support of the shape sees a plain point light of the same intensity:
+
+| Key in `node.extras` | Described value | Example | Default value | Requirement |
+|---|---|---|---|---|
+| `light_shape` | The light's shape: `"area"` - a rectangle shining along the node's local −Z. | `"area"` | a point | Optional on a `point` light's node |
+| `area_size` | The rectangle's size [m]: along the node's local X and Y. | `[10.2, 1.4]` | `[1.0, 1.0]` | Optional on a node with `light_shape` |
+
+An area light's `intensity` is in candelas as a `point` light's; its energy does not depend on the rectangle's size.
+
+#### 4.7.1. Light group
+
+A light's node may belong to a light group of section 4.6 by the same `light_id`, e.g. a street lamp's spots and the mesh of its lenses. A light of a group without its own `light_control` and `light_mode` is lit with the group: in its mode (the `light_mode` of a light or a light layer of that `light_id`, with its parameters), and in the mode `"manual"` by the group's `light_control`. A light of no group is lit in its own mode.
+
+The mode is declared explicitly by `light_mode`. A light or a group with neither `light_mode` nor `light_control` is always on; the parameters of a mode other than its own change nothing.
+
+A placed model may change a group's mode by the text channel `light_mode.<light_id>` (e.g. by a scenery or in a prefab): its value, a mode's name, takes the place of the group's `light_mode`, the mode's parameters staying the model's. So a model's lamp lit at dusk by default may in one place be always on, or off (`"manual"` with the group's `light_control` channel).
+
+The engine does not recognise the kind of object (street lamp, notice board, signal): the rules hold for every light group. Tags of section 4.2 are metadata.
+
+#### 4.7.2. Economical light drawing
+
+The engine may draw lights economically. The lights of one group of an instance are then replaced by one light, determined deterministically from their definitions and their places in the model:
+
+- position and direction are the `intensity`-weighted means;
+- `intensity` is the sum, the colour the `intensity`-weighted mean;
+- the cone covers the cones of every light of the group; a group with a `point` light or a cone wider than a hemisphere gives a `point` light;
+- `range` is the largest range increased by the light's distance from the replacing position.
+
+Lights without `light_id` are each drawn on their own. The author adds no data for the economical mode.
 
 Photometric profiles are stored with the optional [EXT_lights_ies](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_lights_ies); image-based lighting resources are described by [EXT_lights_image_based](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_lights_image_based). Their use requires declared support in the processing pipeline.
 
@@ -518,6 +570,162 @@ The body node's `extras.semantic_id` gives its role:
 
 `<object>` is the model's kind, e.g. `vehicle` (see the [dynamic models](DRAFT_VEHICLE_FORMAT_EN.md) catalog). A collision body under a node moved by a clip or a procedural driver (a door's `…opening`, a flap) moves with that node's pose.
 
+### 4.13. Sounds (DRAFT)
+
+Sounds are written with [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) (a draft Khronos extension, described by [OMI](https://omigroup.github.io/gltf-extensions/KHR_audio_emitter)). The sound data (`audio`) are files of the package - OGG Vorbis or WAV - with URIs relative to the glTF file. A source (`sources`) gives `gain` and `loop`; its `autoPlay` is always `false`, as every emitter of a model plays by its channel (`sound_control`). A model uses `positional` emitters, attached to nodes by `node.extensions.KHR_audio_emitter.emitter`; a sound with no position (the background of a place) belongs to the world.
+
+A `positional` emitter gives `refDistance`, `maxDistance`, `rolloffFactor` and `distanceModel` (`linear`, `inverse`, `exponential`) in metres, and the cone `coneInnerAngle`, `coneOuterAngle` (full angles in radians) and `coneOuterGain`. The cone points along the node's local −Z, as a `spot` light does. An emitter with no cone (both angles 2π) plays alike in every direction.
+
+Example of a bell on a platform:
+
+```json
+{
+  "extensionsUsed": ["KHR_audio_emitter"],
+  "extensions": {
+    "KHR_audio_emitter": {
+      "audio": [{"uri": "sounds/bell.ogg", "mimeType": "audio/ogg"}],
+      "sources": [{"gain": 1.0, "loop": true, "autoPlay": false, "audio": 0}],
+      "emitters": [{
+        "type": "positional",
+        "gain": 0.8,
+        "sources": [0],
+        "positional": {
+          "coneInnerAngle": 6.283185307179586,
+          "coneOuterAngle": 6.283185307179586,
+          "coneOuterGain": 0.0,
+          "distanceModel": "inverse",
+          "refDistance": 2.0,
+          "maxDistance": 80.0,
+          "rolloffFactor": 1.0
+        }
+      }]
+    }
+  },
+  "nodes": [{
+    "extensions": {"KHR_audio_emitter": {"emitter": 0}},
+    "extras": {
+      "semantic_id": "infrastructure.bell.0",
+      "sound_control": {"source": "bell.0.ringing", "default": 0.0, "play": "nonzero"}
+    }
+  }]
+}
+```
+
+The required `node.extras.sound_control` tells when the node's emitter plays, as `light_control` drives a light. An `"always"` emitter triggers itself: it plays from the model's appearing (a looped source on and on, one of no loop once), of no channel. The other modes play by a channel:
+
+| Key in `sound_control` | Described value | Example | Default | Requirement |
+| --- | --- | --- | --- | --- |
+| `source` | Channel [0,1] of the emitter's volume. | `"bell.0.ringing"` | — | Required, but of `play` `"always"` and `"never"` |
+| `default` | Value before the channel's first update. | `0.0` | — | Required with `source` |
+| `play` | When the emitter plays: `"always"` always, `"never"` never, `"nonzero"` while the value is above 0, `"zero"` while the value is 0, `"rising"` once as the value rises from 0, `"falling"` once as the value falls to 0. | `"rising"` | `"nonzero"` | Optional |
+
+With `"nonzero"` the engine multiplies the emitter's `gain` by the channel's value; a source with `loop: true` plays while the value is above 0, and a source with no loop starts from its beginning when the value rises from 0 and plays to its end. `"zero"` works the same while the value is 0, at full `gain`. `"always"` plays at full `gain` whatever the value, `"never"` does not play (the emitter turned off without removing it). With `"rising"` and `"falling"` the source starts from its beginning at that change and plays to its end, at the volume of the value after it (`"falling"`: of the value before it). Opening and closing a part are two emitters on the same channel `part.<id>.position`. An emitter with no `sound_control` is a profile error. Hiding the node with `KHR_node_visibility` silences the emitter. A model may use the world's channels, e.g. `weather.rain`.
+
+A light group of the model (4.6, 4.7) has the channel `light.<light_id>`: 1 while the group is lit, 0 while it is not - by its mode (`light_mode`, 4.6) - in the mode `"manual"` by its `light_control`, and with no channel always 1. Its one author is the engine that lights the group; the world does not set it. `sound_control` and `smoke_source` read it, e.g. a board's buzzer of `"source": "light.backlight"` and `"play": "rising"` sounds as its LEDs light up at dusk.
+
+### 4.14. Interactive parts (DRAFT)
+
+A part a person operates - a gate, a barrier, a door of a building, a hatch, a switch - is a node of `node.extras.interaction`. Its id in the instance is given by the profile; in a static model it is the `semantic_id` without its first segment, e.g. `gate.0` of `building.gate.0`. The part's position is the channel `part.<id>.position` in [0,1], and its movement a clip whose `playback` in the `position` mode is sampled by that channel (4.9). Example extras of a gate, of a button next to it and of the gate's clip:
+
+```json
+{
+  "semantic_id": "building.gate.0",
+  "interaction": {"caption": "Gate", "states": 2, "time": 6.0}
+}
+```
+
+```json
+{
+  "semantic_id": "building.gate_button.0",
+  "interaction": {"caption": "Open the gate", "operation": "toggle", "target": "gate.0"}
+}
+```
+
+```json
+{
+  "semantic_id": "building.gate.opening",
+  "playback": {"mode": "position", "source": "part.gate.0.position", "input": [0.0, 1.0], "time": [0.0, 6.0], "default": 0.0}
+}
+```
+
+| Field of `interaction` | Described value | Example | Default | Requirement |
+| --- | --- | --- | --- | --- |
+| `caption` | Shown while the pointer is over the part. | `"Gate"` | — | Required |
+| `states` | Positions the part's channel goes through, spread evenly from 0 to 1. | `3` | `2` | Optional |
+| `operation` | What operating the part does: the name of an operation the owner of the instance carries out. | `"open"` | `"toggle"` | Optional |
+| `target` | Id of the part the operation acts on. | `"gate.0"` | the part itself | Optional |
+| `time` | Time of the channel's move from 0 to 1, in seconds. | `6.0` | `1.0` | Optional |
+
+A part is operated one way: a click on it or a console command sends the owner of the instance the operation with its id. The owner of a static model is the world, of a vehicle the vehicle (vehicle profile, §5). Common operations: `toggle` moves the target's channel to its next state (after the last, to 0), `open` to 1, `close` to 0; the channel changes over `time`. The owner may add operations of its own; a part of an operation it does not know is not operated. A part the owner locks is not operated.
+
+The channel `part.<id>.position` has one author: the owner of the instance. A clip, a sound (`sound_control`) and a light (`light_control`) may read it, e.g. the sound of the gate's motor of the channel of its movement given by the world.
+
+### 4.15. Repeated parts (DRAFT)
+
+A model of a variable length (a platform wall, a fence, a noise barrier) is made of a module repeated along an axis and optional start and end parts. The model holds one copy of each part, laid out as it looks of one module: start, module, end. The engine draws the module as many times as the instance gives, each next copy one step further, and the end after the last copy. The copies are not written into the model.
+
+| Key in `node.extras` | Described value | Example | Default value | Requirement |
+|---|---|---|---|---|
+| `repeat` | The node's role: `"start"`, `"middle"` (the module repeated) or `"end"`. | `"middle"` | — | Optional; one node of each role |
+| `repeat_pitch` | The module's step [m]: the distance between consecutive copies. | `1.0` | — | Required on the `"middle"` node |
+| `repeat_axis` | The model's axis the copies stand along: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | `"+X"` | Optional on the `"middle"` node |
+| `repeat_count` | The number of modules drawn when the instance gives none. | `10` | `1` | Optional on the `"middle"` node |
+| `repeat_fit` | Automatic length: the number of modules follows the length of the text of the middle's display (4.17), not `repeat_count`. | `true` | `false` | Optional on the `"middle"` node |
+
+The step is given explicitly, since an element can be shorter than its module (a 99.5 cm element in a 1.0 m module). The world placing an instance gives its number of modules (the placed model's `repeat_count`); an editor converts a length into a number of modules. The instance's dimensions and bounds cover every copy. A node of no `repeat` is drawn once, where it stands.
+
+### 4.16. Parts moved by a channel (DRAFT)
+
+A part turned or shifted directly by a channel's value - a clock's hand, a barrier, a wheel, a hinge - is described by `node.extras.rotation_control` or `translation_control`, with no clip. Example minute hand:
+
+```json
+{
+  "rotation_control": {
+    "source": "clock.minute",
+    "axis": [0.0, 0.0, -1.0],
+    "scale": 0.10472,
+    "offset": 0.0,
+    "default": 0.0
+  }
+}
+```
+
+`source` and a unit local `axis` are required. `scale` defaults to 1, `offset` and `default` to 0. Angle `θ = source*scale + offset`. The resulting local rotation is `q_rest * angleAxis(θ, axis)`, with the angle in radians and the right-hand rule. The optional `limits: [min,max]` clamps θ after conversion. The angle may grow continuously; the renderer reduces it modulo 2π when building the quaternion.
+
+`translation_control` has the same fields. The result is `t_rest + axis*(source*scale+offset)` in meters. To compose independent motions around several axes, the author creates successive pivot nodes with separate channels.
+
+A control with a `time` [s] moves the part to its channel's new value over that time for each unit of the way; its optional `easing` is the curve of Godot's `ease()` the move follows: 1 (the default) at an even pace, greater than 1 soft at the start, between 0 and 1 soft at the end, negative soft at both ends.
+
+The scale of driven nodes and their ancestors MUST be identity after baking on export. Pivots, offsets and geometry define the physical position of the mechanism in the model. A node has one author of its motion: a control or a clip (4.9.1).
+
+### 4.17. Displays (DRAFT)
+
+A display's material - a destination sign, an LCD screen, a LED matrix - shows text the engine draws. It is described by `material.extras.display`:
+
+```json
+{
+  "display": {
+    "type": "vehicle.side_display",
+    "style": "led_matrix",
+    "size": [256, 64]
+  }
+}
+```
+
+| Key | Described value | Requirement |
+|---|---|---|
+| `type` | What the display shows: a type the engine or a plugin registers, of named inputs and where they come from in the world. A name or an array of names, the most particular first (e.g. `["sdip.wkr", "station.platform_display"]`). | Required |
+| `style` | How the text is drawn: a style the application or a plugin registers (e.g. `led_matrix`, `lcd_text`). A name or an array of names, the most particular first (e.g. `["dysten.wkr", "platform_board"]`). | Required |
+| `size` | The resolution of the texture drawn [px]. | Optional, `[256, 64]` of none |
+
+The instance's owner fills the type's inputs of the context it placed it in (a vehicle, its trainset and run). An instance's text channel `display.<input>` overrides an input, e.g. of a scenario or in an editor. The engine draws one texture for the same inputs, style and size and puts it in as the `baseColor` of a copy of the material, and as its emission too of a glowing material (one of an emission in glTF); the wagons of one train share one texture. As a CSS class list: the engine takes the first registered type and the first registered style of the list that draws that type. While no type or no style is known, the glTF material's texture stays as the stand-in.
+
+A display on the material of a repeated middle part (4.15) runs across all its copies. Its texture is `size` wide times the count of copies, and each copy shows its slice. Each face reads the slices in the order its `u` coordinate runs, so a board's front and back share one material and one set of inputs. With `repeat_fit` there are as many copies as the text needs (the style tells the width it needs); without it the text fits in `repeat_count` copies.
+
+The type `station.name_board` shows the station's name of the context (input `station`); a board placed in a world gets it by the channel `display.station`. The engine registers the style `name_board` for it.
+
+The type `station.platform_display` shows the next departures from a station. The world hands a placed model its station, platform and track by the channels `display.station`, `display.platform` and `display.track` (the placed model's channels). Inputs: `station`, `platform`, `track`, `time` (the departure's time), `number`, `to`, `via`, `delay` (empty when on time) and `next` (the departures after it, one per line).
+
 ## 5. Export and validation
 
 1. The author prepares geometry, materials, lights, pivots and clips in the tool.
@@ -534,11 +742,18 @@ Profile validation checks:
 - value ranges in the optional `geo`;
 - channel types, numeric ranges and the single writer of each property;
 - assignment of `light_control` to a node with a light;
-- the value of `light_state` and the numeric value of `light_threshold`;
+- the value of `light_state`, the value of `light_mode` (`"manual"`, `"daylight"`, `"hours"`, `"blink"`), the numeric value of `light_threshold`, `light_hours` as two numbers from 0 to 24 and `light_blink` of a positive `period` and a `ratio` from 0 to 1;
+- `light_shadows` and `light_glare` as booleans;
+- `rotation_control` and `translation_control` of a `source` channel and a unit `axis`, `limits` as `[min,max]` of `min <= max`, a non-negative `time`;
+- `display` of `type` and `style` each a non-empty name or a non-empty array of non-empty names, and `size` as two positive integers;
+- `repeat` as `"start"`, `"middle"` or `"end"`, at most one node of each role; on the `"middle"` node a positive `repeat_pitch`, a `repeat_axis` of the list of axes, `repeat_count` as an integer of at least 1 and `repeat_fit` as a boolean;
+- `light_shape` of `"area"` only on a `point` light's node, `area_size` as two positive numbers;
 - existence of the emitter material and positive lifetime limits;
 - ranges of `material.extras.weather` fields: `porosity` and `roughness` in [0,1], `min_slope` and `max_slope` in [0,π/2], existence of the referenced textures;
 - non-empty `edges` in `drip_line`, horizontal unit `outward`, positive `catchment_m2` in `drip_line` and `water_outlet`;
 - finite `temperature` in `heat` and `heat_source`, `shape` consistent with a positive `radius` or `size`, non-negative `falloff`;
+- `sound_control` on every node of a `positional` emitter, of a channel but of `play` `always` and `never`, `play` one of `always`, `never`, `nonzero`, `zero`, `rising`, `falling`, the sources' `autoPlay` `false`, sound files OGG Vorbis or WAV, `refDistance` > 0, `maxDistance` ≥ `refDistance`, cone angles in [0,2π], `coneInnerAngle` ≤ `coneOuterAngle`;
+- an integer `states` ≥ 2, a positive `time`, a `target` naming a part of `interaction`, a non-empty `caption`;
 - extension declarations, their constraints and importer capabilities.
 
 The profile version is independent of `asset.version`. `PATCH` clarifies the contract, `MINOR` adds optional capabilities, and `MAJOR` changes data interpretation. During the 0.x phase the importer explicitly negotiates every version.
@@ -547,5 +762,6 @@ The profile version is independent of `asset.version`. `PATCH` clarifies the con
 
 - [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
 - [Extension registry](https://github.com/KhronosGroup/glTF/blob/main/extensions/README.md).
-- [OMI glTF extensions](https://github.com/omigroup/gltf-extensions) — `OMI_physics_shape`, `OMI_physics_body`.
+- [OMI glTF extensions](https://github.com/omigroup/gltf-extensions) — `OMI_physics_shape`, `OMI_physics_body`, the description of `KHR_audio_emitter`.
+- [KHR_audio_emitter](https://github.com/KhronosGroup/glTF/pull/2137) — the draft sound extension.
 - [Blender light exporter](https://github.com/blender/blender-addons/blob/main/io_scene_gltf2/blender/exp/gltf2_blender_gather_lights.py) — an example implementation of the conversion; the processing pipeline pins a specific exporter version.
