@@ -83,6 +83,7 @@ Przykład nagłówka `asset`:
 | `forward_axis` | Oś glTF, w którą zwrócony jest przód modelu: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | Opcjonalne; domyślnie `"+Z"` |
 | `left_axis` | Oś glTF, w którą zwrócona jest lewa strona modelu, z tych samych wartości. | `"-Z"` | Opcjonalne; domyślnie `"+X"` |
 | `up_axis` | Oś glTF, w którą zwrócona jest góra modelu, z tych samych wartości. | `"+Y"` | Opcjonalne; domyślnie `"+Y"` |
+| `epochs` | Epoki kolejowe, w których obiekt występuje (I–VI); po nich i po tagach narzędzie wybiera modele do scenerii danej epoki. | `["IV","V"]` | Opcjonalne; brak oznacza każdą epokę |
 
 
 `extras.semantic_id` w węzłach, materiałach i animacjach identyfikuje elementy używane przez symulację. Wartości są unikalne w obrębie danej kolekcji modelu i stabilne przy ponownym eksporcie. Typ referencji wynika z pola: `node` wskazuje węzeł, `material` materiał, a `animation` klip. Wartością jest zawsze `semantic_id` docelowego obiektu.
@@ -209,9 +210,12 @@ Model zawiera domyślne materiały i tekstury glTF. Zestaw wymiennych tekstur je
 
 Model z `t3d.model` narzędzie może zbudować ponownie z danych gry: ten sam model i te same tekstury dają ten sam glTF.
 
+Malowania modelu, czyli jego własne zestawy kolorów, są wariantami materiałów [KHR_materials_variants](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_variants): nazwa wariantu jest nazwą malowania, a prymityw wskazuje swój materiał w każdym wariancie. Malowania nie używają slotów wymiennych tekstur. Sloty służą teksturom nakładanym na model z zewnątrz, np. malowaniom przewoźników na pojeździe.
+
 | Klucz w `node.extras` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|
 | `replacable_texture` | Nazwa wymiennej tekstury części modelu reprezentowanej przez węzeł. | `"body"` | Opcjonalne; obecne dla części z wymienną teksturą |
+| `variants` | Wariant albo lista wariantów modelu, w których węzeł jest rysowany, np. przebudowy budynku albo wyposażenie wariantu pojazdu; obiekt wybiera jeden wariant. | `["z_kominkiem"]` | Opcjonalne; brak oznacza każdy wariant |
 
 | Klucz w `material.extras` | Opisana wartość | Przykład | Wymaganie |
 |---|---|---|---|

@@ -83,6 +83,7 @@ Example `asset` header:
 | `forward_axis` | glTF axis the model's front faces along: `"+X"`, `"-X"`, `"+Y"`, `"-Y"`, `"+Z"`, `"-Z"`. | `"+X"` | Optional; `"+Z"` by default |
 | `left_axis` | glTF axis the model's left side faces along, of the same values. | `"-Z"` | Optional; `"+X"` by default |
 | `up_axis` | glTF axis the model's top faces along, of the same values. | `"+Y"` | Optional; `"+Y"` by default |
+| `epochs` | The railway epochs the object belongs to (I–VI); by them and by its tags a tool picks the models for a scenery of an epoch. | `["IV","V"]` | Optional; none means every epoch |
 
 
 `extras.semantic_id` on nodes, materials and animations identifies elements used by the simulation. Values are unique within the given model collection and stable across re-exports. The reference type follows from the field: `node` points to a node, `material` to a material, and `animation` to a clip. The value is always the `semantic_id` of the target object.
@@ -209,9 +210,12 @@ The model contains default glTF materials and textures. A set of replaceable tex
 
 A tool can build a model of `t3d.model` again of the game's data: the same model and the same textures give the same glTF.
 
+The model's paintings, its own colour sets, are variants of its materials, [KHR_materials_variants](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_variants): a variant's name is the painting's name, and a primitive names its material in each variant. Paintings use no slots of replaceable textures. The slots serve textures put on the model from outside, e.g. operators' liveries on a vehicle.
+
 | Key in `node.extras` | Described value | Example | Requirement |
 |---|---|---|---|
 | `replacable_texture` | Name of the replaceable texture of the model part represented by the node. | `"body"` | Optional; present for parts with a replaceable texture |
+| `variants` | The model's variant, or a list of them, the node is drawn in, e.g. a building's rebuildings or a vehicle variant's equipment; the object chooses one variant. | `["with_chimney"]` | Optional; none means every variant |
 
 | Key in `material.extras` | Described value | Example | Requirement |
 |---|---|---|---|
