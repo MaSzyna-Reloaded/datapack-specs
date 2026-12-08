@@ -682,6 +682,15 @@
           <xs:sequence>
             <xs:element name="source" maxOccurs="3">
               <xs:complexType>
+                <xs:sequence>
+                  <!-- The options it was imported with, by their names -->
+                  <xs:element name="param" minOccurs="0" maxOccurs="unbounded">
+                    <xs:complexType>
+                      <xs:attribute name="name" type="xs:string" use="required"/>
+                      <xs:attribute name="value" type="xs:string" use="required"/>
+                    </xs:complexType>
+                  </xs:element>
+                </xs:sequence>
                 <xs:attribute name="kind" type="sourceKind" use="required"/>
                 <xs:attribute name="id" type="xs:string" use="required"/>
                 <xs:attribute name="sha256" type="sha256"/>
