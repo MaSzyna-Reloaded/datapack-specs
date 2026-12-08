@@ -1,6 +1,6 @@
 # Object description — asset.xml and prefab.xml
 
-Status: draft specification, format 1. Schema: [asset.xsd](asset.xsd) (XML Schema 1.0).
+Status: draft specification, format 1. Schema: [asset.xsd](asset.xsd) (XML Schema 1.0), its types shared with the scenery's description in [common.xsd](common.xsd).
 
 ## 1. Scope
 
@@ -115,6 +115,8 @@ After the import the description is the object's meaning. A later export of the 
 | `epochs` | The object's railway epochs `I` … `VI`; none means every epoch (profile 4.1). |
 
 `<author name email roles/>` repeated: an author, its e-mail and its roles (`model`, `textures`, `physics`, `sounds`, `photos`, `other`). Title, authors and licence make the package glTF's XMP packet (`KHR_xmp_json_ld`).
+
+`<tag k v/>` repeated, after the authors: the description's own facts of a key and a value each, e.g. `<tag k="region" v="Kaszuby"/>`; a key stands once.
 
 ### 5.2. `<osm>` and `<geo>`
 

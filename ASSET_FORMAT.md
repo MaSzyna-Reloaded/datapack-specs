@@ -1,6 +1,6 @@
 # Opis obiektu — asset.xml i prefab.xml
 
-Status: projekt specyfikacji, format 1. Schemat: [asset.xsd](asset.xsd) (XML Schema 1.0).
+Status: projekt specyfikacji, format 1. Schemat: [asset.xsd](asset.xsd) (XML Schema 1.0), jego typy wspólne z opisem scenerii w [common.xsd](common.xsd).
 
 ## 1. Zakres
 
@@ -115,6 +115,8 @@ Po imporcie opis jest znaczeniem obiektu. Późniejszy eksport glTF zmienia tylk
 | `epochs` | Epoki kolejowe obiektu `I` … `VI`; brak oznacza każdą epokę (profil 4.1). |
 
 `<author name email roles/>` powtarzany: autor, jego e-mail i role (`model`, `textures`, `physics`, `sounds`, `photos`, `other`). Tytuł, autorzy i licencja tworzą pakiet XMP glTF pakietu (`KHR_xmp_json_ld`).
+
+`<tag k v/>` powtarzany, po autorach: własne fakty opisu, każdy klucz i wartość, np. `<tag k="region" v="Kaszuby"/>`; klucz występuje raz.
 
 ### 5.2. `<osm>` i `<geo>`
 
