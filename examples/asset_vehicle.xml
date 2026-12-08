@@ -19,7 +19,9 @@
 	</channels>
 	<models>
 		<model key="exterior" file="models/lyd1_exterior.gltf">
-			<import source="lyd1/export/lyd1_exterior.glb" sha256="df7c22b6482807b38bd4891fb4f11490987a8368da9902fa549ec9da92c7df8c"/>
+			<sources>
+				<source kind="gltf" id="lyd1/export/lyd1_exterior.glb" sha256="df7c22b6482807b38bd4891fb4f11490987a8368da9902fa549ec9da92c7df8c"/>
+			</sources>
 			<axes forward_axis="+X" left_axis="-Z" up_axis="+Y"/>
 			<node path="Lyd1" semantic_id="vehicle" wheel_radius="0.425" gauge="0.785" source="Fablok P-759; odbiór Lyd1-308"/>
 			<node path="Lyd1/Exterior" semantic_id="vehicle.exterior"/>
@@ -92,12 +94,16 @@
 			<heat_source name="Engine" parent="Lyd1/Exterior" position="1.2 1.1 0" shape="box" size="1.6 0.9 1.0" falloff="1.0" temperature="60" source="engine.heat"/>
 		</model>
 		<model key="low_poly_interior" file="models/lyd1_interior_low.gltf">
-			<import source="lyd1/export/lyd1_interior_low.glb" sha256="786082339503d53097436bb2d1dba20c4f265d027ce52b46806c12dda623a8cc"/>
+			<sources>
+				<source kind="gltf" id="lyd1/export/lyd1_interior_low.glb" sha256="786082339503d53097436bb2d1dba20c4f265d027ce52b46806c12dda623a8cc"/>
+			</sources>
 			<axes forward_axis="+X"/>
 			<lod node="Lyd1" distances_m="50" hysteresis_m="5"/>
 		</model>
 		<model key="cab_1" file="models/lyd1_interior_high.gltf">
-			<import source="lyd1/export/lyd1_interior_high.glb" sha256="def5867a4ecefab2c646edafbe6c65d1d3588da0eb25dbc65bf8babbb3eb4355"/>
+			<sources>
+				<source kind="gltf" id="lyd1/export/lyd1_interior_high.glb" sha256="def5867a4ecefab2c646edafbe6c65d1d3588da0eb25dbc65bf8babbb3eb4355"/>
+			</sources>
 			<axes forward_axis="+X" left_axis="-Z" up_axis="+Y"/>
 			<node path="Lyd1/Cab/Hamulec_reczny_A" semantic_id="vehicle.cab.0.control.hand_brake.front">
 				<cab_control kind="wheel" function="hamulec ręczny (koło)" stand="A" axis="0 1 0" mmd="rot" range_deg="0 1440" rest="0"/>

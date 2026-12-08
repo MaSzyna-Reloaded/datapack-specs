@@ -155,7 +155,7 @@ The model's children, in this order:
 
 | Element | Content |
 |---|---|
-| `<import source sha256/>` | The glTF export the model was taken of (a path in the sources directory) and its SHA-256. |
+| `<sources origin>` with `<source kind id sha256 file/>` | The model's sources, each of a kind `kind` (once): `gltf` - an export made elsewhere (Blender), `t3d` - a game's T3D/E3D model, `osm` - an OSM building (built of the best there is of it: GUGiK's 3D mesh simplified, GUGiK's LoD2 models, OSM's tags). `id`: a file source's file (`gltf` in the sources directory; `t3d` its path in the game's data, of no extension) or a remote one's identifier (the building's OSM element, `way/123`). `origin`: the kind of the source the model was taken of, refreshed and imported anew of by default (`gltf` of none). An export `gltf` the editor only reads, never writes; a model built of another source it writes as `file` (a glTF in the object's folder). `sha256`: the hash of the glTF the model was taken of. The header (`osm_element`, `<t3d>`) never tells a source. |
 | `<axes forward_axis left_axis up_axis/>` | The axes the model stands along, `+X` … `-Z` (profile 4.1). |
 | `<t3d model skins textures/>` | T3D/E3D origin (profile 4.5): the game's model, the slot names in index order, the scenery node's textures. |
 | `<node>`, `<added>` | Nodes' meaning (7.1). |

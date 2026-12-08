@@ -667,13 +667,34 @@
     <xs:attribute name="semantic_id" type="semanticId"/>
   </xs:complexType>
 
+  <xs:simpleType name="sourceKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="gltf"/>
+      <xs:enumeration value="t3d"/>
+      <xs:enumeration value="osm"/>
+    </xs:restriction>
+  </xs:simpleType>
+
   <xs:complexType name="model">
     <xs:sequence>
-      <xs:element name="import" minOccurs="0">
+      <xs:element name="sources" minOccurs="0">
         <xs:complexType>
-          <xs:attribute name="source" type="filePath" use="required"/>
-          <xs:attribute name="sha256" type="sha256"/>
+          <xs:sequence>
+            <xs:element name="source" maxOccurs="3">
+              <xs:complexType>
+                <xs:attribute name="kind" type="sourceKind" use="required"/>
+                <xs:attribute name="id" type="xs:string" use="required"/>
+                <xs:attribute name="sha256" type="sha256"/>
+                <xs:attribute name="file" type="filePath"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+          <xs:attribute name="origin" type="sourceKind" default="gltf"/>
         </xs:complexType>
+        <xs:unique name="sourceKindOnce">
+          <xs:selector xpath="source"/>
+          <xs:field xpath="@kind"/>
+        </xs:unique>
       </xs:element>
       <xs:element name="axes" minOccurs="0">
         <xs:complexType>

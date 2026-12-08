@@ -20,7 +20,9 @@
 	</channels>
 	<models>
 		<model key="model" file="models/dworzec_kartuzy.gltf">
-			<import source="pkp-peronowe-modern/export/dworzec_kartuzy.glb" sha256="065c1a5d2eee88e7105782bc2ce605d8d82a0f3f94fd45d81653063b0984fa79"/>
+			<sources>
+				<source kind="gltf" id="pkp-peronowe-modern/export/dworzec_kartuzy.glb" sha256="065c1a5d2eee88e7105782bc2ce605d8d82a0f3f94fd45d81653063b0984fa79"/>
+			</sources>
 			<node path="Dworzec_Kartuzy" semantic_id="building"/>
 			<node path="Dworzec_Kartuzy/Building" semantic_id="building.part_0"/>
 			<added name="Chimney_0" parent="Dworzec_Kartuzy/Building" position="2.4 9.1 -1.2" semantic_id="building.chimney.0"/>
