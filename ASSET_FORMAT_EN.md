@@ -337,6 +337,7 @@ The photos a painting was made of and how their parts were projected on the mode
 | `part tile` | A part repeated over a face: the tile's width and height [m]. |
 | `projections painting` | The projections of the painting named. |
 | `projections size` | The size [px] of the painting's textures painted of photos; none the model's textures' size. |
+| `base material`, `file` | The colour texture of the painting's material from before its projections (a file of the folder), the photos painted over it; none - the model's colour. With no projection onto the material left, the painting's colour is it again. |
 | `projection material`, `slot` | The material and the slot of the face. |
 | `projection photo`, `part` | The photo and the index of its part. |
 | `projection size` | The face's width and height [m]. |

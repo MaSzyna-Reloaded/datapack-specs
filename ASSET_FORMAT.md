@@ -334,6 +334,7 @@ Zdjęcia, z których zrobiono malowanie, i sposób rzutowania ich części na ś
 | `part tile` | Część powtarzana na ścianie: szerokość i wysokość kafla [m]. |
 | `projections painting` | Rzuty wskazanego malowania. |
 | `projections size` | Rozmiar [px] tekstur malowania malowanych ze zdjęć; brak - rozmiar tekstur modelu. |
+| `base material`, `file` | Tekstura koloru materiału malowania sprzed rzutów (plik folderu), na której malują się zdjęcia; brak - kolor modelu. Bez rzutów na materiał kolor malowania wraca do niej. |
 | `projection material`, `slot` | Materiał i slot ściany. |
 | `projection photo`, `part` | Zdjęcie i indeks jego części. |
 | `projection size` | Szerokość i wysokość ściany [m]. |
