@@ -762,7 +762,11 @@ Walidacja profilu sprawdza:
 
 Wersja profilu jest niezależna od `asset.version`. `PATCH` doprecyzowuje kontrakt, `MINOR` dodaje opcjonalne możliwości, a `MAJOR` zmienia interpretację danych. W fazie 0.x importer jawnie negocjuje każdą wersję.
 
-## 6. Źródła
+## 6. Konwencja autorska i opis obiektu
+
+Extras i rozszerzenia tego profilu w glTF wyeksportowanym z narzędzia autorskiego są konwencją autorską. Edytor czyta je raz, przy imporcie modelu, jako pierwszy opis obiektu. Potem wiążącym znaczeniem obiektu jest jego [`asset.xml`](ASSET_FORMAT.md), a glTF daje tylko geometrię: hierarchię i nazwy węzłów, przekształcenia, siatki, UV, szkielety, materiały PBR, tekstury i klatki kluczowe animacji. Datapack, który czyta gra, powstaje z glTF i `asset.xml`; gra nie czyta żadnego z nich.
+
+## 7. Źródła
 
 - [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
 - [Rejestr rozszerzeń](https://github.com/KhronosGroup/glTF/blob/main/extensions/README.md).
