@@ -511,7 +511,11 @@ Pipeline integration tests SHOULD cover:
 | Emitter on a moving and turning vehicle | Correct velocity inheritance |
 | Re-export with a different node order | IDs preserved and index references fixed |
 
-## 16. Standard and mapping sources
+## 16. Authoring convention and the object description
+
+The extras and extensions of this profile in a glTF exported from an authoring tool are an authoring convention. An editor reads them once, when it imports the model, as the first description of the object. After that the object's binding meaning is its [`asset.xml`](ASSET_FORMAT_EN.md), and the glTF gives only geometry: the node hierarchy and names, transforms, meshes, UV, skins, PBR materials, textures and animation keyframes. The datapack the game reads is built from the glTF and `asset.xml`; the game never reads either.
+
+## 17. Standard and mapping sources
 
 - [Common rules and glTF sources](MODEL_FORMAT_EN.md).
 - [KHR_animation_pointer](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer).

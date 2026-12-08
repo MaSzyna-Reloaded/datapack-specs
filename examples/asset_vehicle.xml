@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- lyd1/asset.xml: a narrow-gauge diesel locomotive -->
+<asset format="1" type="dynamic" class="rail_vehicle">
+	<meta title="Lyd1" license="CC-BY-4.0" started="2026-11-20T09:00:00" modified="2026-11-30T10:47:07" epochs="III IV V VI">
+		<author name="Author" email="author@example.org" roles="model textures physics sounds"/>
+	</meta>
+	<channels>
+		<channel name="part.hood.front.left.position" type="number" default="0" min="0" max="1" title="Front hood, left"/>
+		<channel name="part.hood.front.right.position" type="number" default="0" min="0" max="1" title="Front hood, right"/>
+		<channel name="part.door.left.0.position" type="number" default="0" min="0" max="1" title="Left door"/>
+		<channel name="part.door.right.0.position" type="number" default="0" min="0" max="1" title="Right door"/>
+		<channel name="headlight.front.left.level" type="number" default="0" min="0" max="1" title="Headlight front left"/>
+		<channel name="headlight.rear.upper.level" type="number" default="0" min="0" max="1" title="Headlight rear upper"/>
+		<channel name="axle.0.angle" type="number" default="0" unit="rad" title="Axle 1"/>
+		<channel name="axle.1.angle" type="number" default="0" unit="rad" title="Axle 2"/>
+		<channel name="axle.2.angle" type="number" default="0" unit="rad" title="Axle 3"/>
+		<channel name="engine.exhaust.0.output" type="number" default="0" min="0" max="1" title="Exhaust"/>
+		<channel name="engine.heat" type="number" default="0" min="0" max="1" title="Engine heat"/>
+	</channels>
+	<models>
+		<model key="exterior" file="models/lyd1_exterior.gltf">
+			<import source="lyd1/export/lyd1_exterior.glb" sha256="df7c22b6482807b38bd4891fb4f11490987a8368da9902fa549ec9da92c7df8c"/>
+			<axes forward_axis="+X" left_axis="-Z" up_axis="+Y"/>
+			<node path="Lyd1" semantic_id="vehicle" wheel_radius="0.425" gauge="0.785" source="Fablok P-759; odbiór Lyd1-308"/>
+			<node path="Lyd1/Exterior" semantic_id="vehicle.exterior"/>
+			<node path="Lyd1/Exterior/Body" semantic_id="vehicle.body"/>
+			<node path="Lyd1/Exterior/Glass" semantic_id="vehicle.body.glass" view_filter="external cab passenger reflection editor"/>
+			<node path="Lyd1/Exterior/Flap_F_L" semantic_id="vehicle.part.hood.front.left"/>
+			<node path="Lyd1/Exterior/Flap_F_R" semantic_id="vehicle.part.hood.front.right"/>
+			<node path="Lyd1/Exterior/Door_L" semantic_id="vehicle.door.left.0"/>
+			<node path="Lyd1/Exterior/Door_R" semantic_id="vehicle.door.right.0"/>
+			<node path="Lyd1/Exterior/Exhaust_0" semantic_id="vehicle.exhaust.0"/>
+			<node path="Lyd1/Exterior/Hose_F_L" semantic_id="vehicle.hose.front.brake.left" view_filter="external cab passenger reflection editor"/>
+			<node path="Lyd1/Coupler_F" semantic_id="vehicle.coupler.front"/>
+			<node path="Lyd1/Coupler_R" semantic_id="vehicle.coupler.rear"/>
+			<node path="Lyd1/Headlight_front_left" semantic_id="vehicle.headlight.front.left"/>
+			<node path="Lyd1/Headlight_front_left/Headlight_front_left_Source" semantic_id="vehicle.headlight.front.left.source"/>
+			<node path="Lyd1/Headlight_front_left/Headlight_front_left_Lens" semantic_id="vehicle.headlight.front.left.lens" view_filter="external cab passenger reflection editor" light_id="vehicle.headlight.front.left" light_color="1 0.92 0.8"/>
+			<node path="Lyd1/Headlight_rear_upper/Headlight_rear_upper_Source" semantic_id="vehicle.headlight.rear.upper.source"/>
+			<node path="Lyd1/Headlight_rear_upper/Headlight_rear_upper_Lens" semantic_id="vehicle.headlight.rear.upper.lens" light_id="vehicle.headlight.rear.upper" light_color="1 0.92 0.8"/>
+			<node path="Lyd1/Running_Gear" semantic_id="vehicle.running_gear"/>
+			<node path="Lyd1/Running_Gear/Axle_1" semantic_id="vehicle.axle.0">
+				<rotation_control source="axle.0.angle" axis="0 0 -1"/>
+			</node>
+			<node path="Lyd1/Running_Gear/Axle_2" semantic_id="vehicle.axle.1">
+				<rotation_control source="axle.1.angle" axis="0 0 -1"/>
+			</node>
+			<node path="Lyd1/Running_Gear/Axle_3" semantic_id="vehicle.axle.2">
+				<rotation_control source="axle.2.angle" axis="0 0 -1"/>
+			</node>
+			<node path="Lyd1/Running_Gear/Rod_L" semantic_id="vehicle.rods.left">
+				<rotation_control source="axle.1.angle" axis="0 0 -1" scale="-1"/>
+			</node>
+			<lod node="Lyd1/Exterior" distances_m="80 250" hysteresis_m="5"/>
+			<lod node="Lyd1/Running_Gear" distances_m="80 250" hysteresis_m="5"/>
+			<auto_lod enabled="false"/>
+			<material name="Body_Atlas" semantic_id="material.body" replacable_texture="body">
+				<weather>
+					<wet porosity="0" roughness="0.1"/>
+					<snow max_slope="0.8"/>
+				</weather>
+				<heat temperature="60" source="engine.heat"/>
+			</material>
+			<material name="Trim" semantic_id="material.palette" replacable_texture="palette"/>
+			<light node="Lyd1/Headlight_front_left/Headlight_front_left_Source" type="spot" color="1 0.79 0.58" intensity="3000" range="40" inner_cone="0" outer_cone="0.3927" light_id="vehicle.headlight.front.left" light_attenuation="0.1" light_angle_attenuation="2" light_shadows="true">
+				<light_control source="headlight.front.left.level"/>
+			</light>
+			<light node="Lyd1/Headlight_rear_upper/Headlight_rear_upper_Source" type="spot" color="1 0.7436 0.4926" intensity="3000" range="40" inner_cone="0" outer_cone="0.3927" light_id="vehicle.headlight.rear.upper" light_attenuation="0.1" light_angle_attenuation="2" light_shadows="true">
+				<light_control source="headlight.rear.upper.level"/>
+			</light>
+			<part node="Lyd1/Exterior/Flap_F_L">
+				<interaction caption="Klapa maski przedniej (lewa)" states="2"/>
+				<rotation_control source="part.hood.front.left.position" axis="1 0 0" scale="2.0944" time="1"/>
+			</part>
+			<part node="Lyd1/Exterior/Flap_F_R">
+				<interaction caption="Klapa maski przedniej (prawa)" states="2"/>
+				<rotation_control source="part.hood.front.right.position" axis="-1 0 0" scale="1.22173047639603" time="1"/>
+			</part>
+			<part node="Lyd1/Exterior/Door_L">
+				<interaction caption="Drzwi lewe" states="2"/>
+				<rotation_control source="part.door.left.0.position" axis="1 0 0" scale="1.5707963267949" time="1"/>
+			</part>
+			<part node="Lyd1/Exterior/Door_R">
+				<interaction caption="Drzwi prawe" states="2"/>
+				<rotation_control source="part.door.right.0.position" axis="1 0 0" scale="1.5707963267949" time="1"/>
+			</part>
+			<collision node="Lyd1/Collision_Body" kind="box" size="4.96 1.84 1.93" motion="kinematic" semantic_id="vehicle.collision.body"/>
+			<collision node="Lyd1/Collision_Cab" kind="box" size="1.444 0.94 1.93" motion="kinematic" semantic_id="vehicle.collision.body"/>
+			<emitter node="Lyd1/Exterior/Exhaust_0">
+				<smoke_source rate="40" max_particles="600" lifetime="3 7" speed="1.5 3" size="0.15 0.3" cone_angle="0.12" growth="0.5" acceleration="0 0.3 0" drag="0.2" inherit_velocity="1" material="effects.diesel_smoke" source="engine.exhaust.0.output"/>
+			</emitter>
+			<heat_source name="Engine" parent="Lyd1/Exterior" position="1.2 1.1 0" shape="box" size="1.6 0.9 1.0" falloff="1.0" temperature="60" source="engine.heat"/>
+		</model>
+		<model key="low_poly_interior" file="models/lyd1_interior_low.gltf">
+			<import source="lyd1/export/lyd1_interior_low.glb" sha256="786082339503d53097436bb2d1dba20c4f265d027ce52b46806c12dda623a8cc"/>
+			<axes forward_axis="+X"/>
+			<lod node="Lyd1" distances_m="50" hysteresis_m="5"/>
+		</model>
+		<model key="cab_1" file="models/lyd1_interior_high.gltf">
+			<import source="lyd1/export/lyd1_interior_high.glb" sha256="def5867a4ecefab2c646edafbe6c65d1d3588da0eb25dbc65bf8babbb3eb4355"/>
+			<axes forward_axis="+X" left_axis="-Z" up_axis="+Y"/>
+			<node path="Lyd1/Cab/Hamulec_reczny_A" semantic_id="vehicle.cab.0.control.hand_brake.front">
+				<cab_control kind="wheel" function="hamulec ręczny (koło)" stand="A" axis="0 1 0" mmd="rot" range_deg="0 1440" rest="0"/>
+			</node>
+			<node path="Lyd1/Cab/Przelacznik_A_05" semantic_id="vehicle.cab.0.control.switch_05.front">
+				<cab_control kind="switch" function="przełącznik reflektora górnego" stand="A" axis="0 1 0" mmd="rot" range_deg="-25 25" rest="0"/>
+			</node>
+			<collision node="Lyd1/Collision_CabFloor" kind="box" size="1.364 0.07 1.85" motion="kinematic" semantic_id="vehicle.collision.interior"/>
+			<collision node="Lyd1/Collision_CabFront" kind="box" size="0.04 1.08 1.93" motion="kinematic" semantic_id="vehicle.collision.interior"/>
+		</model>
+	</models>
+	<variants>
+		<variant key="lyd1" title="Lyd1">
+			<models>
+				<model ref="exterior"/>
+				<model ref="low_poly_interior"/>
+				<model ref="cab_1"/>
+			</models>
+		</variant>
+	</variants>
+	<vehicle physics="maszyna">
+		<physics id="maszyna" backend="maszyna_mover" file="lyd1.fiz" parser="maszyna_fiz"/>
+		<physics id="reloaded" backend="railsreloaded_physicsblocks" file="lyd1.rpb" parser="railsreloaded_rpb"/>
+		<cabs>
+			<cab id="cab" model="cab_1">
+				<bounds min="-0.7335 0.9156 -2.4413" max="0.7335 0.9156 2.4413"/>
+				<driver position="0 2.6156 0" sit_position="0.3864 2.4996 -0.3289" angle="0.5 -10"/>
+				<entries>
+					<entry label="localbrake" node="Lyd1/Cab/Zawor_hamulca_A" animation="rot" offset="0" scale="0.03" friction="0.1"/>
+					<entry label="main_sw" node="Lyd1/Cab/Przycisk_zielony_A" type="impulse" animation="mov" offset="0" scale="0" friction="0"/>
+					<entry label="upperlight_sw" node="Lyd1/Cab/Przelacznik_A_05" animation="rot" offset="-0.0694444444444444" scale="0.2" friction="0.1">
+						<sound increase="20786_ep09_switch_on.wav" decrease="20786_ep09_switch_of.wav"/>
+					</entry>
+				</entries>
+			</cab>
+		</cabs>
+		<roles>
+			<role name="wheels" node="Lyd1/Running_Gear/Axle_1"/>
+			<role name="wheels" node="Lyd1/Running_Gear/Axle_2"/>
+			<role name="wheels" node="Lyd1/Running_Gear/Axle_3"/>
+		</roles>
+		<cab_shake spring_stiffness="200" spring_damping="0.02" jolt_scale="0.2 0.2 0.03" jolt_limit="0.15" angle_scale="0.02 0.01" engine_scale="1.5" engine_fade_in_rpm="100" engine_fade_in_factor="0.3" engine_fade_out_rpm="450" engine_fade_out_factor="0.15"/>
+		<sound_events>
+			<sound_event event="engine" offset="0 1.206 -1.5829" range="350">
+				<sound file="[5514]silnik_sm03_trwa.wav"/>
+				<amplitude factor="0.5" offset="0.85"/>
+				<frequency factor="0.09" offset="-0.05"/>
+			</sound_event>
+			<sound_event event="engine_ignition" offset="0 1.2013 -1.5573">
+				<sound file="[5514]silnik_sm03_start.wav"/>
+			</sound_event>
+			<sound_event event="horn_low" offset="0.154 2.8038 -1.0572" range="200">
+				<sound begin="[5514]sm03_horn_start.wav" file="[5514]sm03_horn_trwa.wav" end="[5514]sm03_horn_stop.wav"/>
+			</sound_event>
+			<sound_event event="wheel_clatter" range="70">
+				<sound file="wheel-medium.wav"/>
+				<axles>
+					<axle place="-1"/>
+					<axle place="0"/>
+					<axle place="1"/>
+				</axles>
+			</sound_event>
+			<sound_event event="brake_squeal" range="100">
+				<sound file="brake-scr.wav"/>
+				<amplitude factor="5000" offset="-1"/>
+			</sound_event>
+			<sound_event event="brake_releaser" offset="0 1.3507 0" range="15">
+				<sound begin="releaser_1.wav" file="releaser_2.wav" end="releaser_3.wav"/>
+			</sound_event>
+			<sound_event event="derail" range="200">
+				<sound file="derail.wav"/>
+			</sound_event>
+		</sound_events>
+		<variants>
+			<variant key="lyd1">
+				<physics id="maszyna" file="lyd1_custom1.fiz" parser="maszyna_fiz" extend="true"/>
+				<cabs>
+					<cab number="1" ref="cab"/>
+				</cabs>
+				<sound_events>
+					<sound_event event="horn_high" offset="0.154 2.8038 -1.0572" range="200">
+						<sound begin="horn_high_start.wav" file="horn_high_trwa.wav" end="horn_high_stop.wav"/>
+					</sound_event>
+					<sound_event event="derail" remove="true"/>
+				</sound_events>
+			</variant>
+		</variants>
+	</vehicle>
+	<liveries textures="lyd1/textures.txt">
+		<livery folder="textures/liveries/pkp_309" title="Lyd1-309 – PKP (dawne malowanie, ZKD Bytom)" description="Zielone pudło z pomarańczowym pasem górą masek, pomarańczowe V na czole krótkiej maski, żółte belki czołowe." license="CC-BY-4.0" fits="lyd1" epochs="IV V" source="lyd1/export/liveries/pkp_309" sha256="bcd94713218ca883cc8648daf323a8d32bb1d37b973e331f8e5d47d88fc1856f">
+			<author name="build_lyd1.py" roles="model"/>
+			<author name="ambientCG (CC0) + generator" roles="textures"/>
+			<years from="1985" to="2001"/>
+			<meta>
+				<tag k="series" v="Lyd1"/>
+				<tag k="type" v="WLs150"/>
+				<tag k="vehicle_number" v="309"/>
+				<tag k="gauge_mm" v="785"/>
+				<tag k="railway" v="PKP (Zarząd Kolei Dojazdowych / Bytomskie Koleje Wąskotorowe)"/>
+				<source file="ref/photos/Lyd1-309_PKP_Bytom_zajezdnia.png" title="Lyd1-309 PKP w zajezdni Bytom" license="tylko odniesienie"/>
+			</meta>
+			<texture slot="body" base_color="textures/liveries/pkp_309/body_col.ktx2" orm="textures/liveries/pkp_309/body_orm.ktx2" normal="textures/liveries/pkp_309/body_nrm.ktx2"/>
+			<texture slot="cab_floor" base_color="textures/liveries/pkp_309/cab_floor_col.ktx2" orm="textures/liveries/pkp_309/cab_floor_orm.ktx2" normal="textures/liveries/pkp_309/cab_floor_nrm.ktx2"/>
+			<texture slot="palette" base_color="textures/liveries/pkp_309/palette_col.ktx2" orm="textures/liveries/pkp_309/palette_orm.ktx2"/>
+		</livery>
+		<livery folder="textures/liveries/gkw_309" title="Lyd1-309 – Górnośląskie Koleje Wąskotorowe, Bytom Karb (po P5 2017)" fits="lyd1" epochs="VI" source="lyd1/export/liveries/gkw_309" sha256="c54c406b6b334e14e6a488d6849ebc8ad8e6ef20c929e6baddd1284fefaefb1d">
+			<author name="build_lyd1.py" roles="model"/>
+			<years from="2017"/>
+			<meta>
+				<tag k="series" v="Lyd1"/>
+				<tag k="livery_state" v="po naprawie P5, KOL-MAG Nowy Sącz, 31.07.2017"/>
+			</meta>
+			<texture slot="body" base_color="textures/liveries/gkw_309/body_col.ktx2" orm="textures/liveries/gkw_309/body_orm.ktx2" normal="textures/liveries/gkw_309/body_nrm.ktx2"/>
+			<texture slot="palette" base_color="textures/liveries/gkw_309/palette_col.ktx2" orm="textures/liveries/gkw_309/palette_orm.ktx2"/>
+			<material slot="body" file="lyd1/gkw_309_body.mat"/>
+		</livery>
+	</liveries>
+</asset>

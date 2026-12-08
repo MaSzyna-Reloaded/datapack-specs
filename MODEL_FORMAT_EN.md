@@ -762,7 +762,11 @@ Profile validation checks:
 
 The profile version is independent of `asset.version`. `PATCH` clarifies the contract, `MINOR` adds optional capabilities, and `MAJOR` changes data interpretation. During the 0.x phase the importer explicitly negotiates every version.
 
-## 6. Sources
+## 6. Authoring convention and the object description
+
+The extras and extensions of this profile in a glTF exported from an authoring tool are an authoring convention. An editor reads them once, when it imports the model, as the first description of the object. After that the object's binding meaning is its [`asset.xml`](ASSET_FORMAT_EN.md), and the glTF gives only geometry: the node hierarchy and names, transforms, meshes, UV, skins, PBR materials, textures and animation keyframes. The datapack the game reads is built from the glTF and `asset.xml`; the game never reads either.
+
+## 7. Sources
 
 - [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
 - [Extension registry](https://github.com/KhronosGroup/glTF/blob/main/extensions/README.md).

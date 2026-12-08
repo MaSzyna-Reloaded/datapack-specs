@@ -511,7 +511,11 @@ Testy integracyjne pipeline SHOULD obejmować:
 | Emiter na jadącym i skręcającym pojeździe | Poprawne dziedziczenie prędkości |
 | Ponowny eksport z inną kolejnością node'ów | Zachowane ID i poprawione referencje indeksowe |
 
-## 16. Źródła standardów i mapowania
+## 16. Konwencja autorska i opis obiektu
+
+Extras i rozszerzenia tego profilu w glTF wyeksportowanym z narzędzia autorskiego są konwencją autorską. Edytor czyta je raz, przy imporcie modelu, jako pierwszy opis obiektu. Potem wiążącym znaczeniem obiektu jest jego [`asset.xml`](ASSET_FORMAT.md), a glTF daje tylko geometrię: hierarchię i nazwy węzłów, przekształcenia, siatki, UV, szkielety, materiały PBR, tekstury i klatki kluczowe animacji. Datapack, który czyta gra, powstaje z glTF i `asset.xml`; gra nie czyta żadnego z nich.
+
+## 17. Źródła standardów i mapowania
 
 - [Reguły wspólne i źródła glTF](MODEL_FORMAT.md).
 - [KHR_animation_pointer](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer).
