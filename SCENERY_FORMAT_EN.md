@@ -138,11 +138,11 @@ A `<road>`, `<platform>` or `<water>` element (in `<roads>`, `<platforms>`, `<wa
 
 ### 4.4. The railway
 
-A sector's file holds the tracks, traction spans and power sources whose middle lies in the sector, in the world's frame: the rail graph's tracks in `<tracks>`, the traction in `<tractions>`. A road's tracks are its `<road>`'s (4.3) - **DRAFT**, not written yet. An element's tag is its kind; its attributes are the core's (libreloaded's `TrackData`, `TractionData`, `PowerSourceData`) stored properties that differ from their defaults; `id` is always written.
+A sector's file holds the tracks, traction spans and power sources whose middle lies in the sector, in the world's frame: the rail graph's tracks in `<tracks>` - one for each railway line, the tracks of no line in a `<tracks>` of no attributes -, the traction in `<tractions>`. A road's tracks are its `<road>`'s (4.3) - **DRAFT**, not written yet. An element's tag is its kind; its attributes are the core's (libreloaded's `TrackData`, `TractionData`, `PowerSourceData`) stored properties that differ from their defaults; `id` is always written.
 
 ```xml
-<tracks>
-  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3">
+<tracks ref="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A.">
+  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3" speed_limit="100" structure="bridge">
     <curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
   </track>
   <switch id="sw500004719">
@@ -158,7 +158,8 @@ A sector's file holds the tracks, traction spans and power sources whose middle 
 
 | Element | Meaning |
 |---|---|
-| `<tracks>` | The rail graph: `<track>` (a plain track), `<switch>`, `<turn>`, `<table>`. |
+| `<tracks>` | The tracks of a railway line: `<track>` (a plain track), `<switch>`, `<turn>`, `<table>`. Its attributes are the line's, OSM's `route=railway`: `ref` (the line's number), `name`, `operator`. A track of several lines is in the lowest number's. The groups do not change how the tracks join: one rail graph. |
+| a track's attributes | `id`; `speed_limit` [km/h] (OSM's `maxspeed`), `width` (the gauge [m]), `structure` (`none`, `bridge`, `tunnel`), `bed` (`crushed_stone`, `gravel`, `dirt`, `slab`, `embedded`), `sleeper_kind` (`concrete`, `wood`, `steel`), `friction`, `joint_spacing`, `formation_height`... - an enumeration by its name. Whether a line is electrified is not a track's: it builds the `<tractions>`. |
 | a track's `<curve>` | A cubic Bezier: its ends `p1`, `p2`, its handles `c1`, `c2` relative to them, `roll1`, `roll2`, `radius`. The first is the main line, the next its branches in order (a switch: the diverging one); which side a switch turns to is its curves' geometry. |
 | `<traction id>` | A traction span: its contact and support wires' ends, its wires, the power source it is fed by (`power_supply_name`, a `<power_source>`'s `id`), the span beside it (`parallel`). |
 | `<power_source id>` | A power source: where it stands, its voltage, current and fuses. |

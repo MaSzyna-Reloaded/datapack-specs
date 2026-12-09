@@ -129,13 +129,44 @@
     <xs:attribute name="radius" type="xs:double"/>
   </xs:complexType>
 
+  <xs:simpleType name="trackStructure">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="bridge"/>
+      <xs:enumeration value="tunnel"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="trackBed">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="crushed_stone"/>
+      <xs:enumeration value="gravel"/>
+      <xs:enumeration value="dirt"/>
+      <xs:enumeration value="slab"/>
+      <xs:enumeration value="embedded"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="sleeperKind">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="concrete"/>
+      <xs:enumeration value="wood"/>
+      <xs:enumeration value="steel"/>
+    </xs:restriction>
+  </xs:simpleType>
+
   <!-- A track of the rail graph: its curves in order (the main line, then its branches), its other
-       stored properties of the core's TrackData differing from their defaults -->
+       stored properties of the core's TrackData differing from their defaults, an enum by its name -->
   <xs:complexType name="track">
     <xs:sequence>
       <xs:element name="curve" type="curve" maxOccurs="unbounded"/>
     </xs:sequence>
     <xs:attribute name="id" type="xs:string" use="required"/>
+    <xs:attribute name="width" type="xs:double"/>
+    <xs:attribute name="speed_limit" type="xs:double"/>
+    <xs:attribute name="structure" type="trackStructure"/>
+    <xs:attribute name="bed" type="trackBed"/>
+    <xs:attribute name="sleeper_kind" type="sleeperKind"/>
     <xs:anyAttribute processContents="skip"/>
   </xs:complexType>
 
@@ -179,7 +210,9 @@
             </xs:sequence>
           </xs:complexType>
         </xs:element>
-        <xs:element name="tracks" minOccurs="0">
+        <!-- the tracks of a railway line each (ref, name, operator: its OSM route=railway's), the
+             tracks of none in a <tracks> of none -->
+        <xs:element name="tracks" minOccurs="0" maxOccurs="unbounded">
           <xs:complexType>
             <xs:choice maxOccurs="unbounded">
               <xs:element name="track" type="track"/>
@@ -187,6 +220,9 @@
               <xs:element name="turn" type="track"/>
               <xs:element name="table" type="track"/>
             </xs:choice>
+            <xs:attribute name="ref" type="xs:string"/>
+            <xs:attribute name="name" type="xs:string"/>
+            <xs:attribute name="operator" type="xs:string"/>
           </xs:complexType>
         </xs:element>
         <xs:element name="tractions" minOccurs="0">

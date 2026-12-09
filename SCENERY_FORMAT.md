@@ -138,11 +138,11 @@ Element `<road>`, `<platform>` albo `<water>` (w `<roads>`, `<platforms>`, `<wat
 
 ### 4.4. Kolej
 
-Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których środek leży w sektorze, w układzie świata: tory grafu szynowego w `<tracks>`, trakcję w `<tractions>`. Tory drogi należą do jej `<road>` (4.3) - **DRAFT**, jeszcze nie zapisywane. Tag elementu to jego rodzaj; atrybuty to zapisywane właściwości klas rdzenia (`TrackData`, `TractionData`, `PowerSourceData` libreloaded) różne od domyślnych; `id` jest zapisywane zawsze.
+Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których środek leży w sektorze, w układzie świata: tory grafu szynowego w `<tracks>` - po jednym dla każdej linii kolejowej, tory spoza linii w `<tracks>` bez atrybutów -, trakcję w `<tractions>`. Tory drogi należą do jej `<road>` (4.3) - **DRAFT**, jeszcze nie zapisywane. Tag elementu to jego rodzaj; atrybuty to zapisywane właściwości klas rdzenia (`TrackData`, `TractionData`, `PowerSourceData` libreloaded) różne od domyślnych; `id` jest zapisywane zawsze.
 
 ```xml
-<tracks>
-  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3">
+<tracks ref="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A.">
+  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3" speed_limit="100" structure="bridge">
     <curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
   </track>
   <switch id="sw500004719">
@@ -158,7 +158,8 @@ Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których śro
 
 | Element | Znaczenie |
 |---|---|
-| `<tracks>` | Graf szynowy: `<track>` (zwykły tor), `<switch>`, `<turn>`, `<table>`. |
+| `<tracks>` | Tory linii kolejowej: `<track>` (zwykły tor), `<switch>`, `<turn>`, `<table>`. Atrybuty to cechy linii, relacji OSM `route=railway`: `ref` (numer linii), `name`, `operator`. Tor kilku linii jest w linii o najniższym numerze. Grupy nie zmieniają łączenia torów: graf szynowy jest jeden. |
+| atrybuty toru | `id`; `speed_limit` [km/h] (`maxspeed` OSM), `width` (rozstaw [m]), `structure` (`none`, `bridge`, `tunnel`), `bed` (`crushed_stone`, `gravel`, `dirt`, `slab`, `embedded`), `sleeper_kind` (`concrete`, `wood`, `steel`), `friction`, `joint_spacing`, `formation_height`... - wyliczenie po nazwie. Zelektryfikowanie linii nie jest cechą toru: z niego powstaje `<tractions>`. |
 | `<curve>` toru | Krzywa Béziera trzeciego stopnia: końce `p1`, `p2`, uchwyty `c1`, `c2` względem nich, `roll1`, `roll2`, `radius`. Pierwsza to tor zasadniczy, kolejne to odgałęzienia po kolei (rozjazd: zwrotny); strona rozjazdu wynika z geometrii krzywych. |
 | `<traction id>` | Przęsło trakcji: końce przewodu jezdnego i nośnego, przewody, źródło zasilania (`power_supply_name`, `id` elementu `<power_source>`), przęsło obok (`parallel`). |
 | `<power_source id>` | Źródło zasilania: gdzie stoi, napięcie, prąd i zabezpieczenia. |
