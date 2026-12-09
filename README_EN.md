@@ -2,6 +2,7 @@
 
 | Document | Scope |
 |---|---|
-| [glTF format for models](MODEL_FORMAT_EN.md) | glTF format, OSM tags, materials, replaceable textures, independent light layers, spatial metadata. |
+| [glTF format for models](MODEL_FORMAT_EN.md) | glTF format, OSM tags, materials, replaceable textures, independent light layers, spatial metadata, sounds, interactive parts. |
 | [Draft glTF format for vehicles](DRAFT_VEHICLE_FORMAT_EN.md) | Vehicles and their equipment: animations, running gear, doors, couplers, lighting, cabs, mechanisms and IK. |
-| [Scenery description format](SCENERY_FORMAT_EN.md) | Scenery: the `scenery.xml` index of files, sectors' files of elements (models, roads, platforms, waters) and their changes, sectors' models files (glTF), world-wide data (tracks, traction, vehicles). |
+| [Object description](ASSET_FORMAT_EN.md) | `asset.xml` and `prefab.xml`: the meaning of an object's models, lights, parts, collisions, sounds, paintings, variants, the vehicle and liveries; schema [asset.xsd](asset.xsd). |
+| [Scenery description](SCENERY_FORMAT_EN.md) | `scenery.xml` and the sectors' files, a draft: a scenery's metadata and its sectors; a sector's models files (glTF), the changes of its models, its game models, roads, platforms, waters, tracks and traction; schema [scenery.xsd](scenery.xsd). |

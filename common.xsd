@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The types the descriptions share: an object's (asset.xsd) and a scenery's (scenery.xsd) - texts,
+  names, epochs and the metadata of authors, rights and tags. Format 1.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="unqualified">
+
+  <xs:simpleType name="text">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- A name with no spaces: a key, a variant, a role, a slot -->
+  <xs:simpleType name="name">
+    <xs:restriction base="xs:token">
+      <xs:pattern value="[^\s]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="nameList">
+    <xs:list itemType="name"/>
+  </xs:simpleType>
+
+  <xs:simpleType name="epoch">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="I"/>
+      <xs:enumeration value="II"/>
+      <xs:enumeration value="III"/>
+      <xs:enumeration value="IV"/>
+      <xs:enumeration value="V"/>
+      <xs:enumeration value="VI"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="epochList">
+    <xs:list itemType="epoch"/>
+  </xs:simpleType>
+
+  <xs:complexType name="tag">
+    <xs:attribute name="k" type="text" use="required"/>
+    <xs:attribute name="v" type="xs:string" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="author">
+    <xs:attribute name="name" type="text" use="required"/>
+    <xs:attribute name="email" type="text"/>
+    <xs:attribute name="roles" type="nameList"/>
+  </xs:complexType>
+
+  <xs:complexType name="meta">
+    <xs:sequence>
+      <xs:element name="author" type="author" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="tag" type="tag" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="title" type="text"/>
+    <xs:attribute name="license" type="text"/>
+    <xs:attribute name="started" type="xs:dateTime"/>
+    <xs:attribute name="modified" type="xs:dateTime"/>
+    <xs:attribute name="epochs" type="epochList"/>
+  </xs:complexType>
+
+</xs:schema>

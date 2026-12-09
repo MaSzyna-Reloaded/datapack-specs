@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenery format="1">
+	<meta title="Kartuzy" license="CC-BY-4.0" started="2026-10-20T12:00:00" modified="2026-12-08T14:00:00" epochs="V VI">
+		<author name="Author" roles="other"/>
+		<tag k="region" v="Kaszuby"/>
+		<tag k="line" v="201"/>
+	</meta>
+</scenery>

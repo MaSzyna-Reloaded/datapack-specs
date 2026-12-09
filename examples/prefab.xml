@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- peron/prefab.xml: a platform built by peron.lua, with its presets -->
+<prefab format="1" script="peron.lua">
+	<preset name="60m-ziel-zol-bez-lampy">
+		<override element="latarnia_peronowa_podwojna#1" hidden="true"/>
+		<override element="lawka_dworzec_dwustronna_nr69#1" paintings="ral_1023"/>
+		<override element="lawka_dworzec_dwustronna_nr69#2" paintings="ral_5002"/>
+	</preset>
+	<preset name="120m-ziel-zol-bez-lampy">
+		<parameter name="length" value="120"/>
+		<override element="latarnia_peronowa_podwojna#1" hidden="true"/>
+		<override element="lawka_dworzec_dwustronna_nr69#1" paintings="ral_6018"/>
+		<override element="lawka_dworzec_dwustronna_nr69#2" paintings="ral_1023"/>
+	</preset>
+	<preset name="70m_przystanek_bez_wiaty">
+		<parameter name="length" value="70"/>
+		<parameter name="lit" value="false"/>
+		<parameter name="shelter" value="none"/>
+		<parameter name="station" value="Stara Piła"/>
+	</preset>
+</prefab>
