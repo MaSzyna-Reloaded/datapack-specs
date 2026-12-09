@@ -9,7 +9,7 @@ Sceneria to katalog w pakiecie danych. Jej punktem wejścia jest plik `scenery.x
 Dane dzielą się na dwie grupy:
 
 - **dane całego świata**: tory, trakcja (z zasilaniem), pojazdy i składy. Loader zawsze czyta je w całości;
-- **dane sektorów**: teren, biomy i elementy (budynki, drogi, perony, obiekty, wody). Loader czyta je sektorami, według siatki sektorów świata.
+- **dane sektorów**: teren, biomy i elementy (modele, drogi, perony, wody). Loader czyta je sektorami, według siatki sektorów świata.
 
 Elementy sektora opisują zmiany względem danych źródłowych, z których sceneria została zbudowana (OSM, BDOT10k i inne). Element jest wskazany przez swoje źródło. Pole, którego element nie podaje, ma wartość z danych źródłowych.
 
@@ -59,22 +59,28 @@ Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej
 <sector id="PL92-E0521-N0231">
   <terrain .../>
   <biome .../>
-  <building id="osm:way/153639100" height="12.5" roof_shape="gabled"/>
-  <road id="osm:way/42" removed="true"/>
+  <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
+    <param name="height" value="12.5"/>
+    <param name="roof_shape" value="gabled"/>
+  </model>
+  <model id="osm:node/7" asset="base:nature/tree1" position="..."/>
+  <model id="osm:way/42" removed="true"/>
   <road id="osm:way/77" width="7.0">
     <param name="clearance" value="6.5"/>
   </road>
-  <prop id="osm:node/7" position="12.0 0.0 -40.5" rotation="0 90 0"/>
 </sector>
 ```
 
 | Element | Znaczenie |
 |---|---|
-| `<terrain>` | Teren sektora: plik mapy wysokości i opis malowania. **DRAFT** |
-| `<biome>` | Biom sektora: plik tekstury i jej kanał. **DRAFT** |
-| `<building>`, `<road>`, `<platform>`, `<prop>`, `<water>` | Elementy sektora (4). |
+| `<terrain>` | Teren sektora: plik heightmapy i jego malowanie. **DRAFT** |
+| `<biome>` | Biom sektora: plik tekstury i kanał tekstury. **DRAFT** |
+| `<model>` | Instancja modelu (4.2). |
+| `<road>`, `<platform>`, `<water>` | Elementy sektora budowane z ich parametrów (4.3). |
 
-Element leżący w kilku sektorach, na przykład droga albo jezioro przecięte granicą sektora, występuje w pliku każdego z tych sektorów z tymi samymi atrybutami. Dzięki temu każdy sektor buduje się bez czytania sąsiadów.
+Element leżący w kilku sektorach, na przykład droga, jezioro albo budynek przecięte granicą sektora, występuje w pliku każdego z tych sektorów z tymi samymi atrybutami. Dzięki temu każdy sektor buduje się bez czytania sąsiadów.
+
+Obok swojego pliku sektor może mieć **plik modeli**, `sectors/<id>.glb` (6).
 
 ## 4. Elementy sektora
 
@@ -82,26 +88,45 @@ Element leżący w kilku sektorach, na przykład droga albo jezioro przecięte g
 
 | Atrybut | Znaczenie | Wymaganie |
 |---|---|---|
-| `id` | Źródło elementu: `osm:way/<id>`, `osm:node/<id>`, `osm:relation/<id>`, `bdot10k:<id>`. | Wymagane |
+| `id` | Źródło elementu: `osm:way/<id>`, `osm:node/<id>`, `osm:relation/<id>`, `bdot10k:<id>`, albo id nadane instancji. | Wymagane |
 | `removed` | `true`: elementu nie ma w scenerii. Domyślnie `false`. | Opcjonalne |
-| `position` | Położenie `x y z` w metrach, w układzie świata. **DRAFT** | Opcjonalne |
-| `rotation` | Obrót `x y z` w stopniach. **DRAFT** | Opcjonalne |
 
-### 4.2. Parametry rodzaju
+### 4.2. `<model>`
 
-Pozostałe atrybuty elementu to wspólne parametry jego rodzaju. Ich nazwy i wartości pochodzą ze słownika OSM. Atrybut, którego element nie podaje, ma wartość z danych źródłowych.
+Model to dowolny asset postawiony w scenerii: budynek, drzewo, latarnia, ławka. Assety pakietu danych nie mają rodzaju; to, czym jest model, wynika z jego assetu albo z danych źródłowych. Asset jest modelem albo prefabem (skryptem, który przy budowie scenerii rozwija się na kilka modeli); `<model>` zapisuje się tak samo dla obu.
+
+| Atrybut | Znaczenie | Wymaganie |
+|---|---|---|
+| `asset` | Asset: `<pakiet>:<ścieżka>` - id pakietu danych i ścieżka assetu w nim (`base:nature/tree1`, `0234-1233-122-122:platform/bin`). Bez niego model jest generowany z danych źródłowych, a jego mesh jest w pliku modeli sektora (6). **DRAFT** | Opcjonalne |
+| `position` | Gdzie stoi model, `x y z` w metrach, w układzie świata: jego początek (modelu generowanego: środek obrysu na jego gruncie). Domyślnie: tam, gdzie został wygenerowany. | Opcjonalne |
+| `rotation` | Obrót wokół początku, `x y z` w stopniach. Domyślnie `0 0 0`. | Opcjonalne |
+| `painting` | Malowanie assetu. **DRAFT** | Opcjonalne |
+| `visible` | `false`: ukryty, zostaje w scenerii. **DRAFT** | Opcjonalne |
+
+Każda inna wartość modelu jest `<param>` (5): modelu generowanego to dane źródłowe (słownik OSM), prefabu to parametry jego skryptu. Parametr, którego model nie podaje, ma wartość z danych źródłowych albo z assetu.
+
+| Dane źródłowe | Parametry modelu generowanego |
+|---|---|
+| budynki, części budynków (`building:part`), modele LoD2 | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata` |
+| obiekty punktowe | klucze OSM (`barrier`, `natural`, `power`, `highway`, `railway`, `amenity`, `leisure`, `man_made`...), `direction`, `height` |
+| ogrodzenia i mury | `barrier`, `fence_type`, `height` |
+| linie energetyczne | `power` (`LINE`, `MINOR_LINE`) |
+
+Zmiana `position`, `rotation` albo `removed` modelu nie zmienia żadnego meshu: narzędzie pokazuje instancję na nowo. Zmiana parametru modelu generowanego buduje jego mesh od nowa.
+
+### 4.3. Parametry elementu budowanego
+
+Pozostałe atrybuty elementu `<road>`, `<platform>` albo `<water>` to wspólne parametry jego rodzaju. Ich nazwy i wartości pochodzą ze słownika OSM. Atrybut, którego element nie podaje, ma wartość z danych źródłowych.
 
 | Rodzaj | Co obejmuje | Atrybuty |
 |---|---|---|
-| `building` | budynki, części budynków (`building:part`), modele LoD2 | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata` |
 | `road` | drogi, ścieżki, skrzyżowania, ronda, miejsca postoju, parkingi, place | `highway`, `surface`, `width`, `lanes`, `lanes_forward`, `lanes_backward`, `maxspeed`, `direction` (`BOTH`, `FORWARD`, `BACKWARD`, `ALTERNATING`), `sidewalk` i `parking` (`NONE`, `BOTH`, `LEFT`, `RIGHT`), `parking_orientation`, `footway`, `designated`, `segregated`, `bridge`, `bridge_structure`, `tunnel` (`NONE`, `YES`, `BUILDING_PASSAGE`, `CULVERT`), `layer` |
 | `platform` | perony, zadaszenia peronów, stacje, nastawnie | perony: `width`, `height`, `sheltered`; zadaszenia: `height`, `min_height`, `min_level`; stacje i nastawnie: `name`, `ref` |
-| `prop` | obiekty punktowe, ogrodzenia i mury, linie energetyczne, szpalery drzew | punkty: klucze OSM (`barrier`, `natural`, `power`, `highway`, `railway`, `amenity`, `leisure`, `man_made`...), `direction`, `height`; ogrodzenia: `barrier`, `fence_type`, `height`; linie: `power` (`LINE`, `MINOR_LINE`) |
 | `water` | obszary wodne | `landuse`, `natural`, `water`, `surface` |
 
-### 4.3. `<param>`
+## 5. `<param>`
 
-Parametr spoza schematu rodzaju zapisuje się jako `<param name="..." value="..."/>` wewnątrz elementu.
+Wartość modelu inna niż jego własne atrybuty (4.2) i parametr elementu budowanego spoza schematu jego rodzaju zapisuje się jako `<param name="..." value="..."/>` wewnątrz elementu.
 
 | Parametr | Element | Znaczenie |
 |---|---|---|
@@ -109,7 +134,17 @@ Parametr spoza schematu rodzaju zapisuje się jako `<param name="..." value="...
 | `pier_spacing` | `road` na moście | Rozstaw filarów mostu [m]. |
 | `shoreline_seed` | `water` | Ziarno kształtu linii brzegowej. |
 
-## 5. Zapis
+## 6. Plik modeli sektora
+
+`sectors/<id>.glb` zawiera meshe modeli wygenerowanych w sektorze z danych źródłowych (tych bez `asset`), w glTF 2.0:
+
+- węzeł dla każdego modelu, w jego początku we własnych współrzędnych sektora (od narożnika sektora), z jego meshem; `extras` węzła mają `source`, czyli `id` modelu;
+- prymityw meshu dla każdej strony atlasu scenerii, na której model leży; `extras` materiału mają `page`, czyli ścieżkę strony - plik nie osadza żadnej tekstury;
+- model przecięty granicą sektora ma fragment w pliku modeli każdego swojego sektora, pod tym samym `id`.
+
+Narzędzie rysuje model jako jego mesh ustawiony według `position` i `rotation`; gra dostaje eksport scenerii, w którym modele są wypieczone w dane sektorów.
+
+## 7. Zapis
 
 Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 

@@ -9,7 +9,7 @@ A scenery is a folder in a data pack. Its entry point is `scenery.xml`, which is
 The data falls into two groups:
 
 - **world-wide data**: tracks, traction (with its power supply), vehicles and trainsets. A loader always reads them whole;
-- **sector data**: terrain, biomes and elements (buildings, roads, platforms, props, waters). A loader reads them sector by sector, on the world's grid of sectors.
+- **sector data**: terrain, biomes and elements (models, roads, platforms, waters). A loader reads them sector by sector, on the world's grid of sectors.
 
 A sector's elements describe changes to the source data the scenery was built from (OSM, BDOT10k and others). An element is addressed by its source. A field an element does not give takes its value from the source data.
 
@@ -59,12 +59,15 @@ A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same
 <sector id="PL92-E0521-N0231">
   <terrain .../>
   <biome .../>
-  <building id="osm:way/153639100" height="12.5" roof_shape="gabled"/>
-  <road id="osm:way/42" removed="true"/>
+  <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
+    <param name="height" value="12.5"/>
+    <param name="roof_shape" value="gabled"/>
+  </model>
+  <model id="osm:node/7" asset="base:nature/tree1" position="..."/>
+  <model id="osm:way/42" removed="true"/>
   <road id="osm:way/77" width="7.0">
     <param name="clearance" value="6.5"/>
   </road>
-  <prop id="osm:node/7" position="12.0 0.0 -40.5" rotation="0 90 0"/>
 </sector>
 ```
 
@@ -72,9 +75,12 @@ A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same
 |---|---|
 | `<terrain>` | The sector's terrain: its heightmap file and its painting. **DRAFT** |
 | `<biome>` | The sector's biome: its texture file and the texture's channel. **DRAFT** |
-| `<building>`, `<road>`, `<platform>`, `<prop>`, `<water>` | The sector's elements (4). |
+| `<model>` | An instance of a model (4.2). |
+| `<road>`, `<platform>`, `<water>` | The sector's elements built from their parameters (4.3). |
 
-An element lying in several sectors, such as a road or a lake cut by a sector's edge, appears in the file of each of those sectors with the same attributes. Each sector is then built without reading its neighbours.
+An element lying in several sectors, such as a road, a lake or a building cut by a sector's edge, appears in the file of each of those sectors with the same attributes. Each sector is then built without reading its neighbours.
+
+Beside its file, a sector may have its **models file**, `sectors/<id>.glb` (6).
 
 ## 4. A sector's elements
 
@@ -82,26 +88,45 @@ An element lying in several sectors, such as a road or a lake cut by a sector's 
 
 | Attribute | Meaning | Requirement |
 |---|---|---|
-| `id` | The element's source: `osm:way/<id>`, `osm:node/<id>`, `osm:relation/<id>`, `bdot10k:<id>`. | Required |
+| `id` | The element's source: `osm:way/<id>`, `osm:node/<id>`, `osm:relation/<id>`, `bdot10k:<id>`, or an id the instance is given. | Required |
 | `removed` | `true`: the element is not in the scenery. Default `false`. | Optional |
-| `position` | Position `x y z` in metres, in the world's frame. **DRAFT** | Optional |
-| `rotation` | Rotation `x y z` in degrees. **DRAFT** | Optional |
 
-### 4.2. A kind's parameters
+### 4.2. `<model>`
 
-The element's other attributes are the common parameters of its kind. Their names and values come from OSM's vocabulary. An attribute the element does not give takes its value from the source data.
+A model is any asset placed in the scenery: a building, a tree, a lamp, a bench. A data pack's assets carry no kind; what a model is follows from its asset or from its source data. An asset is either a model or a prefab (a script that expands into several models when the scenery is built); `<model>` is written the same way for both.
+
+| Attribute | Meaning | Requirement |
+|---|---|---|
+| `asset` | The asset: `<pack>:<path>` - the data pack's id and the asset's path in it (`base:nature/tree1`, `0234-1233-122-122:platform/bin`). Without it the model is generated from its source data and its mesh is in the sector's models file (6). **DRAFT** | Optional |
+| `position` | Where the model stands, `x y z` in metres, in the world's frame: its origin (a generated model's: the middle of its footprint on its ground). Default: where it was generated. | Optional |
+| `rotation` | Its rotation about its origin, `x y z` in degrees. Default `0 0 0`. | Optional |
+| `painting` | The asset's painting. **DRAFT** | Optional |
+| `visible` | `false`: hidden, kept in the scenery. **DRAFT** | Optional |
+
+Every other value of a model is a `<param>` (5): a generated model's are its source data's (OSM's vocabulary), a prefab's are its script's parameters. A parameter the model does not give takes its value from the source data or the asset.
+
+| Source data | A generated model's parameters |
+|---|---|
+| buildings, building parts (`building:part`), LoD2 models | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata` |
+| point objects | OSM keys (`barrier`, `natural`, `power`, `highway`, `railway`, `amenity`, `leisure`, `man_made`...), `direction`, `height` |
+| fences and walls | `barrier`, `fence_type`, `height` |
+| power lines | `power` (`LINE`, `MINOR_LINE`) |
+
+Changing a model's `position`, `rotation` or `removed` changes no mesh: a tool shows the instance anew. Changing a parameter of a generated model builds its mesh again.
+
+### 4.3. A built element's parameters
+
+A `<road>`, `<platform>` or `<water>` element's other attributes are the common parameters of its kind. Their names and values come from OSM's vocabulary. An attribute the element does not give takes its value from the source data.
 
 | Kind | What it covers | Attributes |
 |---|---|---|
-| `building` | buildings, building parts (`building:part`), LoD2 models | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata` |
 | `road` | roads, paths, junctions, roundabouts, stopping places, parking spaces, squares | `highway`, `surface`, `width`, `lanes`, `lanes_forward`, `lanes_backward`, `maxspeed`, `direction` (`BOTH`, `FORWARD`, `BACKWARD`, `ALTERNATING`), `sidewalk` and `parking` (`NONE`, `BOTH`, `LEFT`, `RIGHT`), `parking_orientation`, `footway`, `designated`, `segregated`, `bridge`, `bridge_structure`, `tunnel` (`NONE`, `YES`, `BUILDING_PASSAGE`, `CULVERT`), `layer` |
 | `platform` | platforms, platform roofs, stations, signal boxes | platforms: `width`, `height`, `sheltered`; roofs: `height`, `min_height`, `min_level`; stations and signal boxes: `name`, `ref` |
-| `prop` | point objects, fences and walls, power lines, tree rows | points: OSM keys (`barrier`, `natural`, `power`, `highway`, `railway`, `amenity`, `leisure`, `man_made`...), `direction`, `height`; fences: `barrier`, `fence_type`, `height`; lines: `power` (`LINE`, `MINOR_LINE`) |
 | `water` | water areas | `landuse`, `natural`, `water`, `surface` |
 
-### 4.3. `<param>`
+## 5. `<param>`
 
-A parameter outside the kind's schema is written as `<param name="..." value="..."/>` inside the element.
+A model's value other than its own attributes (4.2), and a built element's parameter outside its kind's schema, is written as `<param name="..." value="..."/>` inside the element.
 
 | Parameter | Element | Meaning |
 |---|---|---|
@@ -109,7 +134,17 @@ A parameter outside the kind's schema is written as `<param name="..." value="..
 | `pier_spacing` | `road` on a bridge | The spacing of the bridge's piers [m]. |
 | `shoreline_seed` | `water` | The seed of the shoreline's shape. |
 
-## 5. Writing
+## 6. A sector's models file
+
+`sectors/<id>.glb` holds the meshes of the models generated in the sector from the source data (those without `asset`), in glTF 2.0:
+
+- a node for each model, at its origin in the sector's own coordinates (from the sector's corner), holding its mesh; the node's `extras` have `source`, the model's `id`;
+- a mesh's primitive for each page of the scenery's atlas it is laid on; the material's `extras` have `page`, the page's path - the file embeds no texture;
+- a model cut by a sector's edge has its piece in the models file of each of its sectors, under the same `id`.
+
+A tool draws a model as its mesh placed by its `position` and `rotation`; a game takes the scenery's export, in which the models are baked into the sectors' data.
+
+## 7. Writing
 
 A tool writing a scenery behaves deterministically:
 
