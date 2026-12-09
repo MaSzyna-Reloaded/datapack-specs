@@ -31,6 +31,9 @@ Attribute values are text:
 <?xml version="1.0" encoding="utf-8"?>
 <scenery format="1">
   <meta>...</meta>
+  <railways>
+    <railway id="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A."/>
+  </railways>
   <vehicles file="vehicles.xml"/>
   <sectors>
     <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
@@ -42,6 +45,7 @@ Attribute values are text:
 |---|---|---|
 | `<scenery format="1">` | The root, the format's version. | Required |
 | `<meta>` | The metadata of the object's description ([ASSET_FORMAT_EN.md](ASSET_FORMAT_EN.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, `<author name email roles/>` repeated and `<tag k v/>` repeated. | Required |
+| `<railways>` | The railway lines the sectors' tracks name (a track's `railway` attribute, 4.4): `<railway id name operator/>`. A line's definition, not its reach: a scenery of a piece of a line holds it whole. | Optional |
 | `<vehicles file>` | Vehicles and trainsets. May occur many times. Inline: `<vehicle>` and `<trainset>` nodes. **DRAFT** | Optional |
 | `<sectors>` | Every sector of the scenery: the list of which sectors it has. | Required, unless the scenery has no sector yet |
 | `<sector id file>` | A sector of the world's grid (`id`) and its file. Inline: the sector file's content. | — |
@@ -72,7 +76,7 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
   <platforms>...</platforms>
   <waters>...</waters>
   <tracks>...</tracks>
-  <tractions>...</tractions>
+  <traction>...</traction>
 </sector>
 ```
 
@@ -82,7 +86,7 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
 | `<models file asset>` | A placements file of the sector (6.1): models of a line or an area (fences, a square's benches), `asset` the most of them stand. |
 | `<models>` | The sector's models of an asset (4.2): a `<model asset>` each. |
 | `<roads>`, `<platforms>`, `<waters>` | The sector's elements built from their parameters: `<road>`, `<platform>`, `<water>` each (4.3). |
-| `<tracks>`, `<tractions>` | The sector's railway (4.4). |
+| `<tracks>`, `<traction>` | The sector's railway (4.4). |
 | `<terrain>` | The sector's terrain: its heightmap file and its painting. **DRAFT** |
 | `<biome>` | The sector's biome: its texture file and the texture's channel. **DRAFT** |
 
@@ -138,31 +142,34 @@ A `<road>`, `<platform>` or `<water>` element (in `<roads>`, `<platforms>`, `<wa
 
 ### 4.4. The railway
 
-A sector's file holds the tracks, traction spans and power sources whose middle lies in the sector, in the world's frame: the rail graph's tracks in `<tracks>` - one for each railway line, the tracks of no line in a `<tracks>` of no attributes -, the traction in `<tractions>`. A road's tracks are its `<road>`'s (4.3) - **DRAFT**, not written yet. An element's tag is its kind; its attributes are the core's (libreloaded's `TrackData`, `TractionData`, `PowerSourceData`) stored properties that differ from their defaults; `id` is always written.
+A sector's file holds the tracks, traction spans and power sources whose middle lies in the sector, in the world's frame: the rail graph's tracks in `<tracks>`, each with the railway line it is of, the catenary in `<traction>` - in sections. A road's tracks are its `<road>`'s (4.3) - **DRAFT**, not written yet. An element's tag is its kind; its attributes are the core's (libreloaded's `TrackData`, `TractionData`, `PowerSourceData`) stored properties that differ from their defaults; `id` is always written.
 
 ```xml
-<tracks ref="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A.">
-  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3" speed_limit="100" structure="bridge">
+<tracks>
+  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3" railway="201" sources="osm:way/77,osm:way/78" speed_limit="100" structure="bridge">
     <curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
   </track>
-  <switch id="sw500004719">
+  <switch id="sw500004719" railway="201">
     <curve p1="-1133.623 219.094 2020.902" p2="-1120.719 218.62 1989.446"/>
     <curve p1="-1133.623 219.094 2020.902" c1="4.302 0 -10.487" c2="-3.499 0 10.781" p2="-1121.917 218.622 1988.99"/>
   </switch>
 </tracks>
-<tractions>
-  <traction id="..." power_supply_name="PL92-E0521-N0231.catenary.power" contact_p1="..." contact_p2="..."/>
-  <power_source id="PL92-E0521-N0231.catenary.power" position="..."/>
-</tractions>
+<traction>
+  <section>
+    <power_source id="PL92-E0521-N0231.catenary.power" position="..."/>
+    <span id="PL92-E0521-N0231.catenary.span#0" contact_p1="..." contact_p2="..."/>
+  </section>
+</traction>
 ```
 
 | Element | Meaning |
 |---|---|
-| `<tracks>` | The tracks of a railway line: `<track>` (a plain track), `<switch>`, `<turn>`, `<table>`. Its attributes are the line's, OSM's `route=railway`: `ref` (the line's number), `name`, `operator`. A track of several lines is in the lowest number's. The groups do not change how the tracks join: one rail graph. |
-| a track's attributes | `id`; `speed_limit` [km/h] (OSM's `maxspeed`), `width` (the gauge [m]), `structure` (`none`, `bridge`, `tunnel`), `bed` (`crushed_stone`, `gravel`, `dirt`, `slab`, `embedded`), `sleeper_kind` (`concrete`, `wood`, `steel`), `friction`, `joint_spacing`, `formation_height`... - an enumeration by its name. Whether a line is electrified is not a track's: it builds the `<tractions>`. |
+| `<tracks>` | The sector's tracks: `<track>` (a plain track), `<switch>`, `<turn>`, `<table>`. |
+| a track's attributes | `id`; `railway` - its railway line, the `id` of the index's `<railway>` (2): its number (`ref` of OSM's `route=railway`), else its name; a track of several lines is the lowest number's; `sources` - the ways a track of several runs along (comma separated); `speed_limit` [km/h] (OSM's `maxspeed`), `width` (the gauge [m]), `structure` (`none`, `bridge`, `tunnel`), `bed` (`crushed_stone`, `gravel`, `dirt`, `slab`, `embedded`), `sleeper_kind` (`concrete`, `wood`, `steel`), `friction`, `joint_spacing`, `formation_height`... - an enumeration by its name. Whether a line is electrified is not a track's: it builds the `<traction>`. |
 | a track's `<curve>` | A cubic Bezier: its ends `p1`, `p2`, its handles `c1`, `c2` relative to them, `roll1`, `roll2`, `radius`. The first is the main line, the next its branches in order (a switch: the diverging one); which side a switch turns to is its curves' geometry. |
-| `<traction id>` | A traction span: its contact and support wires' ends, its wires, the power source it is fed by (`power_supply_name`, a `<power_source>`'s `id`), the span beside it (`parallel`). |
-| `<power_source id>` | A power source: where it stands, its voltage, current and fuses. |
+| `<section id name>` | A section of the catenary: a power source and the spans it feeds; `id` and `name` optional. The spans of no power source are in a section of no `<power_source>`. |
+| `<power_source id>` | The section's power source: where it stands, its voltage, current and fuses. At most one a section. |
+| `<span id>` | A span between two masts: its contact and support wires' ends, its wires, the span beside it (`parallel`). Fed by its section's power source. |
 
 Tracks join where their ends meet (within 2 cm), within their graph alone - a road's never with a rail's; a track cut by a sector's edge ends at the edge in each sector. The generating tool builds a sector's railway from the source data; the game's data of the sector is built from the file.
 

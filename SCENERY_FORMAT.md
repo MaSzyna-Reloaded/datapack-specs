@@ -31,6 +31,9 @@ Wartości atrybutów są tekstem:
 <?xml version="1.0" encoding="utf-8"?>
 <scenery format="1">
   <meta>...</meta>
+  <railways>
+    <railway id="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A."/>
+  </railways>
   <vehicles file="vehicles.xml"/>
   <sectors>
     <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
@@ -42,6 +45,7 @@ Wartości atrybutów są tekstem:
 |---|---|---|
 | `<scenery format="1">` | Korzeń, wersja formatu. | Wymagane |
 | `<meta>` | Metadane opisu obiektu ([ASSET_FORMAT.md](ASSET_FORMAT.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, powtarzany `<author name email roles/>` i powtarzany `<tag k v/>`. | Wymagane |
+| `<railways>` | Linie kolejowe, do których odwołują się tory sektorów (atrybut `railway` toru, 4.4): `<railway id name operator/>`. Definicja linii, nie jej zasięgu: sceneria z fragmentem linii ma ją całą. | Opcjonalne |
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |
 | `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane, chyba że sceneria nie ma jeszcze sektora |
 | `<sector id file>` | Sektor siatki świata (`id`) i jego plik. Inline: zawartość pliku sektora. | — |
@@ -72,7 +76,7 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
   <platforms>...</platforms>
   <waters>...</waters>
   <tracks>...</tracks>
-  <tractions>...</tractions>
+  <traction>...</traction>
 </sector>
 ```
 
@@ -82,7 +86,7 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
 | `<models file asset>` | Plik rozstawienia sektora (6.1): modele linii albo obszaru (płoty, ławki placu), `asset` - ten, którego jest najwięcej. |
 | `<models>` | Modele sektora z assetem (4.2): po jednym `<model asset>`. |
 | `<roads>`, `<platforms>`, `<waters>` | Elementy sektora budowane z ich parametrów: po jednym `<road>`, `<platform>`, `<water>` (4.3). |
-| `<tracks>`, `<tractions>` | Kolej sektora (4.4). |
+| `<tracks>`, `<traction>` | Kolej sektora (4.4). |
 | `<terrain>` | Teren sektora: plik heightmapy i jego malowanie. **DRAFT** |
 | `<biome>` | Biom sektora: plik tekstury i kanał tekstury. **DRAFT** |
 
@@ -138,31 +142,34 @@ Element `<road>`, `<platform>` albo `<water>` (w `<roads>`, `<platforms>`, `<wat
 
 ### 4.4. Kolej
 
-Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których środek leży w sektorze, w układzie świata: tory grafu szynowego w `<tracks>` - po jednym dla każdej linii kolejowej, tory spoza linii w `<tracks>` bez atrybutów -, trakcję w `<tractions>`. Tory drogi należą do jej `<road>` (4.3) - **DRAFT**, jeszcze nie zapisywane. Tag elementu to jego rodzaj; atrybuty to zapisywane właściwości klas rdzenia (`TrackData`, `TractionData`, `PowerSourceData` libreloaded) różne od domyślnych; `id` jest zapisywane zawsze.
+Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których środek leży w sektorze, w układzie świata: tory grafu szynowego w `<tracks>`, każdy z linią kolejową, do której należy, sieć trakcyjną w `<traction>` - w sekcjach. Tory drogi należą do jej `<road>` (4.3) - **DRAFT**, jeszcze nie zapisywane. Tag elementu to jego rodzaj; atrybuty to zapisywane właściwości klas rdzenia (`TrackData`, `TractionData`, `PowerSourceData` libreloaded) różne od domyślnych; `id` jest zapisywane zawsze.
 
 ```xml
-<tracks ref="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A.">
-  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3" speed_limit="100" structure="bridge">
+<tracks>
+  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3" railway="201" sources="osm:way/77,osm:way/78" speed_limit="100" structure="bridge">
     <curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
   </track>
-  <switch id="sw500004719">
+  <switch id="sw500004719" railway="201">
     <curve p1="-1133.623 219.094 2020.902" p2="-1120.719 218.62 1989.446"/>
     <curve p1="-1133.623 219.094 2020.902" c1="4.302 0 -10.487" c2="-3.499 0 10.781" p2="-1121.917 218.622 1988.99"/>
   </switch>
 </tracks>
-<tractions>
-  <traction id="..." power_supply_name="PL92-E0521-N0231.catenary.power" contact_p1="..." contact_p2="..."/>
-  <power_source id="PL92-E0521-N0231.catenary.power" position="..."/>
-</tractions>
+<traction>
+  <section>
+    <power_source id="PL92-E0521-N0231.catenary.power" position="..."/>
+    <span id="PL92-E0521-N0231.catenary.span#0" contact_p1="..." contact_p2="..."/>
+  </section>
+</traction>
 ```
 
 | Element | Znaczenie |
 |---|---|
-| `<tracks>` | Tory linii kolejowej: `<track>` (zwykły tor), `<switch>`, `<turn>`, `<table>`. Atrybuty to cechy linii, relacji OSM `route=railway`: `ref` (numer linii), `name`, `operator`. Tor kilku linii jest w linii o najniższym numerze. Grupy nie zmieniają łączenia torów: graf szynowy jest jeden. |
-| atrybuty toru | `id`; `speed_limit` [km/h] (`maxspeed` OSM), `width` (rozstaw [m]), `structure` (`none`, `bridge`, `tunnel`), `bed` (`crushed_stone`, `gravel`, `dirt`, `slab`, `embedded`), `sleeper_kind` (`concrete`, `wood`, `steel`), `friction`, `joint_spacing`, `formation_height`... - wyliczenie po nazwie. Zelektryfikowanie linii nie jest cechą toru: z niego powstaje `<tractions>`. |
+| `<tracks>` | Tory sektora: `<track>` (zwykły tor), `<switch>`, `<turn>`, `<table>`. |
+| atrybuty toru | `id`; `railway` - linia kolejowa, `id` elementu `<railway>` indeksu (2): jej numer (`ref` relacji OSM `route=railway`), a bez numeru nazwa; tor kilku linii należy do linii o najniższym numerze; `sources` - drogi, wzdłuż których biegnie tor z kilku (po przecinku); `speed_limit` [km/h] (`maxspeed` OSM), `width` (rozstaw [m]), `structure` (`none`, `bridge`, `tunnel`), `bed` (`crushed_stone`, `gravel`, `dirt`, `slab`, `embedded`), `sleeper_kind` (`concrete`, `wood`, `steel`), `friction`, `joint_spacing`, `formation_height`... - wyliczenie po nazwie. Zelektryfikowanie linii nie jest cechą toru: z niego powstaje `<traction>`. |
 | `<curve>` toru | Krzywa Béziera trzeciego stopnia: końce `p1`, `p2`, uchwyty `c1`, `c2` względem nich, `roll1`, `roll2`, `radius`. Pierwsza to tor zasadniczy, kolejne to odgałęzienia po kolei (rozjazd: zwrotny); strona rozjazdu wynika z geometrii krzywych. |
-| `<traction id>` | Przęsło trakcji: końce przewodu jezdnego i nośnego, przewody, źródło zasilania (`power_supply_name`, `id` elementu `<power_source>`), przęsło obok (`parallel`). |
-| `<power_source id>` | Źródło zasilania: gdzie stoi, napięcie, prąd i zabezpieczenia. |
+| `<section id name>` | Sekcja sieci: źródło zasilania i przęsła, które zasila; `id` i `name` opcjonalne. Przęsła bez zasilania są w sekcji bez `<power_source>`. |
+| `<power_source id>` | Źródło zasilania sekcji: gdzie stoi, napięcie, prąd i zabezpieczenia. Co najwyżej jedno w sekcji. |
+| `<span id>` | Przęsło sieci między dwoma masztami: końce przewodu jezdnego i nośnego, przewody, przęsło obok (`parallel`). Zasila je źródło jego sekcji. |
 
 Tory łączą się tam, gdzie spotykają się ich końce (w granicach 2 cm), tylko w swoim grafie - drogowy nigdy z szynowym; tor przecięty granicą sektora kończy się na granicy w każdym sektorze. Narzędzie generujące buduje kolej sektora z danych źródłowych; dane gry sektora powstają z pliku.
 
