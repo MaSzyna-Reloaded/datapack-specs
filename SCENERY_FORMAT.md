@@ -35,7 +35,7 @@ Wartości atrybutów są tekstem:
   <tractions file="traction.xml"/>
   <vehicles file="vehicles.xml"/>
   <sectors>
-    <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml" models="sectors/PL92-E0521-N0231.glb"/>
+    <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
   </sectors>
 </scenery>
 ```
@@ -48,7 +48,7 @@ Wartości atrybutów są tekstem:
 | `<tractions file>` | Trakcja całego świata i jej zasilanie. Może wystąpić wiele razy. Inline: węzły `<traction>` i `<power_source>`. **DRAFT** | Opcjonalne |
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |
 | `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane |
-| `<sector id file models>` | Sektor siatki świata (`id`), jego plik i jego plik modeli (6). Inline: zawartość pliku sektora. | — |
+| `<sector id file>` | Sektor siatki świata (`id`) i jego plik. Inline: zawartość pliku sektora. | — |
 
 Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same węzły co wersja inline.
 
@@ -57,6 +57,7 @@ Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <sector id="PL92-E0521-N0231">
+  <models file="sectors/PL92-E0521-N0231.glb"/>
   <terrain .../>
   <biome .../>
   <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
@@ -73,6 +74,7 @@ Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej
 
 | Element | Znaczenie |
 |---|---|
+| `<models file>` | Plik modeli sektora (6), związany z nim: modele w nim wygenerowane. Co najmniej jeden. |
 | `<terrain>` | Teren sektora: plik heightmapy i jego malowanie. **DRAFT** |
 | `<biome>` | Biom sektora: plik tekstury i kanał tekstury. **DRAFT** |
 | `<model>` | Instancja modelu (4.2). |
@@ -80,7 +82,7 @@ Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej
 
 Element leżący w kilku sektorach, na przykład droga, jezioro albo budynek przecięte granicą sektora, występuje w pliku każdego z tych sektorów z tymi samymi atrybutami. Dzięki temu każdy sektor buduje się bez czytania sąsiadów.
 
-Obok swojego pliku sektor ma **plik modeli**, `sectors/<id>.glb` (6).
+Plik sektora wiąże jego **plik modeli**, domyślnie `sectors/<id>.glb` (6): modele, które on wymienia, to wygenerowane modele sektora, a elementy `<model>` pliku sektora trzymają tylko ich zmiany. Narzędzie znajduje modele sektora po samym jego pliku.
 
 ## 4. Elementy sektora
 
@@ -150,10 +152,10 @@ Narzędzie rysuje model jako jego mesh ustawiony według `position` i `rotation`
 
 Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 
-- każdy sektor scenerii ma swój `<sector>` w `scenery.xml`, swój plik (domyślnie `sectors/<id>.xml`; bez zmian pusty `<sector id="..."/>`) i swój plik modeli;
+- każdy sektor scenerii ma swój `<sector>` w `scenery.xml` i swój plik (domyślnie `sectors/<id>.xml`), który wiąże jego plik modeli (`<models file>`) - bez zmian samo wiązanie;
 - istniejący sektor zachowuje plik wskazany w spisie;
 - sektor, którego sceneria już nie ma, traci swoje pliki i wpis w spisie;
-- plik w folderze sektorów, którego spis nie wskazuje, i brakujący plik wskazany w spisie to błędy, które narzędzie zgłasza;
+- plik w folderze sektorów, którego nie wskazuje ani spis, ani plik żadnego sektora, i brakujący wskazany plik to błędy, które narzędzie zgłasza;
 - element jest zapisany w pliku każdego sektora, w którym leży jego fragment;
 - atrybuty elementu po `id` są zapisywane w kolejności alfabetycznej;
 - plik, którego treść się nie zmieniła, nie jest zapisywany ponownie.

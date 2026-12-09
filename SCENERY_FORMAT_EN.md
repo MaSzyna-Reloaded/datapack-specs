@@ -35,7 +35,7 @@ Attribute values are text:
   <tractions file="traction.xml"/>
   <vehicles file="vehicles.xml"/>
   <sectors>
-    <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml" models="sectors/PL92-E0521-N0231.glb"/>
+    <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
   </sectors>
 </scenery>
 ```
@@ -48,7 +48,7 @@ Attribute values are text:
 | `<tractions file>` | The world's traction and its power supply. May occur many times. Inline: `<traction>` and `<power_source>` nodes. **DRAFT** | Optional |
 | `<vehicles file>` | Vehicles and trainsets. May occur many times. Inline: `<vehicle>` and `<trainset>` nodes. **DRAFT** | Optional |
 | `<sectors>` | Every sector of the scenery: the list of which sectors it has. | Required |
-| `<sector id file models>` | A sector of the world's grid (`id`), its file and its models file (6). Inline: the sector file's content. | — |
+| `<sector id file>` | A sector of the world's grid (`id`) and its file. Inline: the sector file's content. | — |
 
 A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same name and holds the same nodes as the inline form.
 
@@ -57,6 +57,7 @@ A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <sector id="PL92-E0521-N0231">
+  <models file="sectors/PL92-E0521-N0231.glb"/>
   <terrain .../>
   <biome .../>
   <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
@@ -73,6 +74,7 @@ A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same
 
 | Element | Meaning |
 |---|---|
+| `<models file>` | A models file of the sector (6), bound to it: the models generated in it. At least one. |
 | `<terrain>` | The sector's terrain: its heightmap file and its painting. **DRAFT** |
 | `<biome>` | The sector's biome: its texture file and the texture's channel. **DRAFT** |
 | `<model>` | An instance of a model (4.2). |
@@ -80,7 +82,7 @@ A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same
 
 An element lying in several sectors, such as a road, a lake or a building cut by a sector's edge, appears in the file of each of those sectors with the same attributes. Each sector is then built without reading its neighbours.
 
-Beside its file, a sector has its **models file**, `sectors/<id>.glb` (6).
+A sector's file binds its **models file**, `sectors/<id>.glb` by default (6): the models it lists are the sector's generated models, and the file's `<model>` elements of them hold only what was changed. A tool finds a sector's models by its file alone.
 
 ## 4. A sector's elements
 
@@ -150,10 +152,10 @@ A tool draws a model as its mesh placed by its `position` and `rotation`; a game
 
 A tool writing a scenery behaves deterministically:
 
-- every sector of the scenery has its `<sector>` in `scenery.xml`, its file (`sectors/<id>.xml` by default; of no change an empty `<sector id="..."/>`) and its models file;
+- every sector of the scenery has its `<sector>` in `scenery.xml` and its file (`sectors/<id>.xml` by default), which binds its models file (`<models file>`) - of no change, its binding alone;
 - an existing sector keeps the file the index names;
 - a sector the scenery no longer has loses its files and its entry in the index;
-- a file of the sectors' folder the index does not name, and a file the index names that is missing, are errors a tool reports;
+- a file of the sectors' folder that neither the index nor a sector's file names, and a named file that is missing, are errors a tool reports;
 - an element is written in the file of every sector holding a piece of it;
 - an element's attributes after `id` are written in alphabetical order;
 - a file whose content has not changed is not written again.
