@@ -1,6 +1,6 @@
 # Sceneria — format opisu
 
-Status: projekt specyfikacji 0.1.0. Części oznaczone **DRAFT** nie mają jeszcze ustalonej zawartości.
+Status: projekt specyfikacji 0.1.0. Części oznaczone **DRAFT** nie mają jeszcze ustalonej zawartości. Schemat: [scenery.xsd](scenery.xsd) (XML Schema 1.0) - spis `<scenery>` i plik sektora `<sector>` -, typy wspólne z opisem obiektu w [common.xsd](common.xsd). Sprawdzenie pliku: `xmllint --noout --schema scenery.xsd <plik>`.
 
 ## 1. Zakres i reguły wspólne
 
@@ -41,9 +41,9 @@ Wartości atrybutów są tekstem:
 | Element | Znaczenie | Wymaganie |
 |---|---|---|
 | `<scenery format="1">` | Korzeń, wersja formatu. | Wymagane |
-| `<meta>` | Metadane: tytuł, autorzy, tagi `<tag k="..." v="..."/>`. | Wymagane |
+| `<meta>` | Metadane opisu obiektu ([ASSET_FORMAT.md](ASSET_FORMAT.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, powtarzany `<author name email roles/>` i powtarzany `<tag k v/>`. | Wymagane |
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |
-| `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane |
+| `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane, chyba że sceneria nie ma jeszcze sektora |
 | `<sector id file>` | Sektor siatki świata (`id`) i jego plik. Inline: zawartość pliku sektora. | — |
 
 Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same węzły co wersja inline.
@@ -53,35 +53,44 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <sector id="PL92-E0521-N0231">
-  <models file="sectors/PL92-E0521-N0231.glb"/>
+  <models file="sectors/PL92-E0521-N0231.glb">
+    <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
+      <param name="height" value="12.5"/>
+      <param name="roof_shape" value="gabled"/>
+    </model>
+    <model id="osm:way/42" removed="true"/>
+  </models>
   <models file="sectors/PL92-E0521-N0231.fences.glb" asset="maszyna:ogrodzenia/plot1.t3d"/>
-  <terrain .../>
-  <biome .../>
-  <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
-    <param name="height" value="12.5"/>
-    <param name="roof_shape" value="gabled"/>
-  </model>
-  <model id="osm:node/7" asset="base:nature/tree1" position="..."/>
-  <model id="osm:way/42" removed="true"/>
-  <road id="osm:way/77" width="7.0">
-    <param name="clearance" value="6.5"/>
-  </road>
+  <models>
+    <model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="..."/>
+  </models>
+  <roads>
+    <road id="osm:way/77" width="7.0">
+      <param name="clearance" value="6.5"/>
+    </road>
+  </roads>
+  <platforms>...</platforms>
+  <waters>...</waters>
+  <tracks>...</tracks>
+  <tractions>...</tractions>
 </sector>
 ```
 
 | Element | Znaczenie |
 |---|---|
-| `<models file>` | Plik modeli sektora (6), związany z nim: modele w nim wygenerowane. Co najmniej jeden. |
+| `<models file>` | Plik modeli sektora (6), związany z nim: modele w nim wygenerowane. Jego dzieci `<model>` to zmiany tych modeli (4.2). Co najmniej jeden. |
 | `<models file asset>` | Plik rozstawienia sektora (6.1): modele linii albo obszaru (płoty, ławki placu), `asset` - ten, którego jest najwięcej. |
+| `<models>` | Modele sektora z assetem (4.2): po jednym `<model asset>`. |
+| `<roads>`, `<platforms>`, `<waters>` | Elementy sektora budowane z ich parametrów: po jednym `<road>`, `<platform>`, `<water>` (4.3). |
+| `<tracks>`, `<tractions>` | Kolej sektora (4.4). |
 | `<terrain>` | Teren sektora: plik heightmapy i jego malowanie. **DRAFT** |
 | `<biome>` | Biom sektora: plik tekstury i kanał tekstury. **DRAFT** |
-| `<model>` | Instancja modelu (4.2). |
-| `<road>`, `<platform>`, `<water>` | Elementy sektora budowane z ich parametrów (4.3). |
-| `<tracks>`, `<roads>`, `<rivers>`, `<tractions>` | Kolej sektora (4.4). |
+
+Każdy rodzaj elementu stoi w swoim kontenerze, w kolejności jak wyżej; kontener bez elementów jest pomijany.
 
 Element leżący w kilku sektorach, na przykład droga, jezioro albo budynek przecięte granicą sektora, występuje w pliku każdego z tych sektorów z tymi samymi atrybutami. Dzięki temu każdy sektor buduje się bez czytania sąsiadów.
 
-Plik sektora wiąże jego **plik modeli**, domyślnie `sectors/<id>.glb` (6): modele, które on wymienia, to wygenerowane modele sektora, a elementy `<model>` pliku sektora trzymają tylko ich zmiany. Narzędzie znajduje modele sektora po samym jego pliku.
+Plik sektora wiąże jego **plik modeli**, domyślnie `sectors/<id>.glb` (6): modele, które on wymienia, to wygenerowane modele sektora, a elementy `<model>` wewnątrz jego `<models file>` trzymają tylko ich zmiany. Narzędzie znajduje modele sektora po samym jego pliku.
 
 ## 4. Elementy sektora
 
@@ -104,6 +113,8 @@ Model to dowolny asset postawiony w scenerii: budynek, drzewo, latarnia, ławka.
 | `painting` | Malowanie assetu: skiny modelu MaSzyny, rozdzielone `|`. | Opcjonalne |
 | `visible` | `false`: ukryty, zostaje w scenerii. **DRAFT** | Opcjonalne |
 
+`<model>` modelu generowanego stoi w `<models file>` pliku modeli, w którym jest jego mesh, model z assetem w `<models>` bez `file`.
+
 Każda inna wartość modelu jest `<param>` (5): modelu generowanego to dane źródłowe (słownik OSM), prefabu to parametry jego skryptu. Parametr, którego model nie podaje, ma wartość z danych źródłowych albo z assetu.
 
 | Dane źródłowe | Parametry modelu generowanego |
@@ -117,7 +128,7 @@ Zmiana `position`, `rotation` albo `removed` modelu nie zmienia żadnego meshu: 
 
 ### 4.3. Parametry elementu budowanego
 
-Pozostałe atrybuty elementu `<road>`, `<platform>` albo `<water>` to wspólne parametry jego rodzaju. Ich nazwy i wartości pochodzą ze słownika OSM. Atrybut, którego element nie podaje, ma wartość z danych źródłowych.
+Element `<road>`, `<platform>` albo `<water>` (w `<roads>`, `<platforms>`, `<waters>`) ma atrybuty wspólne (4.1); pozostałe jego atrybuty to wspólne parametry jego rodzaju. Ich nazwy i wartości pochodzą ze słownika OSM. Atrybut, którego element nie podaje, ma wartość z danych źródłowych.
 
 | Rodzaj | Co obejmuje | Atrybuty |
 |---|---|---|
@@ -127,7 +138,7 @@ Pozostałe atrybuty elementu `<road>`, `<platform>` albo `<water>` to wspólne p
 
 ### 4.4. Kolej
 
-Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których środek leży w sektorze, w układzie świata, w kontenerze dla każdego grafu, w którym tory się łączą: `<tracks>` (szyny), `<roads>`, `<rivers>`, oraz `<tractions>`. Tag elementu to jego rodzaj; atrybuty to zapisywane właściwości klas rdzenia (`TrackData`, `TractionData`, `PowerSourceData` libreloaded) różne od domyślnych; `id` jest zapisywane zawsze.
+Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których środek leży w sektorze, w układzie świata: tory grafu szynowego w `<tracks>`, trakcję w `<tractions>`. Tory drogi należą do jej `<road>` (4.3) - **DRAFT**, jeszcze nie zapisywane. Tag elementu to jego rodzaj; atrybuty to zapisywane właściwości klas rdzenia (`TrackData`, `TractionData`, `PowerSourceData` libreloaded) różne od domyślnych; `id` jest zapisywane zawsze.
 
 ```xml
 <tracks>
@@ -148,13 +159,11 @@ Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których śro
 | Element | Znaczenie |
 |---|---|
 | `<tracks>` | Graf szynowy: `<track>` (zwykły tor), `<switch>`, `<turn>`, `<table>`. |
-| `<roads>` | Graf drogowy: `<road>`, `<crossing>` (skrzyżowanie dróg). |
-| `<rivers>` | Graf wodny: `<river>`, `<tributary>`. |
 | `<curve>` toru | Krzywa Béziera trzeciego stopnia: końce `p1`, `p2`, uchwyty `c1`, `c2` względem nich, `roll1`, `roll2`, `radius`. Pierwsza to tor zasadniczy, kolejne to odgałęzienia po kolei (rozjazd: zwrotny); strona rozjazdu wynika z geometrii krzywych. |
 | `<traction id>` | Przęsło trakcji: końce przewodu jezdnego i nośnego, przewody, źródło zasilania (`power_supply_name`, `id` elementu `<power_source>`), przęsło obok (`parallel`). |
 | `<power_source id>` | Źródło zasilania: gdzie stoi, napięcie, prąd i zabezpieczenia. |
 
-Tory łączą się tam, gdzie spotykają się ich końce (w granicach 2 cm), tylko w swoim grafie; tor przecięty granicą sektora kończy się na granicy w każdym sektorze. Narzędzie generujące buduje kolej sektora z danych źródłowych; dane gry sektora powstają z pliku.
+Tory łączą się tam, gdzie spotykają się ich końce (w granicach 2 cm), tylko w swoim grafie - drogowy nigdy z szynowym; tor przecięty granicą sektora kończy się na granicy w każdym sektorze. Narzędzie generujące buduje kolej sektora z danych źródłowych; dane gry sektora powstają z pliku.
 
 ## 5. `<param>`
 
@@ -178,7 +187,7 @@ Wartość modelu inna niż jego własne atrybuty (4.2) i parametr elementu budow
 
 Narzędzie rysuje model jako jego mesh ustawiony według `position` i `rotation`; gra dostaje eksport scenerii, w którym modele są wypieczone w dane sektorów.
 
-Model, który dane źródłowe stawiają jako asset (latarnia, drzewo, słup, ławka, wiata peronu), jest osobnym `<model asset>`, zapisanym w całości: narzędzie generujące dopisuje te, których plik sektora nie ma, a te, które ma, zostawia bez zmian. Jego `id` to id jego elementu; element z kilkoma takimi modelami daje kolejnym `#1`, `#2`...
+Model, który dane źródłowe stawiają jako asset (latarnia, drzewo, słup, ławka, wiata peronu), jest osobnym `<model asset>` w `<models>` sektora bez `file`, zapisanym w całości: narzędzie generujące dopisuje te, których plik sektora nie ma, a te, które ma, zostawia bez zmian. Jego `id` to id jego elementu; element z kilkoma takimi modelami daje kolejnym `#1`, `#2`...
 
 ### 6.1. Plik rozstawienia sektora
 
@@ -194,4 +203,10 @@ Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 - plik w folderze sektorów, którego nie wskazuje ani spis, ani plik żadnego sektora, i brakujący wskazany plik to błędy, które narzędzie zgłasza;
 - element jest zapisany w pliku każdego sektora, w którym leży jego fragment;
 - atrybuty elementu po `id` są zapisywane w kolejności alfabetycznej;
+- plik zapisany przez narzędzie jest poprawny według [scenery.xsd](scenery.xsd);
 - plik, którego treść się nie zmieniła, nie jest zapisywany ponownie.
+
+## 8. Przykłady
+
+- [examples/scenery.xml](examples/scenery.xml) — spis: tytuł scenerii, licencja, epoki, autor, tagi i jej sektor.
+- [examples/sector.xml](examples/sector.xml) — plik sektora: jego pliki modeli, zmiany modelu generowanego, modele z assetem, zmiany drogi i peronu, tory i trakcja.

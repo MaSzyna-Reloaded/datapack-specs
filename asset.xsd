@@ -11,12 +11,6 @@
   <!-- Simple types                                                        -->
   <!-- ================================================================== -->
 
-  <xs:simpleType name="bool">
-    <xs:restriction base="xs:boolean">
-      <xs:pattern value="true|false"/>
-    </xs:restriction>
-  </xs:simpleType>
-
   <!-- A node path from the model's root, e.g. Lyd1/Exterior/Flap_F_L -->
   <xs:simpleType name="nodePath">
     <xs:restriction base="xs:string">
@@ -38,13 +32,6 @@
     <xs:anyAttribute processContents="skip"/>
   </xs:complexType>
 
-  <!-- A path of a file, relative to the object's folder (or the sources directory) -->
-  <xs:simpleType name="filePath">
-    <xs:restriction base="xs:string">
-      <xs:minLength value="1"/>
-    </xs:restriction>
-  </xs:simpleType>
-
   <xs:simpleType name="sha256">
     <xs:restriction base="xs:string">
       <xs:pattern value="[0-9a-f]{64}"/>
@@ -63,10 +50,6 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <xs:simpleType name="doubleList">
-    <xs:list itemType="xs:double"/>
-  </xs:simpleType>
-
   <xs:simpleType name="intList">
     <xs:list itemType="xs:integer"/>
   </xs:simpleType>
@@ -74,12 +57,6 @@
   <xs:simpleType name="vec2">
     <xs:restriction base="doubleList">
       <xs:length value="2"/>
-    </xs:restriction>
-  </xs:simpleType>
-
-  <xs:simpleType name="vec3">
-    <xs:restriction base="doubleList">
-      <xs:length value="3"/>
     </xs:restriction>
   </xs:simpleType>
 

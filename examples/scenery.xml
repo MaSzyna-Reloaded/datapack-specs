@@ -5,4 +5,7 @@
 		<tag k="region" v="Kaszuby"/>
 		<tag k="line" v="201"/>
 	</meta>
+	<sectors>
+		<sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
+	</sectors>
 </scenery>

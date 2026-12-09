@@ -1,19 +1,236 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Schema of a scenery's description (scenery.xml). Format 1, a draft.
-  Described in SCENERY_FORMAT_EN.md / SCENERY_FORMAT.md.
+  Schema of a scenery's description: its index (scenery.xml, root <scenery>) and a sector's file
+  (sectors/<id>.xml, root <sector>). Format 1, a draft. Described in SCENERY_FORMAT_EN.md /
+  SCENERY_FORMAT.md.
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="unqualified">
 
   <xs:include schemaLocation="common.xsd"/>
 
+  <!-- ================================================================== -->
+  <!-- Simple types                                                        -->
+  <!-- ================================================================== -->
+
+  <!-- An element's source (osm:way/<id>, osm:node/<id>, bdot10k:<id>...), or an id given to it;
+       a model of several of one element: <source>#<n> -->
+  <xs:simpleType name="sourceId">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- A sector of the world's grid, e.g. PL92-E0521-N0231 -->
+  <xs:simpleType name="sectorId">
+    <xs:restriction base="xs:token">
+      <xs:pattern value="[^\s]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- An asset: <pack>:<path>, maszyna:<path> a model of MaSzyna's -->
+  <xs:simpleType name="assetRef">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[^:\s]+:.+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ================================================================== -->
+  <!-- Index: scenery.xml                                                  -->
+  <!-- ================================================================== -->
+
   <xs:element name="scenery">
     <xs:complexType>
       <xs:sequence>
         <xs:element name="meta" type="meta" minOccurs="0"/>
+        <!-- Vehicles and trainsets: a file or inline nodes. DRAFT -->
+        <xs:element name="vehicles" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:any processContents="skip" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="file" type="filePath"/>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="sectors" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="sector" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="id" type="sectorId" use="required"/>
+                  <xs:attribute name="file" type="filePath" use="required"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+          <xs:unique name="sectorUnique">
+            <xs:selector xpath="sector"/>
+            <xs:field xpath="@id"/>
+          </xs:unique>
+        </xs:element>
       </xs:sequence>
       <xs:attribute name="format" type="xs:positiveInteger" use="required"/>
     </xs:complexType>
+  </xs:element>
+
+  <!-- ================================================================== -->
+  <!-- A sector's file: sectors/<id>.xml                                   -->
+  <!-- ================================================================== -->
+
+  <!-- A value of an element not of its attributes: <param name value/> -->
+  <xs:complexType name="param">
+    <xs:attribute name="name" type="name" use="required"/>
+    <xs:attribute name="value" type="xs:string" use="required"/>
+  </xs:complexType>
+
+  <!-- A model: a generated model's change (in its models file's <models file>), or a model of an
+       asset (in <models> of no file) -->
+  <xs:complexType name="model">
+    <xs:sequence>
+      <xs:element name="param" type="param" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="sourceId" use="required"/>
+    <xs:attribute name="asset" type="assetRef"/>
+    <xs:attribute name="painting" type="xs:string"/>
+    <xs:attribute name="position" type="vec3"/>
+    <xs:attribute name="rotation" type="vec3"/>
+    <xs:attribute name="removed" type="bool"/>
+    <xs:attribute name="visible" type="bool"/>
+  </xs:complexType>
+
+  <!-- A models file bound (file: its meshes, the <model>s its changes; file and asset: a placements
+       file, its models' asset), or of no file the sector's models of an asset -->
+  <xs:complexType name="models">
+    <xs:sequence>
+      <xs:element name="model" type="model" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="file" type="filePath"/>
+    <xs:attribute name="asset" type="assetRef"/>
+  </xs:complexType>
+
+  <!-- An element built from its parameters (<road>, <platform>, <water>): its source, removed, the
+       common parameters of its kind (OSM's vocabulary) and its other values as <param>s -->
+  <xs:complexType name="builtElement">
+    <xs:sequence>
+      <xs:element name="param" type="param" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="sourceId" use="required"/>
+    <xs:attribute name="removed" type="bool"/>
+    <xs:anyAttribute processContents="skip"/>
+  </xs:complexType>
+
+  <!-- A track's cubic Bezier: its ends, its handles relative to them, its rolls and radius -->
+  <xs:complexType name="curve">
+    <xs:attribute name="p1" type="vec3" use="required"/>
+    <xs:attribute name="c1" type="vec3"/>
+    <xs:attribute name="c2" type="vec3"/>
+    <xs:attribute name="p2" type="vec3" use="required"/>
+    <xs:attribute name="roll1" type="xs:double"/>
+    <xs:attribute name="roll2" type="xs:double"/>
+    <xs:attribute name="radius" type="xs:double"/>
+  </xs:complexType>
+
+  <!-- A track of the rail graph: its curves in order (the main line, then its branches), its other
+       stored properties of the core's TrackData differing from their defaults -->
+  <xs:complexType name="track">
+    <xs:sequence>
+      <xs:element name="curve" type="curve" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:string" use="required"/>
+    <xs:anyAttribute processContents="skip"/>
+  </xs:complexType>
+
+  <!-- A traction span or a power source: the core's TractionData's or PowerSourceData's stored
+       properties differing from their defaults; a span names its power source by its id -->
+  <xs:complexType name="tractionElement">
+    <xs:attribute name="id" type="xs:string" use="required"/>
+    <xs:anyAttribute processContents="skip"/>
+  </xs:complexType>
+
+  <!-- A part of the sector not settled yet: <terrain>, <biome>. DRAFT -->
+  <xs:complexType name="draft">
+    <xs:sequence>
+      <xs:any processContents="skip" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:anyAttribute processContents="skip"/>
+  </xs:complexType>
+
+  <xs:element name="sector">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="models" type="models" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="roads" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="road" type="builtElement" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="platforms" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="platform" type="builtElement" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="waters" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="water" type="builtElement" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="tracks" minOccurs="0">
+          <xs:complexType>
+            <xs:choice maxOccurs="unbounded">
+              <xs:element name="track" type="track"/>
+              <xs:element name="switch" type="track"/>
+              <xs:element name="turn" type="track"/>
+              <xs:element name="table" type="track"/>
+            </xs:choice>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="tractions" minOccurs="0">
+          <xs:complexType>
+            <xs:choice maxOccurs="unbounded">
+              <xs:element name="traction" type="tractionElement"/>
+              <xs:element name="power_source" type="tractionElement"/>
+            </xs:choice>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="terrain" type="draft" minOccurs="0"/>
+        <xs:element name="biome" type="draft" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="id" type="sectorId" use="required"/>
+    </xs:complexType>
+    <!-- a sector's models files bound once each; an element of a kind once in its sector -->
+    <xs:unique name="modelsFileUnique">
+      <xs:selector xpath="models"/>
+      <xs:field xpath="@file"/>
+    </xs:unique>
+    <xs:unique name="modelUnique">
+      <xs:selector xpath="models/model"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="roadUnique">
+      <xs:selector xpath="roads/road"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="platformUnique">
+      <xs:selector xpath="platforms/platform"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="waterUnique">
+      <xs:selector xpath="waters/water"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="trackUnique">
+      <xs:selector xpath="tracks/*"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:key name="powerSourceKey">
+      <xs:selector xpath="tractions/power_source"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
   </xs:element>
 
 </xs:schema>

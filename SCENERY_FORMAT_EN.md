@@ -1,6 +1,6 @@
 # Scenery — description format
 
-Status: draft specification 0.1.0. Parts marked **DRAFT** have no settled content yet.
+Status: draft specification 0.1.0. Parts marked **DRAFT** have no settled content yet. Schema: [scenery.xsd](scenery.xsd) (XML Schema 1.0) - the index `<scenery>` and a sector's file `<sector>` -, its types shared with the object's description in [common.xsd](common.xsd). Check a file: `xmllint --noout --schema scenery.xsd <file>`.
 
 ## 1. Scope and common rules
 
@@ -41,9 +41,9 @@ Attribute values are text:
 | Element | Meaning | Requirement |
 |---|---|---|
 | `<scenery format="1">` | The root, the format's version. | Required |
-| `<meta>` | Metadata: title, authors, tags `<tag k="..." v="..."/>`. | Required |
+| `<meta>` | The metadata of the object's description ([ASSET_FORMAT_EN.md](ASSET_FORMAT_EN.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, `<author name email roles/>` repeated and `<tag k v/>` repeated. | Required |
 | `<vehicles file>` | Vehicles and trainsets. May occur many times. Inline: `<vehicle>` and `<trainset>` nodes. **DRAFT** | Optional |
-| `<sectors>` | Every sector of the scenery: the list of which sectors it has. | Required |
+| `<sectors>` | Every sector of the scenery: the list of which sectors it has. | Required, unless the scenery has no sector yet |
 | `<sector id file>` | A sector of the world's grid (`id`) and its file. Inline: the sector file's content. | — |
 
 A file named by `<vehicles>` has a root of the same name and holds the same nodes as the inline form.
@@ -53,35 +53,44 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <sector id="PL92-E0521-N0231">
-  <models file="sectors/PL92-E0521-N0231.glb"/>
+  <models file="sectors/PL92-E0521-N0231.glb">
+    <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
+      <param name="height" value="12.5"/>
+      <param name="roof_shape" value="gabled"/>
+    </model>
+    <model id="osm:way/42" removed="true"/>
+  </models>
   <models file="sectors/PL92-E0521-N0231.fences.glb" asset="maszyna:ogrodzenia/plot1.t3d"/>
-  <terrain .../>
-  <biome .../>
-  <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
-    <param name="height" value="12.5"/>
-    <param name="roof_shape" value="gabled"/>
-  </model>
-  <model id="osm:node/7" asset="base:nature/tree1" position="..."/>
-  <model id="osm:way/42" removed="true"/>
-  <road id="osm:way/77" width="7.0">
-    <param name="clearance" value="6.5"/>
-  </road>
+  <models>
+    <model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="..."/>
+  </models>
+  <roads>
+    <road id="osm:way/77" width="7.0">
+      <param name="clearance" value="6.5"/>
+    </road>
+  </roads>
+  <platforms>...</platforms>
+  <waters>...</waters>
+  <tracks>...</tracks>
+  <tractions>...</tractions>
 </sector>
 ```
 
 | Element | Meaning |
 |---|---|
-| `<models file>` | A models file of the sector (6), bound to it: the models generated in it. At least one. |
+| `<models file>` | A models file of the sector (6), bound to it: the models generated in it. Its `<model>` children are the changes of those models (4.2). At least one. |
 | `<models file asset>` | A placements file of the sector (6.1): models of a line or an area (fences, a square's benches), `asset` the most of them stand. |
+| `<models>` | The sector's models of an asset (4.2): a `<model asset>` each. |
+| `<roads>`, `<platforms>`, `<waters>` | The sector's elements built from their parameters: `<road>`, `<platform>`, `<water>` each (4.3). |
+| `<tracks>`, `<tractions>` | The sector's railway (4.4). |
 | `<terrain>` | The sector's terrain: its heightmap file and its painting. **DRAFT** |
 | `<biome>` | The sector's biome: its texture file and the texture's channel. **DRAFT** |
-| `<model>` | An instance of a model (4.2). |
-| `<road>`, `<platform>`, `<water>` | The sector's elements built from their parameters (4.3). |
-| `<tracks>`, `<roads>`, `<rivers>`, `<tractions>` | The sector's railway (4.4). |
+
+Each kind of element stands in its container, in the order above; a container of no elements is left out.
 
 An element lying in several sectors, such as a road, a lake or a building cut by a sector's edge, appears in the file of each of those sectors with the same attributes. Each sector is then built without reading its neighbours.
 
-A sector's file binds its **models file**, `sectors/<id>.glb` by default (6): the models it lists are the sector's generated models, and the file's `<model>` elements of them hold only what was changed. A tool finds a sector's models by its file alone.
+A sector's file binds its **models file**, `sectors/<id>.glb` by default (6): the models it lists are the sector's generated models, and the `<model>` elements inside its `<models file>` hold only what was changed of them. A tool finds a sector's models by its file alone.
 
 ## 4. A sector's elements
 
@@ -104,6 +113,8 @@ A model is any asset placed in the scenery: a building, a tree, a lamp, a bench.
 | `rotation` | Its rotation about its origin, `x y z` in degrees. Default `0 0 0`. | Optional |
 | `visible` | `false`: hidden, kept in the scenery. **DRAFT** | Optional |
 
+A generated model's `<model>` stands in the `<models file>` of the models file its mesh is in, a model of an asset in `<models>` of no `file`.
+
 Every other value of a model is a `<param>` (5): a generated model's are its source data's (OSM's vocabulary), a prefab's are its script's parameters. A parameter the model does not give takes its value from the source data or the asset.
 
 | Source data | A generated model's parameters |
@@ -117,7 +128,7 @@ Changing a model's `position`, `rotation` or `removed` changes no mesh: a tool s
 
 ### 4.3. A built element's parameters
 
-A `<road>`, `<platform>` or `<water>` element's other attributes are the common parameters of its kind. Their names and values come from OSM's vocabulary. An attribute the element does not give takes its value from the source data.
+A `<road>`, `<platform>` or `<water>` element (in `<roads>`, `<platforms>`, `<waters>`) has the common attributes (4.1); its other attributes are the common parameters of its kind. Their names and values come from OSM's vocabulary. An attribute the element does not give takes its value from the source data.
 
 | Kind | What it covers | Attributes |
 |---|---|---|
@@ -127,7 +138,7 @@ A `<road>`, `<platform>` or `<water>` element's other attributes are the common 
 
 ### 4.4. The railway
 
-A sector's file holds the tracks, traction spans and power sources whose middle lies in the sector, in the world's frame, in a container for each graph the tracks join in: `<tracks>` (rails), `<roads>`, `<rivers>`, and `<tractions>`. An element's tag is its kind; its attributes are the core's (libreloaded's `TrackData`, `TractionData`, `PowerSourceData`) stored properties that differ from their defaults; `id` is always written.
+A sector's file holds the tracks, traction spans and power sources whose middle lies in the sector, in the world's frame: the rail graph's tracks in `<tracks>`, the traction in `<tractions>`. A road's tracks are its `<road>`'s (4.3) - **DRAFT**, not written yet. An element's tag is its kind; its attributes are the core's (libreloaded's `TrackData`, `TractionData`, `PowerSourceData`) stored properties that differ from their defaults; `id` is always written.
 
 ```xml
 <tracks>
@@ -148,13 +159,11 @@ A sector's file holds the tracks, traction spans and power sources whose middle 
 | Element | Meaning |
 |---|---|
 | `<tracks>` | The rail graph: `<track>` (a plain track), `<switch>`, `<turn>`, `<table>`. |
-| `<roads>` | The road graph: `<road>`, `<crossing>` (where roads cross). |
-| `<rivers>` | The water graph: `<river>`, `<tributary>`. |
 | a track's `<curve>` | A cubic Bezier: its ends `p1`, `p2`, its handles `c1`, `c2` relative to them, `roll1`, `roll2`, `radius`. The first is the main line, the next its branches in order (a switch: the diverging one); which side a switch turns to is its curves' geometry. |
 | `<traction id>` | A traction span: its contact and support wires' ends, its wires, the power source it is fed by (`power_supply_name`, a `<power_source>`'s `id`), the span beside it (`parallel`). |
 | `<power_source id>` | A power source: where it stands, its voltage, current and fuses. |
 
-Tracks join where their ends meet (within 2 cm), within their graph alone; a track cut by a sector's edge ends at the edge in each sector. The generating tool builds a sector's railway from the source data; the game's data of the sector is built from the file.
+Tracks join where their ends meet (within 2 cm), within their graph alone - a road's never with a rail's; a track cut by a sector's edge ends at the edge in each sector. The generating tool builds a sector's railway from the source data; the game's data of the sector is built from the file.
 
 ## 5. `<param>`
 
@@ -178,7 +187,7 @@ A model's value other than its own attributes (4.2), and a built element's param
 
 A tool draws a model as its mesh placed by its `position` and `rotation`; a game takes the scenery's export, in which the models are baked into the sectors' data.
 
-A model the source data stands as an asset (a lamp, a tree, a pole, a bench, a platform's canopy) is a `<model asset>` of its own, written out whole: the generating tool adds the ones a sector's file does not have and keeps the ones it has as they are. Its `id` is its element's; an element of several such models gives the next ones `#1`, `#2`...
+A model the source data stands as an asset (a lamp, a tree, a pole, a bench, a platform's canopy) is a `<model asset>` of its own in the sector's `<models>` of no `file`, written out whole: the generating tool adds the ones a sector's file does not have and keeps the ones it has as they are. Its `id` is its element's; an element of several such models gives the next ones `#1`, `#2`...
 
 ### 6.1. A sector's placements file
 
@@ -194,4 +203,10 @@ A tool writing a scenery behaves deterministically:
 - a file of the sectors' folder that neither the index nor a sector's file names, and a named file that is missing, are errors a tool reports;
 - an element is written in the file of every sector holding a piece of it;
 - an element's attributes after `id` are written in alphabetical order;
+- a file the tool writes is valid against [scenery.xsd](scenery.xsd);
 - a file whose content has not changed is not written again.
+
+## 8. Examples
+
+- [examples/scenery.xml](examples/scenery.xml) — an index: a scenery's title, licence, epochs, an author, tags and its sector.
+- [examples/sector.xml](examples/sector.xml) — a sector's file: its models files, a generated model's changes, models of an asset, a road's and a platform's changes, its tracks and traction.
