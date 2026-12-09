@@ -1,0 +1,1448 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Schema of an object's description (asset.xml) and a prefab's description (prefab.xml).
+  Format 1. Described in ASSET_FORMAT_EN.md / ASSET_FORMAT.md.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="unqualified">
+
+  <xs:include schemaLocation="common.xsd"/>
+
+  <!-- ================================================================== -->
+  <!-- Simple types                                                        -->
+  <!-- ================================================================== -->
+
+  <xs:simpleType name="bool">
+    <xs:restriction base="xs:boolean">
+      <xs:pattern value="true|false"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- A node path from the model's root, e.g. Lyd1/Exterior/Flap_F_L -->
+  <xs:simpleType name="nodePath">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- A node's path from the model's root, or empty: the root itself -->
+  <xs:simpleType name="nodePathOrRoot">
+    <xs:restriction base="xs:string"/>
+  </xs:simpleType>
+
+  <!-- The records of a model's source format, kept for it to be written again as it was (an .e3d's
+       own values): any elements and attributes of the writer's -->
+  <xs:complexType name="sourceRecords">
+    <xs:sequence>
+      <xs:any processContents="skip" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:anyAttribute processContents="skip"/>
+  </xs:complexType>
+
+  <!-- A path of a file, relative to the object's folder (or the sources directory) -->
+  <xs:simpleType name="filePath">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="sha256">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9a-f]{64}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="channelName">
+    <xs:restriction base="xs:token">
+      <xs:pattern value="[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="semanticId">
+    <xs:restriction base="xs:token">
+      <xs:pattern value="[a-z0-9_]+(\.[a-z0-9_]+)*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="doubleList">
+    <xs:list itemType="xs:double"/>
+  </xs:simpleType>
+
+  <xs:simpleType name="intList">
+    <xs:list itemType="xs:integer"/>
+  </xs:simpleType>
+
+  <xs:simpleType name="vec2">
+    <xs:restriction base="doubleList">
+      <xs:length value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="vec3">
+    <xs:restriction base="doubleList">
+      <xs:length value="3"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="vec4">
+    <xs:restriction base="doubleList">
+      <xs:length value="4"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- 2D points, x y pairs flattened -->
+  <xs:simpleType name="points2">
+    <xs:restriction base="doubleList">
+      <xs:minLength value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- 3D vectors, x y z triples flattened -->
+  <xs:simpleType name="points3">
+    <xs:restriction base="doubleList">
+      <xs:minLength value="3"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="axis">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="+X"/>
+      <xs:enumeration value="-X"/>
+      <xs:enumeration value="+Y"/>
+      <xs:enumeration value="-Y"/>
+      <xs:enumeration value="+Z"/>
+      <xs:enumeration value="-Z"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="view">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="external"/>
+      <xs:enumeration value="cab"/>
+      <xs:enumeration value="passenger"/>
+      <xs:enumeration value="reflection"/>
+      <xs:enumeration value="shadow"/>
+      <xs:enumeration value="editor"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="viewList">
+    <xs:list itemType="view"/>
+  </xs:simpleType>
+
+  <xs:simpleType name="lightMode">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="manual"/>
+      <xs:enumeration value="daylight"/>
+      <xs:enumeration value="hours"/>
+      <xs:enumeration value="blink"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="lightState">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="on"/>
+      <xs:enumeration value="off"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="unit01">
+    <xs:restriction base="xs:double">
+      <xs:minInclusive value="0"/>
+      <xs:maxInclusive value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ================================================================== -->
+  <!-- Common parts                                                        -->
+  <!-- ================================================================== -->
+
+  <!-- Where an element of a model stands: on a node of the glTF (node), or on a node
+       the description adds (name, under parent, at position [m], rotation [deg]) -->
+  <xs:attributeGroup name="placement">
+    <xs:attribute name="node" type="nodePath"/>
+    <xs:attribute name="name" type="text"/>
+    <xs:attribute name="parent" type="nodePath"/>
+    <xs:attribute name="position" type="vec3"/>
+    <xs:attribute name="rotation" type="vec3"/>
+  </xs:attributeGroup>
+
+  <!-- A control of a value by a channel: light_control, heat, sound_control and others -->
+  <xs:complexType name="lightControl">
+    <xs:attribute name="source" type="channelName" use="required"/>
+    <xs:attribute name="default" type="xs:double"/>
+  </xs:complexType>
+
+  <xs:complexType name="lightBlink">
+    <xs:attribute name="period" type="xs:double"/>
+    <xs:attribute name="ratio" type="unit01"/>
+  </xs:complexType>
+
+  <xs:complexType name="motionControl">
+    <xs:attribute name="source" type="channelName" use="required"/>
+    <xs:attribute name="axis" type="vec3"/>
+    <xs:attribute name="scale" type="xs:double"/>
+    <xs:attribute name="offset" type="xs:double"/>
+    <xs:attribute name="default" type="xs:double"/>
+    <xs:attribute name="limits" type="vec2"/>
+    <xs:attribute name="time" type="xs:double"/>
+    <xs:attribute name="easing" type="xs:double"/>
+  </xs:complexType>
+
+  <xs:complexType name="visibilityControl">
+    <xs:attribute name="source" type="channelName" use="required"/>
+    <xs:attribute name="equals" type="xs:string"/>
+  </xs:complexType>
+
+  <xs:complexType name="cabControl">
+    <xs:attribute name="kind" type="name"/>
+    <xs:attribute name="function" type="text"/>
+    <xs:attribute name="stand" type="name"/>
+    <xs:attribute name="axis" type="vec3"/>
+    <xs:attribute name="mmd" type="name"/>
+    <xs:attribute name="range_deg" type="vec2"/>
+    <xs:attribute name="range_m" type="vec2"/>
+    <xs:attribute name="rest" type="xs:double"/>
+  </xs:complexType>
+
+  <xs:complexType name="pantograph">
+    <xs:attribute name="animation" type="text" use="required"/>
+    <xs:attribute name="contact_node" type="nodePath" use="required"/>
+    <xs:attribute name="height_source" type="channelName" use="required"/>
+    <xs:attribute name="raised_source" type="channelName" use="required"/>
+    <xs:attribute name="rest_time" type="xs:double" use="required"/>
+    <xs:attribute name="height_to_time" type="points2" use="required"/>
+    <xs:attribute name="tolerance" type="xs:double" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="ik">
+    <xs:attribute name="solver" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="two_bone"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="root" type="nodePath" use="required"/>
+    <xs:attribute name="middle" type="nodePath" use="required"/>
+    <xs:attribute name="tip" type="nodePath" use="required"/>
+    <xs:attribute name="target_source" type="channelName" use="required"/>
+    <xs:attribute name="pole_source" type="channelName" use="required"/>
+    <xs:attribute name="enabled_source" type="channelName" use="required"/>
+    <xs:attribute name="tolerance" type="xs:double" use="required"/>
+  </xs:complexType>
+
+  <!-- The meaning of a node (its glTF extras but those of the element kinds) -->
+  <xs:attributeGroup name="nodeMeaning">
+    <xs:attribute name="semantic_id" type="semanticId"/>
+    <xs:attribute name="visible" type="bool"/>
+    <xs:attribute name="view_filter" type="viewList"/>
+    <xs:attribute name="variants" type="nameList"/>
+    <xs:attribute name="visibility_range" type="vec2"/>
+    <xs:attribute name="replacable_texture" type="name"/>
+    <xs:attribute name="billboard">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="camera"/>
+          <xs:enumeration value="vertical"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="repeat">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="start"/>
+          <xs:enumeration value="middle"/>
+          <xs:enumeration value="end"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="repeat_pitch" type="xs:double"/>
+    <xs:attribute name="repeat_axis" type="axis"/>
+    <xs:attribute name="repeat_count" type="xs:positiveInteger"/>
+    <xs:attribute name="repeat_fit" type="bool"/>
+    <xs:attribute name="wheel_radius" type="xs:double"/>
+    <xs:attribute name="gauge" type="xs:double"/>
+    <xs:attribute name="mass_kg" type="xs:double"/>
+    <xs:attribute name="joint" type="name"/>
+    <xs:attribute name="joint_limit_deg" type="vec2"/>
+    <xs:attribute name="physics_body" type="name"/>
+    <xs:attribute name="physics_hint" type="name"/>
+    <xs:attribute name="coupled_pose" type="points3"/>
+    <xs:attribute name="source" type="text"/>
+    <xs:attribute name="light_id" type="name"/>
+    <xs:attribute name="light_color" type="vec3"/>
+    <xs:attribute name="light_state" type="lightState"/>
+    <xs:attribute name="light_mode" type="lightMode"/>
+    <xs:attribute name="light_threshold" type="xs:double"/>
+    <xs:attribute name="light_hours" type="vec2"/>
+    <xs:attribute name="light_ambient" type="bool"/>
+  </xs:attributeGroup>
+
+  <xs:group name="nodeChildren">
+    <xs:sequence>
+      <xs:element name="visibility_control" type="visibilityControl" minOccurs="0"/>
+      <xs:choice minOccurs="0">
+        <xs:element name="rotation_control" type="motionControl"/>
+        <xs:element name="translation_control" type="motionControl"/>
+      </xs:choice>
+      <xs:element name="cab_control" type="cabControl" minOccurs="0"/>
+      <xs:element name="light_control" type="lightControl" minOccurs="0"/>
+      <xs:element name="light_blink" type="lightBlink" minOccurs="0"/>
+      <xs:element name="pantograph" type="pantograph" minOccurs="0"/>
+      <xs:element name="ik" type="ik" minOccurs="0"/>
+      <xs:element name="e3d" type="sourceRecords" minOccurs="0"/>
+    </xs:sequence>
+  </xs:group>
+
+  <xs:complexType name="node">
+    <xs:group ref="nodeChildren"/>
+    <xs:attribute name="path" type="nodePathOrRoot" use="required"/>
+    <xs:attributeGroup ref="nodeMeaning"/>
+  </xs:complexType>
+
+  <xs:complexType name="added">
+    <xs:group ref="nodeChildren"/>
+    <xs:attribute name="name" type="text" use="required"/>
+    <xs:attribute name="parent" type="nodePath"/>
+    <xs:attribute name="position" type="vec3"/>
+    <xs:attribute name="rotation" type="vec3"/>
+    <xs:attributeGroup ref="nodeMeaning"/>
+  </xs:complexType>
+
+  <!-- ================================================================== -->
+  <!-- Model elements                                                      -->
+  <!-- ================================================================== -->
+
+  <xs:complexType name="light">
+    <xs:sequence>
+      <xs:element name="light_control" type="lightControl" minOccurs="0"/>
+      <xs:element name="light_blink" type="lightBlink" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attributeGroup ref="placement"/>
+    <xs:attribute name="type" default="point">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="point"/>
+          <xs:enumeration value="spot"/>
+          <xs:enumeration value="directional"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="color" type="vec3"/>
+    <xs:attribute name="intensity" type="xs:double"/>
+    <xs:attribute name="range" type="xs:double"/>
+    <xs:attribute name="inner_cone" type="xs:double"/>
+    <xs:attribute name="outer_cone" type="xs:double"/>
+    <xs:attribute name="light_shape">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="area"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="area_size" type="vec2"/>
+    <xs:attribute name="light_id" type="name"/>
+    <xs:attribute name="light_mode" type="lightMode"/>
+    <xs:attribute name="light_threshold" type="xs:double"/>
+    <xs:attribute name="light_hours" type="vec2"/>
+    <xs:attribute name="light_attenuation" type="xs:double"/>
+    <xs:attribute name="light_angle_attenuation" type="xs:double"/>
+    <xs:attribute name="light_shadows" type="bool"/>
+    <xs:attribute name="light_glare" type="bool"/>
+  </xs:complexType>
+
+  <xs:complexType name="lightLayer">
+    <xs:sequence>
+      <xs:element name="light_control" type="lightControl" minOccurs="0"/>
+      <xs:element name="light_blink" type="lightBlink" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="slot" type="name" use="required"/>
+    <xs:attribute name="light_id" type="name"/>
+    <xs:attribute name="light_mode" type="lightMode"/>
+    <xs:attribute name="light_threshold" type="xs:double"/>
+    <xs:attribute name="light_hours" type="vec2"/>
+  </xs:complexType>
+
+  <xs:complexType name="part">
+    <xs:sequence>
+      <xs:element name="interaction">
+        <xs:complexType>
+          <xs:attribute name="caption" type="text"/>
+          <xs:attribute name="states" type="xs:integer"/>
+          <xs:attribute name="operation" type="name"/>
+          <xs:attribute name="target" type="name"/>
+          <xs:attribute name="time" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:choice minOccurs="0">
+        <xs:element name="rotation_control" type="motionControl"/>
+        <xs:element name="translation_control" type="motionControl"/>
+      </xs:choice>
+    </xs:sequence>
+    <xs:attribute name="node" type="nodePath" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="collision">
+    <xs:attribute name="node" type="nodePath" use="required"/>
+    <xs:attribute name="kind" default="box">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="box"/>
+          <xs:enumeration value="convex"/>
+          <xs:enumeration value="mesh"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="center" type="vec3"/>
+    <xs:attribute name="size" type="vec3"/>
+    <xs:attribute name="motion" default="static">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="static"/>
+          <xs:enumeration value="kinematic"/>
+          <xs:enumeration value="dynamic"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="semantic_id" type="semanticId"/>
+  </xs:complexType>
+
+  <xs:complexType name="emitter">
+    <xs:sequence>
+      <xs:element name="smoke_source">
+        <xs:complexType>
+          <xs:attribute name="rate" type="xs:double" use="required"/>
+          <xs:attribute name="max_particles" type="xs:positiveInteger" use="required"/>
+          <xs:attribute name="lifetime" type="vec2" use="required"/>
+          <xs:attribute name="speed" type="vec2" use="required"/>
+          <xs:attribute name="size" type="vec2" use="required"/>
+          <xs:attribute name="cone_angle" type="xs:double"/>
+          <xs:attribute name="growth" type="xs:double"/>
+          <xs:attribute name="acceleration" type="vec3"/>
+          <xs:attribute name="drag" type="xs:double"/>
+          <xs:attribute name="inherit_velocity" type="unit01"/>
+          <xs:attribute name="material" type="text" use="required"/>
+          <xs:attribute name="source" type="channelName"/>
+          <xs:attribute name="default" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attributeGroup ref="placement"/>
+  </xs:complexType>
+
+  <xs:complexType name="sound">
+    <xs:sequence>
+      <xs:element name="source" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="gain" type="xs:double"/>
+          <xs:attribute name="loop" type="bool"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="emitter" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="positional" minOccurs="0">
+              <xs:complexType>
+                <xs:attribute name="coneInnerAngle" type="xs:double"/>
+                <xs:attribute name="coneOuterAngle" type="xs:double"/>
+                <xs:attribute name="coneOuterGain" type="xs:double"/>
+                <xs:attribute name="distanceModel">
+                  <xs:simpleType>
+                    <xs:restriction base="xs:token">
+                      <xs:enumeration value="linear"/>
+                      <xs:enumeration value="inverse"/>
+                      <xs:enumeration value="exponential"/>
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="refDistance" type="xs:double"/>
+                <xs:attribute name="maxDistance" type="xs:double"/>
+                <xs:attribute name="rolloffFactor" type="xs:double"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+          <xs:attribute name="type" default="positional">
+            <xs:simpleType>
+              <xs:restriction base="xs:token">
+                <xs:enumeration value="positional"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:attribute>
+          <xs:attribute name="gain" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="sound_control">
+        <xs:complexType>
+          <xs:attribute name="source" type="channelName"/>
+          <xs:attribute name="default" type="xs:double"/>
+          <xs:attribute name="play" default="nonzero">
+            <xs:simpleType>
+              <xs:restriction base="xs:token">
+                <xs:enumeration value="always"/>
+                <xs:enumeration value="never"/>
+                <xs:enumeration value="nonzero"/>
+                <xs:enumeration value="zero"/>
+                <xs:enumeration value="rising"/>
+                <xs:enumeration value="falling"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attributeGroup ref="placement"/>
+    <xs:attribute name="audio" type="filePath" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="dripLine">
+    <xs:sequence>
+      <xs:element name="edge" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="a" type="vec3" use="required"/>
+          <xs:attribute name="b" type="vec3" use="required"/>
+          <xs:attribute name="outward" type="vec3" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attributeGroup ref="placement"/>
+    <xs:attribute name="catchment_m2" type="xs:double" use="required"/>
+    <xs:attribute name="material" type="text"/>
+    <xs:attribute name="source" type="channelName"/>
+  </xs:complexType>
+
+  <xs:complexType name="waterOutlet">
+    <xs:attributeGroup ref="placement"/>
+    <xs:attribute name="catchment_m2" type="xs:double" use="required"/>
+    <xs:attribute name="diameter" type="xs:double"/>
+    <xs:attribute name="speed" type="xs:double"/>
+    <xs:attribute name="material" type="text"/>
+    <xs:attribute name="source" type="channelName"/>
+  </xs:complexType>
+
+  <xs:complexType name="heatSource">
+    <xs:attributeGroup ref="placement"/>
+    <xs:attribute name="shape" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="sphere"/>
+          <xs:enumeration value="box"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="radius" type="xs:double"/>
+    <xs:attribute name="size" type="vec3"/>
+    <xs:attribute name="falloff" type="xs:double"/>
+    <xs:attribute name="temperature" type="xs:double" use="required"/>
+    <xs:attribute name="source" type="channelName"/>
+    <xs:attribute name="default" type="xs:double"/>
+  </xs:complexType>
+
+  <!-- A mask texture: a file of the object's folder, linear -->
+  <xs:complexType name="mask">
+    <xs:attribute name="file" type="filePath" use="required"/>
+    <xs:attribute name="texCoord" type="xs:nonNegativeInteger"/>
+  </xs:complexType>
+
+  <xs:complexType name="material">
+    <xs:sequence>
+      <xs:element name="weather" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="wet" minOccurs="0">
+              <xs:complexType>
+                <xs:sequence>
+                  <xs:element name="mask" type="mask" minOccurs="0"/>
+                </xs:sequence>
+                <xs:attribute name="porosity" type="unit01"/>
+                <xs:attribute name="roughness" type="unit01"/>
+              </xs:complexType>
+            </xs:element>
+            <xs:element name="runoff" minOccurs="0">
+              <xs:complexType>
+                <xs:attribute name="flow" type="text" use="required"/>
+                <xs:attribute name="speed" type="xs:double"/>
+                <xs:attribute name="density" type="xs:double"/>
+                <xs:attribute name="min_slope" type="xs:double"/>
+              </xs:complexType>
+            </xs:element>
+            <xs:element name="snow" minOccurs="0">
+              <xs:complexType>
+                <xs:sequence>
+                  <xs:element name="mask" type="mask" minOccurs="0"/>
+                </xs:sequence>
+                <xs:attribute name="max_slope" type="xs:double"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="heat" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="mask" type="mask" minOccurs="0"/>
+          </xs:sequence>
+          <xs:attribute name="temperature" type="xs:double" use="required"/>
+          <xs:attribute name="source" type="channelName"/>
+          <xs:attribute name="default" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="display" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="type" type="nameList" use="required"/>
+          <xs:attribute name="style" type="nameList" use="required"/>
+          <xs:attribute name="size" type="vec2"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="e3d_material_file" type="sourceRecords" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="name" type="text" use="required"/>
+    <xs:attribute name="semantic_id" type="semanticId"/>
+    <xs:attribute name="replacable_texture" type="name"/>
+    <xs:attribute name="external_texture" type="text"/>
+    <xs:attribute name="e3d_material" type="text"/>
+  </xs:complexType>
+
+  <xs:complexType name="animation">
+    <xs:sequence>
+      <xs:element name="playback" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="mode" use="required">
+            <xs:simpleType>
+              <xs:restriction base="xs:token">
+                <xs:enumeration value="position"/>
+                <xs:enumeration value="loop"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:attribute>
+          <xs:attribute name="source" type="channelName"/>
+          <xs:attribute name="input" type="vec2"/>
+          <xs:attribute name="time" type="vec2"/>
+          <xs:attribute name="default" type="xs:string"/>
+          <xs:attribute name="speed" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="name" type="text" use="required"/>
+    <xs:attribute name="semantic_id" type="semanticId"/>
+  </xs:complexType>
+
+  <xs:simpleType name="sourceKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="gltf"/>
+      <xs:enumeration value="t3d"/>
+      <xs:enumeration value="osm"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="model">
+    <xs:sequence>
+      <xs:element name="sources" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="source" maxOccurs="3">
+              <xs:complexType>
+                <xs:sequence>
+                  <!-- The options it was imported with, by their names -->
+                  <xs:element name="param" minOccurs="0" maxOccurs="unbounded">
+                    <xs:complexType>
+                      <xs:attribute name="name" type="xs:string" use="required"/>
+                      <xs:attribute name="value" type="xs:string" use="required"/>
+                    </xs:complexType>
+                  </xs:element>
+                </xs:sequence>
+                <xs:attribute name="kind" type="sourceKind" use="required"/>
+                <xs:attribute name="id" type="xs:string" use="required"/>
+                <xs:attribute name="sha256" type="sha256"/>
+                <xs:attribute name="file" type="filePath"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+          <xs:attribute name="origin" type="sourceKind" default="gltf"/>
+        </xs:complexType>
+        <xs:unique name="sourceKindOnce">
+          <xs:selector xpath="source"/>
+          <xs:field xpath="@kind"/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="axes" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="forward_axis" type="axis"/>
+          <xs:attribute name="left_axis" type="axis"/>
+          <xs:attribute name="up_axis" type="axis"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="t3d" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="model" type="text"/>
+          <xs:attribute name="skins" type="nameList"/>
+          <xs:attribute name="textures" type="nameList"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="node" type="node" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="added" type="added" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="lod" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="node" type="nodePath" use="required"/>
+          <xs:attribute name="distances_m" type="doubleList" use="required"/>
+          <xs:attribute name="hysteresis_m" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="auto_lod" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="enabled" type="bool"/>
+          <xs:attribute name="mode">
+            <xs:simpleType>
+              <xs:restriction base="xs:token">
+                <xs:enumeration value="nodes"/>
+                <xs:enumeration value="meshes"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:attribute>
+          <xs:attribute name="levels" type="xs:positiveInteger"/>
+          <xs:attribute name="reduction" type="unit01"/>
+          <xs:attribute name="least_triangles" type="xs:nonNegativeInteger"/>
+          <xs:attribute name="first_distance" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="levels_removed" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="node" type="nodePath" use="required"/>
+          <xs:attribute name="names" type="nameList" use="required"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="material" type="material" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="animation" type="animation" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="light" type="light" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="light_layer" type="lightLayer" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="part" type="part" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="collision" type="collision" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="emitter" type="emitter" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="sound" type="sound" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="drip_line" type="dripLine" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="water_outlet" type="waterOutlet" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="heat_source" type="heatSource" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="key" type="name" use="required"/>
+    <xs:attribute name="file" type="filePath"/>
+  </xs:complexType>
+
+  <!-- ================================================================== -->
+  <!-- Object parts                                                        -->
+  <!-- ================================================================== -->
+
+  <xs:complexType name="channel">
+    <xs:attribute name="name" type="channelName" use="required"/>
+    <xs:attribute name="type" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="number"/>
+          <xs:enumeration value="integer"/>
+          <xs:enumeration value="bool"/>
+          <xs:enumeration value="text"/>
+          <xs:enumeration value="vec3"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="default" type="xs:string"/>
+    <xs:attribute name="min" type="xs:double"/>
+    <xs:attribute name="max" type="xs:double"/>
+    <xs:attribute name="unit" type="text"/>
+    <xs:attribute name="title" type="text"/>
+  </xs:complexType>
+
+  <xs:complexType name="painting">
+    <xs:sequence>
+      <xs:element name="material" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="material" type="text" use="required"/>
+          <xs:attribute name="base_color" type="filePath"/>
+          <xs:attribute name="orm" type="filePath"/>
+          <xs:attribute name="normal" type="filePath"/>
+          <xs:attribute name="normal_strength" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="light" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="layer" type="name" use="required"/>
+          <xs:attribute name="tint" type="vec4"/>
+          <xs:attribute name="blend" type="unit01"/>
+          <xs:attribute name="brightness" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="name" type="name" use="required"/>
+    <xs:attribute name="source" type="filePath"/>
+    <xs:attribute name="sha256" type="sha256"/>
+    <xs:attribute name="index_line" type="text"/>
+  </xs:complexType>
+
+  <xs:complexType name="photos">
+    <xs:sequence>
+      <xs:element name="photo" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="part" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="corners" use="required">
+                  <xs:simpleType>
+                    <xs:restriction base="intList">
+                      <xs:length value="4"/>
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="points" type="points2" use="required"/>
+                <xs:attribute name="tile" type="vec2"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+          <xs:attribute name="file" type="filePath" use="required"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="projections" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="base" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="material" type="text" use="required"/>
+                <xs:attribute name="file" type="filePath" use="required"/>
+              </xs:complexType>
+            </xs:element>
+            <xs:element name="projection" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="material" type="text" use="required"/>
+                <xs:attribute name="slot" type="name"/>
+                <xs:attribute name="photo" type="filePath" use="required"/>
+                <xs:attribute name="part" type="xs:nonNegativeInteger" use="required"/>
+                <xs:attribute name="size" type="vec2"/>
+                <xs:attribute name="outline" type="points2" use="required"/>
+                <xs:attribute name="uv" type="points2" use="required"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+          <xs:attribute name="painting" type="name" use="required"/>
+          <xs:attribute name="size" type="vec2"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="objectVariant">
+    <xs:sequence>
+      <xs:element name="models" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="model" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="role" type="name"/>
+                <xs:attribute name="ref" type="name" use="required"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="key" type="name" use="required"/>
+    <xs:attribute name="variant" type="name"/>
+    <xs:attribute name="title" type="text"/>
+  </xs:complexType>
+
+  <!-- ================================================================== -->
+  <!-- Vehicle                                                             -->
+  <!-- ================================================================== -->
+
+  <xs:attribute name="remove" type="bool"/>
+
+  <xs:complexType name="physics">
+    <xs:attribute name="id" type="name" use="required"/>
+    <xs:attribute name="backend" type="name"/>
+    <xs:attribute name="file" type="filePath"/>
+    <xs:attribute name="parser" type="name"/>
+    <xs:attribute name="extend" type="bool"/>
+    <xs:attribute ref="remove"/>
+  </xs:complexType>
+
+  <xs:complexType name="cabEntry">
+    <xs:sequence>
+      <xs:element name="sound" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="position" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="value" type="xs:integer" use="required"/>
+                <xs:attribute name="file" type="filePath" use="required"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+          <xs:attribute name="increase" type="filePath"/>
+          <xs:attribute name="decrease" type="filePath"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="parameters" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="value" type="tag" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+          <xs:attribute name="target" type="text"/>
+          <xs:attribute name="script" type="filePath"/>
+          <xs:attribute name="update_time" type="xs:integer"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="label" type="name"/>
+    <xs:attribute name="node" type="nodePath"/>
+    <xs:attribute name="animation" type="name"/>
+    <xs:attribute name="offset" type="xs:double"/>
+    <xs:attribute name="scale" type="xs:double"/>
+    <xs:attribute name="friction" type="xs:double"/>
+    <xs:attribute name="end_value" type="xs:double"/>
+    <xs:attribute name="end_scale" type="xs:double"/>
+    <xs:attribute name="numbers" type="intList"/>
+    <xs:attribute name="type" type="name"/>
+    <xs:attribute name="mmd" type="text"/>
+    <xs:attribute name="value" type="text"/>
+  </xs:complexType>
+
+  <xs:complexType name="cab">
+    <xs:sequence>
+      <xs:element name="bounds" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="min" type="vec3" use="required"/>
+          <xs:attribute name="max" type="vec3" use="required"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="driver" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="position" type="vec3"/>
+          <xs:attribute name="sit_position" type="vec3"/>
+          <xs:attribute name="angle" type="vec2"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="entries" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="entry" type="cabEntry" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="id" type="name" use="required"/>
+    <xs:attribute name="model" type="name"/>
+    <xs:attribute name="light" type="doubleList"/>
+  </xs:complexType>
+
+  <xs:complexType name="soundEvent">
+    <xs:sequence>
+      <xs:element name="sound" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="begin" type="filePath"/>
+          <xs:attribute name="file" type="filePath" use="required"/>
+          <xs:attribute name="end" type="filePath"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="amplitude" type="factorOffset" minOccurs="0"/>
+      <xs:element name="frequency" type="factorOffset" minOccurs="0"/>
+      <xs:element name="axles" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="axle" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="place" type="xs:integer" use="required"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="event" type="name" use="required"/>
+    <xs:attribute name="offset" type="vec3"/>
+    <xs:attribute name="range" type="xs:double"/>
+    <xs:attribute ref="remove"/>
+  </xs:complexType>
+
+  <xs:complexType name="factorOffset">
+    <xs:attribute name="factor" type="xs:double"/>
+    <xs:attribute name="offset" type="xs:double"/>
+  </xs:complexType>
+
+  <xs:complexType name="backendEntry">
+    <xs:attribute name="key" type="name" use="required"/>
+    <xs:attribute name="value" type="xs:string"/>
+  </xs:complexType>
+
+  <!-- The vehicle's sections a variant may also give -->
+  <xs:group name="vehicleSections">
+    <xs:sequence>
+      <xs:element name="roles" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="role" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="name" type="name" use="required"/>
+                <xs:attribute name="node" type="nodePath" use="required"/>
+                <xs:attribute ref="remove"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="fittings" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="fitting" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="key" type="name" use="required"/>
+                <xs:attribute name="kind" type="name"/>
+                <xs:attribute name="coupling_animation" type="text"/>
+                <xs:attribute name="hook" type="nodePath"/>
+                <xs:attribute name="link" type="nodePath"/>
+                <xs:attribute name="screw" type="nodePath"/>
+                <xs:attribute name="shackle" type="nodePath"/>
+                <xs:attribute name="hose" type="nodePath"/>
+                <xs:attribute name="head" type="nodePath"/>
+                <xs:attribute ref="remove"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="attachments" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="attachment" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="model" type="filePath" use="required"/>
+                <xs:attribute ref="remove"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="coupler_adapter" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="model" type="filePath" use="required"/>
+          <xs:attribute name="length" type="xs:double"/>
+          <xs:attribute name="height" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="locations" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="bogies" type="doubleList"/>
+          <xs:attribute name="traction_motors" type="doubleList"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="loads" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="load" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="name" type="name" use="required"/>
+                <xs:attribute name="model" type="filePath"/>
+                <xs:attribute ref="remove"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="cab_shake" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="spring_stiffness" type="xs:double"/>
+          <xs:attribute name="spring_damping" type="xs:double"/>
+          <xs:attribute name="jolt_scale" type="vec3"/>
+          <xs:attribute name="jolt_limit" type="xs:double"/>
+          <xs:attribute name="angle_scale" type="vec2"/>
+          <xs:attribute name="engine_scale" type="xs:double"/>
+          <xs:attribute name="engine_fade_in_rpm" type="xs:double"/>
+          <xs:attribute name="engine_fade_in_factor" type="xs:double"/>
+          <xs:attribute name="engine_fade_out_rpm" type="xs:double"/>
+          <xs:attribute name="engine_fade_out_factor" type="xs:double"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="destination_sign" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="script" type="filePath"/>
+          <xs:attribute name="parameters" type="xs:string"/>
+          <xs:attribute name="instancing" type="name"/>
+          <xs:attribute name="background" type="xs:string"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="sound_events" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="sound_event" type="soundEvent" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="entries" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="entry" type="backendEntry" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="includes" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="include" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:sequence>
+                  <xs:element name="entry" type="backendEntry" minOccurs="0" maxOccurs="unbounded"/>
+                </xs:sequence>
+                <xs:attribute name="file" type="filePath" use="required"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:group>
+
+  <xs:attributeGroup name="vehicleValues">
+    <xs:attribute name="physics" type="name"/>
+    <xs:attribute name="pantograph_factors" type="doubleList"/>
+    <xs:attribute name="joint_cabs" type="bool"/>
+  </xs:attributeGroup>
+
+  <xs:complexType name="vehicle">
+    <xs:sequence>
+      <xs:element name="physics" type="physics" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="cabs" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="cab" type="cab" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:group ref="vehicleSections"/>
+      <xs:element name="variants" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="variant" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:sequence>
+                  <xs:element name="physics" type="physics" minOccurs="0" maxOccurs="unbounded"/>
+                  <xs:element name="cabs" minOccurs="0">
+                    <xs:complexType>
+                      <xs:sequence>
+                        <xs:element name="cab" minOccurs="0" maxOccurs="unbounded">
+                          <xs:complexType>
+                            <xs:attribute name="number" type="xs:nonNegativeInteger" use="required"/>
+                            <xs:attribute name="ref" type="name"/>
+                            <xs:attribute ref="remove"/>
+                          </xs:complexType>
+                        </xs:element>
+                      </xs:sequence>
+                    </xs:complexType>
+                  </xs:element>
+                  <xs:group ref="vehicleSections"/>
+                </xs:sequence>
+                <xs:attribute name="key" type="name" use="required"/>
+                <xs:attributeGroup ref="vehicleValues"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attributeGroup ref="vehicleValues"/>
+  </xs:complexType>
+
+  <!-- ================================================================== -->
+  <!-- Liveries                                                            -->
+  <!-- ================================================================== -->
+
+  <xs:complexType name="livery">
+    <xs:sequence>
+      <xs:element name="author" type="author" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="years" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="from" type="xs:integer"/>
+          <xs:attribute name="to" type="xs:integer"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="meta" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="tag" type="tag" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element name="source" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:attribute name="file" type="filePath"/>
+                <xs:attribute name="title" type="text"/>
+                <xs:attribute name="author" type="text"/>
+                <xs:attribute name="license" type="text"/>
+                <xs:attribute name="url" type="xs:anyURI"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="texture" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="slot" type="name" use="required"/>
+          <xs:attribute name="base_color" type="filePath"/>
+          <xs:attribute name="orm" type="filePath"/>
+          <xs:attribute name="normal" type="filePath"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="material" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="slot" type="name" use="required"/>
+          <xs:attribute name="file" type="filePath" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="folder" type="filePath" use="required"/>
+    <xs:attribute name="title" type="text"/>
+    <xs:attribute name="description" type="xs:string"/>
+    <xs:attribute name="license" type="text"/>
+    <xs:attribute name="fits" type="nameList"/>
+    <xs:attribute name="epochs" type="epochList"/>
+    <xs:attribute name="source" type="filePath"/>
+    <xs:attribute name="sha256" type="sha256"/>
+  </xs:complexType>
+
+  <!-- ================================================================== -->
+  <!-- Root: asset                                                         -->
+  <!-- ================================================================== -->
+
+  <xs:element name="asset">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="meta" type="meta" minOccurs="0"/>
+        <xs:element name="osm" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="tag" type="tag" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="element">
+              <xs:simpleType>
+                <xs:restriction base="xs:token">
+                  <xs:pattern value="(node|way|relation)/[0-9]+"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="geo" minOccurs="0">
+          <xs:complexType>
+            <xs:attribute name="lat" use="required">
+              <xs:simpleType>
+                <xs:restriction base="xs:double">
+                  <xs:minInclusive value="-90"/>
+                  <xs:maxInclusive value="90"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+            <xs:attribute name="lng" use="required">
+              <xs:simpleType>
+                <xs:restriction base="xs:double">
+                  <xs:minInclusive value="-180"/>
+                  <xs:maxInclusive value="180"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+            <xs:attribute name="elevation" type="xs:double"/>
+            <xs:attribute name="heading" type="xs:double"/>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="channels" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="channel" type="channel" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="models">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="model" type="model" maxOccurs="unbounded">
+                <xs:unique name="nodePathUnique">
+                  <xs:selector xpath="node"/>
+                  <xs:field xpath="@path"/>
+                </xs:unique>
+                <xs:unique name="materialNameUnique">
+                  <xs:selector xpath="material"/>
+                  <xs:field xpath="@name"/>
+                </xs:unique>
+                <xs:unique name="animationNameUnique">
+                  <xs:selector xpath="animation"/>
+                  <xs:field xpath="@name"/>
+                </xs:unique>
+                <xs:unique name="lodNodeUnique">
+                  <xs:selector xpath="lod"/>
+                  <xs:field xpath="@node"/>
+                </xs:unique>
+                <xs:unique name="partNodeUnique">
+                  <xs:selector xpath="part"/>
+                  <xs:field xpath="@node"/>
+                </xs:unique>
+                <xs:unique name="lightLayerSlotUnique">
+                  <xs:selector xpath="light_layer"/>
+                  <xs:field xpath="@slot"/>
+                </xs:unique>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="paintings" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="painting" type="painting" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="photos" type="photos" minOccurs="0"/>
+        <xs:element name="variants" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="variant" type="objectVariant" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="vehicle" type="vehicle" minOccurs="0">
+          <xs:key name="physicsId">
+            <xs:selector xpath="physics"/>
+            <xs:field xpath="@id"/>
+          </xs:key>
+          <xs:keyref name="defaultPhysicsRef" refer="physicsId">
+            <xs:selector xpath="."/>
+            <xs:field xpath="@physics"/>
+          </xs:keyref>
+          <xs:key name="cabId">
+            <xs:selector xpath="cabs/cab"/>
+            <xs:field xpath="@id"/>
+          </xs:key>
+          <xs:keyref name="variantCabRef" refer="cabId">
+            <xs:selector xpath="variants/variant/cabs/cab"/>
+            <xs:field xpath="@ref"/>
+          </xs:keyref>
+          <xs:unique name="soundEventUnique">
+            <xs:selector xpath="sound_events/sound_event"/>
+            <xs:field xpath="@event"/>
+          </xs:unique>
+          <xs:unique name="fittingUnique">
+            <xs:selector xpath="fittings/fitting"/>
+            <xs:field xpath="@key"/>
+          </xs:unique>
+        </xs:element>
+        <xs:element name="liveries" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="livery" type="livery" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="textures" type="filePath"/>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="imports" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="import" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="key" type="name" use="required"/>
+                  <xs:attribute name="source" type="filePath" use="required"/>
+                  <xs:attribute name="model" type="name" use="required"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="format" type="xs:positiveInteger" use="required"/>
+      <xs:attribute name="type" default="static">
+        <xs:simpleType>
+          <xs:restriction base="xs:token">
+            <xs:enumeration value="static"/>
+            <xs:enumeration value="dynamic"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
+      <xs:attribute name="class" type="name"/>
+    </xs:complexType>
+
+    <xs:key name="channelKey">
+      <xs:selector xpath="channels/channel"/>
+      <xs:field xpath="@name"/>
+    </xs:key>
+    <xs:key name="modelKey">
+      <xs:selector xpath="models/model"/>
+      <xs:field xpath="@key"/>
+    </xs:key>
+    <xs:keyref name="variantModelRef" refer="modelKey">
+      <xs:selector xpath="variants/variant/models/model"/>
+      <xs:field xpath="@ref"/>
+    </xs:keyref>
+    <xs:keyref name="cabModelRef" refer="modelKey">
+      <xs:selector xpath="vehicle/cabs/cab"/>
+      <xs:field xpath="@model"/>
+    </xs:keyref>
+    <xs:keyref name="importModelRef" refer="modelKey">
+      <xs:selector xpath="imports/import"/>
+      <xs:field xpath="@key"/>
+    </xs:keyref>
+    <xs:key name="variantKey">
+      <xs:selector xpath="variants/variant"/>
+      <xs:field xpath="@key"/>
+    </xs:key>
+    <xs:keyref name="vehicleVariantRef" refer="variantKey">
+      <xs:selector xpath="vehicle/variants/variant"/>
+      <xs:field xpath="@key"/>
+    </xs:keyref>
+    <xs:key name="paintingKey">
+      <xs:selector xpath="paintings/painting"/>
+      <xs:field xpath="@name"/>
+    </xs:key>
+    <xs:keyref name="projectionPaintingRef" refer="paintingKey">
+      <xs:selector xpath="photos/projections"/>
+      <xs:field xpath="@painting"/>
+    </xs:keyref>
+    <xs:unique name="liveryFolderUnique">
+      <xs:selector xpath="liveries/livery"/>
+      <xs:field xpath="@folder"/>
+    </xs:unique>
+  </xs:element>
+
+  <!-- ================================================================== -->
+  <!-- Root: prefab                                                        -->
+  <!-- ================================================================== -->
+
+  <xs:element name="prefab">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="preset" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="parameter" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="name" type="name" use="required"/>
+                  <xs:attribute name="value" type="xs:string" use="required"/>
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="override" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="element" type="text" use="required"/>
+                  <xs:attribute name="hidden" type="bool"/>
+                  <xs:attribute name="paintings" type="nameList"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="name" type="text" use="required"/>
+          </xs:complexType>
+          <xs:unique name="parameterUnique">
+            <xs:selector xpath="parameter"/>
+            <xs:field xpath="@name"/>
+          </xs:unique>
+          <xs:unique name="overrideUnique">
+            <xs:selector xpath="override"/>
+            <xs:field xpath="@element"/>
+          </xs:unique>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="format" type="xs:positiveInteger" use="required"/>
+      <xs:attribute name="script" type="filePath" use="required"/>
+    </xs:complexType>
+    <xs:unique name="presetUnique">
+      <xs:selector xpath="preset"/>
+      <xs:field xpath="@name"/>
+    </xs:unique>
+  </xs:element>
+
+</xs:schema>

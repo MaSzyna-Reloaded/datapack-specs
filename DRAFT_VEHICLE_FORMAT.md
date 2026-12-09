@@ -1,6 +1,6 @@
 # Modele dynamiczne — profil glTF
 
-Status: projekt specyfikacji 0.5.0. Format bazowy: glTF 2.0.
+Status: projekt specyfikacji 0.6.0. Format bazowy: glTF 2.0.
 
 ## 1. Zakres i część wspólna
 
@@ -14,6 +14,7 @@ Obowiązuje [wspólny profil modeli](MODEL_FORMAT.md), w tym wymienne tekstury i
 | Światła `point`, `spot`, `directional` | Sygnały czoła/końca, reflektory i przygaszenie |
 | Klipy, skinning i morph targets | Próbowanie klipów stanem drzwi, nastawnika, wycieraczek |
 | Widoczność i emisja | Warianty sprzęgów, przewodów i wyposażenia |
+| Ruch części kanałem | Kanały osi, wózków i zawieszenia |
 | Dym, para i inne cząstki | Zależność emisji od pracy silnika |
 | Pochodzenie danych | Dane źródłowe modelu i pomiarów |
 | Stabilne ID i kanały wejściowe | Osie, wózki, kabiny, punkty styku i zaczepy |
@@ -28,7 +29,7 @@ Przykład obiektu `asset`:
 {
   "version": "2.0",
   "extras": {
-    "model_format_version": "0.5.0"
+    "model_format_version": "0.6.0"
   }
 }
 ```
@@ -129,7 +130,7 @@ Wartości domyślne sterowników służą podglądowi i inicjalizacji. Stan poja
 
 ## 5. Części interaktywne: drzwi, klapy, przyciski
 
-Część obsługiwana przez człowieka - drzwi boczne, czołowe lub wewnętrzne, klapa, pokrywa, przycisk - to węzeł z `node.extras.interaction`. Jej identyfikatorem w pojeździe jest jej funkcja: `door.left.0` z `vehicle.door.left.0`, nazwa zwykłej części z `vehicle.part.<name>`. Jej animacją jest `rotation_control` albo `translation_control` (§6) kanału `part.<id>.position`. Przykład extras drzwi przesuwnych i przycisku żądania obok nich:
+Część obsługiwana przez człowieka - drzwi boczne, czołowe lub wewnętrzne, klapa, pokrywa, przycisk - to węzeł z `node.extras.interaction` (profil wspólny, 4.14). Jej identyfikatorem w pojeździe jest jej funkcja: `door.left.0` z `vehicle.door.left.0`, nazwa zwykłej części z `vehicle.part.<name>`. Jej animacją jest `rotation_control` albo `translation_control` (profil wspólny, 4.16) kanału `part.<id>.position`; czas ruchu daje `time` sterownika w miejsce `interaction.time`. Przykład extras drzwi przesuwnych i przycisku żądania obok nich:
 
 ```json
 {
@@ -174,32 +175,21 @@ Klipy animujące światło, materiał lub widoczność używają [KHR_animation_
 
 ## 6. Ruch proceduralny: osie, wózki i zawieszenie
 
-Ruchy wyznaczane bezpośrednio przez symulację opisuje `node.extras.rotation_control` lub `translation_control`. Przykład zestawu kołowego:
+Osie, wózki i zawieszenie poruszają `rotation_control` i `translation_control` [wspólnego profilu](MODEL_FORMAT.md) (4.16), sterowane kanałami symulacji pojazdu. Przykład zestawu kołowego:
 
 ```json
 {
   "semantic_id": "vehicle.axle.0",
   "rotation_control": {
     "source": "axle.0.angle",
-    "axis": [1.0, 0.0, 0.0],
-    "scale": 1.0,
-    "offset": 0.0,
-    "default": 0.0
+    "axis": [1.0, 0.0, 0.0]
   }
 }
 ```
 
-`source` i jednostkowa lokalna `axis` są wymagane. `scale` domyślnie 1, `offset` i `default` domyślnie 0. Kąt `θ = source*scale + offset`. Wynikowa rotacja lokalna to `q_rest * angleAxis(θ, axis)`, z kątem w radianach i regułą prawej dłoni. Opcjonalne `limits: [min,max]` ogranicza θ po przeliczeniu. Kąt koła może narastać ciągle; renderer redukuje go modulo 2π przy budowie kwaternionu.
-
 Symulacja wyznacza kąt koła z prędkości obrotowej albo drogi i promienia toczenia, uwzględniając poślizg. Jednostki i znak kanału są częścią konfiguracji osi.
 
-Dla wózka stosuje się `rotation_control` z osią [0,1,0] i kanałem `bogie.<n>.yaw`. Zestawy są potomkami wózka, dzięki czemu dziedziczą jego ruch.
-
-Kontrola części z `time` [s] przesuwa ją do nowej wartości kanału w tym czasie na każdą jednostkę drogi; jej opcjonalne `easing` to krzywa funkcji `ease()` Godota, po której idzie ruch: 1 (domyślnie) równym tempem, powyżej 1 łagodny start, od 0 do 1 łagodne hamowanie, ujemne łagodnie z obu stron.
-
-`translation_control` ma te same pola. Wynik to `t_rest + axis*(source*scale+offset)` w metrach. Służy np. pionowemu ruchowi pudła, skokowi zawieszenia i ściskaniu zderzaka. Dla złożenia niezależnych obrotów wokół kilku osi autor tworzy kolejne node'y pivotów z osobnymi kanałami.
-
-Skala node'ów sterowanych i ich przodków MUST być jednostkowa po eksportowym wypieczeniu. Pivoty, offsety i geometria definiują fizyczne położenie mechanizmu w modelu.
+Dla wózka stosuje się `rotation_control` z osią [0,1,0] i kanałem `bogie.<n>.yaw`. Zestawy są potomkami wózka, dzięki czemu dziedziczą jego ruch. `translation_control` służy np. pionowemu ruchowi pudła, skokowi zawieszenia i ściskaniu zderzaka.
 
 ## 7. Światła pojazdu i przygaszenie
 
@@ -236,6 +226,19 @@ Analogicznie wariant pełny porównuje z `full`, a zgaszony z `off`. Ta sama zas
 Osobna geometria aureoli może być billboardem z materiałem emissive/unlit stosownie do wyglądu. `node.extras.billboard` przyjmuje `"camera"` albo `"vertical"`: odpowiednio ustawia lokalny +Z ku kamerze, z górą kamery, albo obraca tylko wokół światowej osi +Y. Pozycja pochodzi z hierarchii. Billboard jest autorem rotacji tego node'a. Materiał określa alpha; widoczność może korzystać z tego samego kanału lampy.
 
 Właściwości rendererowe, takie jak rozdzielczość map cieni i bias, są dobierane przez renderer do jakości i skali sceny.
+
+### 7a. Tablice kierunkowe
+
+Tablica czołowa i boczna pojazdu to wyświetlacze profilu wspólnego (4.17) typów `vehicle.head_display` i `vehicle.side_display`. Pola wypełnia silnik ze składu pojazdu i jego kursu:
+
+| Pole | Wartość |
+|---|---|
+| `number` | Kategoria i numer pociągu (`Os 91234`) |
+| `name` | Nazwa pociągu |
+| `from` | Stacja początkowa |
+| `to` | Stacja docelowa |
+| `via` | Kolejne stacje postoju, rozdzielone przecinkami |
+| `wagon` | Numer wagonu w składzie, od 1 (tylko `vehicle.side_display`) |
 
 ## 8. Sprzęgi, przewody i punkty mocowania
 
@@ -508,7 +511,11 @@ Testy integracyjne pipeline SHOULD obejmować:
 | Emiter na jadącym i skręcającym pojeździe | Poprawne dziedziczenie prędkości |
 | Ponowny eksport z inną kolejnością node'ów | Zachowane ID i poprawione referencje indeksowe |
 
-## 16. Źródła standardów i mapowania
+## 16. Konwencja autorska i opis obiektu
+
+Extras i rozszerzenia tego profilu w glTF wyeksportowanym z narzędzia autorskiego są konwencją autorską. Edytor czyta je raz, przy imporcie modelu, jako pierwszy opis obiektu. Potem wiążącym znaczeniem obiektu jest jego [`asset.xml`](ASSET_FORMAT.md), a glTF daje tylko geometrię: hierarchię i nazwy węzłów, przekształcenia, siatki, UV, szkielety, materiały PBR, tekstury i klatki kluczowe animacji. Datapack, który czyta gra, powstaje z glTF i `asset.xml`; gra nie czyta żadnego z nich.
+
+## 17. Źródła standardów i mapowania
 
 - [Reguły wspólne i źródła glTF](MODEL_FORMAT.md).
 - [KHR_animation_pointer](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer).
