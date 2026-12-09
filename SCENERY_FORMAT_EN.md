@@ -8,8 +8,8 @@ A scenery is a folder in a data pack. Its entry point is `scenery.xml`, which is
 
 The data falls into two groups:
 
-- **world-wide data**: tracks, traction (with its power supply), vehicles and trainsets. A loader always reads them whole;
-- **sector data**: terrain, biomes and elements (models, roads, platforms, waters). A loader reads them sector by sector, on the world's grid of sectors.
+- **world-wide data**: vehicles and trainsets. A loader always reads them whole;
+- **sector data**: terrain, biomes, elements (models, roads, platforms, waters) and the railway (tracks, traction with its power supply). A loader reads them sector by sector, on the world's grid of sectors; the railway's pieces of neighbouring sectors join where their ends meet.
 
 A sector's elements describe changes to the source data the scenery was built from (OSM, BDOT10k and others). An element is addressed by its source. A field an element does not give takes its value from the source data.
 
@@ -31,8 +31,6 @@ Attribute values are text:
 <?xml version="1.0" encoding="utf-8"?>
 <scenery format="1">
   <meta>...</meta>
-  <tracks file="tracks.xml"/>
-  <tractions file="traction.xml"/>
   <vehicles file="vehicles.xml"/>
   <sectors>
     <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
@@ -44,13 +42,11 @@ Attribute values are text:
 |---|---|---|
 | `<scenery format="1">` | The root, the format's version. | Required |
 | `<meta>` | Metadata: title, authors, tags `<tag k="..." v="..."/>`. | Required |
-| `<tracks file>` | The world's tracks. May occur many times. Inline: `<track>` nodes. **DRAFT** | Optional |
-| `<tractions file>` | The world's traction and its power supply. May occur many times. Inline: `<traction>` and `<power_source>` nodes. **DRAFT** | Optional |
 | `<vehicles file>` | Vehicles and trainsets. May occur many times. Inline: `<vehicle>` and `<trainset>` nodes. **DRAFT** | Optional |
 | `<sectors>` | Every sector of the scenery: the list of which sectors it has. | Required |
 | `<sector id file>` | A sector of the world's grid (`id`) and its file. Inline: the sector file's content. | — |
 
-A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same name and holds the same nodes as the inline form.
+A file named by `<vehicles>` has a root of the same name and holds the same nodes as the inline form.
 
 ## 3. A sector's file
 
@@ -81,6 +77,7 @@ A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same
 | `<biome>` | The sector's biome: its texture file and the texture's channel. **DRAFT** |
 | `<model>` | An instance of a model (4.2). |
 | `<road>`, `<platform>`, `<water>` | The sector's elements built from their parameters (4.3). |
+| `<tracks>`, `<roads>`, `<rivers>`, `<tractions>` | The sector's railway (4.4). |
 
 An element lying in several sectors, such as a road, a lake or a building cut by a sector's edge, appears in the file of each of those sectors with the same attributes. Each sector is then built without reading its neighbours.
 
@@ -127,6 +124,37 @@ A `<road>`, `<platform>` or `<water>` element's other attributes are the common 
 | `road` | roads, paths, junctions, roundabouts, stopping places, parking spaces, squares | `highway`, `surface`, `width`, `lanes`, `lanes_forward`, `lanes_backward`, `maxspeed`, `direction` (`BOTH`, `FORWARD`, `BACKWARD`, `ALTERNATING`), `sidewalk` and `parking` (`NONE`, `BOTH`, `LEFT`, `RIGHT`), `parking_orientation`, `footway`, `designated`, `segregated`, `bridge`, `bridge_structure`, `tunnel` (`NONE`, `YES`, `BUILDING_PASSAGE`, `CULVERT`), `layer` |
 | `platform` | platforms, platform roofs, stations, signal boxes | platforms: `width`, `height`, `sheltered`; roofs: `height`, `min_height`, `min_level`; stations and signal boxes: `name`, `ref` |
 | `water` | water areas | `landuse`, `natural`, `water`, `surface` |
+
+### 4.4. The railway
+
+A sector's file holds the tracks, traction spans and power sources whose middle lies in the sector, in the world's frame, in a container for each graph the tracks join in: `<tracks>` (rails), `<roads>`, `<rivers>`, and `<tractions>`. An element's tag is its kind; its attributes are the core's (libreloaded's `TrackData`, `TractionData`, `PowerSourceData`) stored properties that differ from their defaults; `id` is always written.
+
+```xml
+<tracks>
+  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3">
+    <curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
+  </track>
+  <switch id="sw500004719">
+    <curve p1="-1133.623 219.094 2020.902" p2="-1120.719 218.62 1989.446"/>
+    <curve p1="-1133.623 219.094 2020.902" c1="4.302 0 -10.487" c2="-3.499 0 10.781" p2="-1121.917 218.622 1988.99"/>
+  </switch>
+</tracks>
+<tractions>
+  <traction id="..." power_supply_name="PL92-E0521-N0231.catenary.power" contact_p1="..." contact_p2="..."/>
+  <power_source id="PL92-E0521-N0231.catenary.power" position="..."/>
+</tractions>
+```
+
+| Element | Meaning |
+|---|---|
+| `<tracks>` | The rail graph: `<track>` (a plain track), `<switch>`, `<turn>`, `<table>`. |
+| `<roads>` | The road graph: `<road>`, `<crossing>` (where roads cross). |
+| `<rivers>` | The water graph: `<river>`, `<tributary>`. |
+| a track's `<curve>` | A cubic Bezier: its ends `p1`, `p2`, its handles `c1`, `c2` relative to them, `roll1`, `roll2`, `radius`. The first is the main line, the next its branches in order (a switch: the diverging one); which side a switch turns to is its curves' geometry. |
+| `<traction id>` | A traction span: its contact and support wires' ends, its wires, the power source it is fed by (`power_supply_name`, a `<power_source>`'s `id`), the span beside it (`parallel`). |
+| `<power_source id>` | A power source: where it stands, its voltage, current and fuses. |
+
+Tracks join where their ends meet (within 2 cm), within their graph alone; a track cut by a sector's edge ends at the edge in each sector. The generating tool builds a sector's railway from the source data; the game's data of the sector is built from the file.
 
 ## 5. `<param>`
 

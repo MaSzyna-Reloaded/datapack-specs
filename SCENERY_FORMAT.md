@@ -8,8 +8,8 @@ Sceneria to katalog w pakiecie danych. Jej punktem wejścia jest plik `scenery.x
 
 Dane dzielą się na dwie grupy:
 
-- **dane całego świata**: tory, trakcja (z zasilaniem), pojazdy i składy. Loader zawsze czyta je w całości;
-- **dane sektorów**: teren, biomy i elementy (modele, drogi, perony, wody). Loader czyta je sektorami, według siatki sektorów świata.
+- **dane całego świata**: pojazdy i składy. Loader zawsze czyta je w całości;
+- **dane sektorów**: teren, biomy, elementy (modele, drogi, perony, wody) i kolej (tory, trakcja z zasilaniem). Loader czyta je sektorami, według siatki sektorów świata; kawałki kolei sąsiednich sektorów łączą się tam, gdzie spotykają się ich końce.
 
 Elementy sektora opisują zmiany względem danych źródłowych, z których sceneria została zbudowana (OSM, BDOT10k i inne). Element jest wskazany przez swoje źródło. Pole, którego element nie podaje, ma wartość z danych źródłowych.
 
@@ -31,8 +31,6 @@ Wartości atrybutów są tekstem:
 <?xml version="1.0" encoding="utf-8"?>
 <scenery format="1">
   <meta>...</meta>
-  <tracks file="tracks.xml"/>
-  <tractions file="traction.xml"/>
   <vehicles file="vehicles.xml"/>
   <sectors>
     <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
@@ -44,13 +42,11 @@ Wartości atrybutów są tekstem:
 |---|---|---|
 | `<scenery format="1">` | Korzeń, wersja formatu. | Wymagane |
 | `<meta>` | Metadane: tytuł, autorzy, tagi `<tag k="..." v="..."/>`. | Wymagane |
-| `<tracks file>` | Tory całego świata. Może wystąpić wiele razy. Inline: węzły `<track>`. **DRAFT** | Opcjonalne |
-| `<tractions file>` | Trakcja całego świata i jej zasilanie. Może wystąpić wiele razy. Inline: węzły `<traction>` i `<power_source>`. **DRAFT** | Opcjonalne |
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |
 | `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane |
 | `<sector id file>` | Sektor siatki świata (`id`) i jego plik. Inline: zawartość pliku sektora. | — |
 
-Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same węzły co wersja inline.
+Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same węzły co wersja inline.
 
 ## 3. Plik sektora
 
@@ -81,6 +77,7 @@ Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej
 | `<biome>` | Biom sektora: plik tekstury i kanał tekstury. **DRAFT** |
 | `<model>` | Instancja modelu (4.2). |
 | `<road>`, `<platform>`, `<water>` | Elementy sektora budowane z ich parametrów (4.3). |
+| `<tracks>`, `<roads>`, `<rivers>`, `<tractions>` | Kolej sektora (4.4). |
 
 Element leżący w kilku sektorach, na przykład droga, jezioro albo budynek przecięte granicą sektora, występuje w pliku każdego z tych sektorów z tymi samymi atrybutami. Dzięki temu każdy sektor buduje się bez czytania sąsiadów.
 
@@ -127,6 +124,37 @@ Pozostałe atrybuty elementu `<road>`, `<platform>` albo `<water>` to wspólne p
 | `road` | drogi, ścieżki, skrzyżowania, ronda, miejsca postoju, parkingi, place | `highway`, `surface`, `width`, `lanes`, `lanes_forward`, `lanes_backward`, `maxspeed`, `direction` (`BOTH`, `FORWARD`, `BACKWARD`, `ALTERNATING`), `sidewalk` i `parking` (`NONE`, `BOTH`, `LEFT`, `RIGHT`), `parking_orientation`, `footway`, `designated`, `segregated`, `bridge`, `bridge_structure`, `tunnel` (`NONE`, `YES`, `BUILDING_PASSAGE`, `CULVERT`), `layer` |
 | `platform` | perony, zadaszenia peronów, stacje, nastawnie | perony: `width`, `height`, `sheltered`; zadaszenia: `height`, `min_height`, `min_level`; stacje i nastawnie: `name`, `ref` |
 | `water` | obszary wodne | `landuse`, `natural`, `water`, `surface` |
+
+### 4.4. Kolej
+
+Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których środek leży w sektorze, w układzie świata, w kontenerze dla każdego grafu, w którym tory się łączą: `<tracks>` (szyny), `<roads>`, `<rivers>`, oraz `<tractions>`. Tag elementu to jego rodzaj; atrybuty to zapisywane właściwości klas rdzenia (`TrackData`, `TractionData`, `PowerSourceData` libreloaded) różne od domyślnych; `id` jest zapisywane zawsze.
+
+```xml
+<tracks>
+  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3">
+    <curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
+  </track>
+  <switch id="sw500004719">
+    <curve p1="-1133.623 219.094 2020.902" p2="-1120.719 218.62 1989.446"/>
+    <curve p1="-1133.623 219.094 2020.902" c1="4.302 0 -10.487" c2="-3.499 0 10.781" p2="-1121.917 218.622 1988.99"/>
+  </switch>
+</tracks>
+<tractions>
+  <traction id="..." power_supply_name="PL92-E0521-N0231.catenary.power" contact_p1="..." contact_p2="..."/>
+  <power_source id="PL92-E0521-N0231.catenary.power" position="..."/>
+</tractions>
+```
+
+| Element | Znaczenie |
+|---|---|
+| `<tracks>` | Graf szynowy: `<track>` (zwykły tor), `<switch>`, `<turn>`, `<table>`. |
+| `<roads>` | Graf drogowy: `<road>`, `<crossing>` (skrzyżowanie dróg). |
+| `<rivers>` | Graf wodny: `<river>`, `<tributary>`. |
+| `<curve>` toru | Krzywa Béziera trzeciego stopnia: końce `p1`, `p2`, uchwyty `c1`, `c2` względem nich, `roll1`, `roll2`, `radius`. Pierwsza to tor zasadniczy, kolejne to odgałęzienia po kolei (rozjazd: zwrotny); strona rozjazdu wynika z geometrii krzywych. |
+| `<traction id>` | Przęsło trakcji: końce przewodu jezdnego i nośnego, przewody, źródło zasilania (`power_supply_name`, `id` elementu `<power_source>`), przęsło obok (`parallel`). |
+| `<power_source id>` | Źródło zasilania: gdzie stoi, napięcie, prąd i zabezpieczenia. |
+
+Tory łączą się tam, gdzie spotykają się ich końce (w granicach 2 cm), tylko w swoim grafie; tor przecięty granicą sektora kończy się na granicy w każdym sektorze. Narzędzie generujące buduje kolej sektora z danych źródłowych; dane gry sektora powstają z pliku.
 
 ## 5. `<param>`
 
