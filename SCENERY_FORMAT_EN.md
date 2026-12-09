@@ -58,6 +58,7 @@ A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same
 <?xml version="1.0" encoding="utf-8"?>
 <sector id="PL92-E0521-N0231">
   <models file="sectors/PL92-E0521-N0231.glb"/>
+  <models file="sectors/PL92-E0521-N0231.fences.glb" asset="maszyna:ogrodzenia/plot1.t3d"/>
   <terrain .../>
   <biome .../>
   <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
@@ -75,6 +76,7 @@ A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same
 | Element | Meaning |
 |---|---|
 | `<models file>` | A models file of the sector (6), bound to it: the models generated in it. At least one. |
+| `<models file asset>` | A placements file of the sector (6.1): models of a line or an area (fences, a square's benches), `asset` the most of them stand. |
 | `<terrain>` | The sector's terrain: its heightmap file and its painting. **DRAFT** |
 | `<biome>` | The sector's biome: its texture file and the texture's channel. **DRAFT** |
 | `<model>` | An instance of a model (4.2). |
@@ -99,10 +101,10 @@ A model is any asset placed in the scenery: a building, a tree, a lamp, a bench.
 
 | Attribute | Meaning | Requirement |
 |---|---|---|
-| `asset` | The asset: `<pack>:<path>` - the data pack's id and the asset's path in it (`base:nature/tree1`, `0234-1233-122-122:platform/bin`). Without it the model is generated from its source data and its mesh is in the sector's models file (6). **DRAFT** | Optional |
+| `asset` | The asset: `<pack>:<path>` - the data pack's id and the asset's path in it (`base:nature/tree1`, `0234-1233-122-122:platform/bin`), or a model of MaSzyna's by its path, `maszyna:<path>`. Without it the model is generated from its source data and its mesh is in the sector's models file (6). | Optional |
+| `painting` | The asset's painting: a MaSzyna model's skins, `|` between them. | Optional |
 | `position` | Where the model stands, `x y z` in metres, in the world's frame: its origin (a generated model's: the middle of its footprint on its ground). Default: where it was generated. | Optional |
 | `rotation` | Its rotation about its origin, `x y z` in degrees. Default `0 0 0`. | Optional |
-| `painting` | The asset's painting. **DRAFT** | Optional |
 | `visible` | `false`: hidden, kept in the scenery. **DRAFT** | Optional |
 
 Every other value of a model is a `<param>` (5): a generated model's are its source data's (OSM's vocabulary), a prefab's are its script's parameters. A parameter the model does not give takes its value from the source data or the asset.
@@ -147,6 +149,12 @@ A model's value other than its own attributes (4.2), and a built element's param
 - a sector of no generated model has a file of the root node alone.
 
 A tool draws a model as its mesh placed by its `position` and `rotation`; a game takes the scenery's export, in which the models are baked into the sectors' data.
+
+A model the source data stands as an asset (a lamp, a tree, a pole, a bench, a platform's canopy) is a `<model asset>` of its own, written out whole: the generating tool adds the ones a sector's file does not have and keeps the ones it has as they are. Its `id` is its element's; an element of several such models gives the next ones `#1`, `#2`...
+
+### 6.1. A sector's placements file
+
+The models of a line or an area - a fence's spans, a square's planters - stand in a placements file of their kind, `sectors/<id>.<kind>.glb`, bound by `<models file asset>`: a glTF node each, of no mesh, at the model's place and turn in the sector's own coordinates; its `extras` have `source`, its `asset` when it is not the file's, its `painting`. The file is generated whole with its element; it holds no change of its own.
 
 ## 7. Writing
 

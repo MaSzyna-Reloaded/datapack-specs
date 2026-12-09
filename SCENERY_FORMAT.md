@@ -58,6 +58,7 @@ Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej
 <?xml version="1.0" encoding="utf-8"?>
 <sector id="PL92-E0521-N0231">
   <models file="sectors/PL92-E0521-N0231.glb"/>
+  <models file="sectors/PL92-E0521-N0231.fences.glb" asset="maszyna:ogrodzenia/plot1.t3d"/>
   <terrain .../>
   <biome .../>
   <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
@@ -75,6 +76,7 @@ Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej
 | Element | Znaczenie |
 |---|---|
 | `<models file>` | Plik modeli sektora (6), związany z nim: modele w nim wygenerowane. Co najmniej jeden. |
+| `<models file asset>` | Plik rozstawienia sektora (6.1): modele linii albo obszaru (płoty, ławki placu), `asset` - ten, którego jest najwięcej. |
 | `<terrain>` | Teren sektora: plik heightmapy i jego malowanie. **DRAFT** |
 | `<biome>` | Biom sektora: plik tekstury i kanał tekstury. **DRAFT** |
 | `<model>` | Instancja modelu (4.2). |
@@ -99,10 +101,10 @@ Model to dowolny asset postawiony w scenerii: budynek, drzewo, latarnia, ławka.
 
 | Atrybut | Znaczenie | Wymaganie |
 |---|---|---|
-| `asset` | Asset: `<pakiet>:<ścieżka>` - id pakietu danych i ścieżka assetu w nim (`base:nature/tree1`, `0234-1233-122-122:platform/bin`). Bez niego model jest generowany z danych źródłowych, a jego mesh jest w pliku modeli sektora (6). **DRAFT** | Opcjonalne |
+| `asset` | Asset: `<pakiet>:<ścieżka>` - id pakietu danych i ścieżka assetu w nim (`base:nature/tree1`, `0234-1233-122-122:platform/bin`), albo model MaSzyny po swojej ścieżce, `maszyna:<ścieżka>`. Bez niego model jest generowany z danych źródłowych, a jego mesh jest w pliku modeli sektora (6). | Opcjonalne |
 | `position` | Gdzie stoi model, `x y z` w metrach, w układzie świata: jego początek (modelu generowanego: środek obrysu na jego gruncie). Domyślnie: tam, gdzie został wygenerowany. | Opcjonalne |
 | `rotation` | Obrót wokół początku, `x y z` w stopniach. Domyślnie `0 0 0`. | Opcjonalne |
-| `painting` | Malowanie assetu. **DRAFT** | Opcjonalne |
+| `painting` | Malowanie assetu: skiny modelu MaSzyny, rozdzielone `|`. | Opcjonalne |
 | `visible` | `false`: ukryty, zostaje w scenerii. **DRAFT** | Opcjonalne |
 
 Każda inna wartość modelu jest `<param>` (5): modelu generowanego to dane źródłowe (słownik OSM), prefabu to parametry jego skryptu. Parametr, którego model nie podaje, ma wartość z danych źródłowych albo z assetu.
@@ -147,6 +149,12 @@ Wartość modelu inna niż jego własne atrybuty (4.2) i parametr elementu budow
 - sektor bez wygenerowanych modeli ma plik z samym węzłem głównym.
 
 Narzędzie rysuje model jako jego mesh ustawiony według `position` i `rotation`; gra dostaje eksport scenerii, w którym modele są wypieczone w dane sektorów.
+
+Model, który dane źródłowe stawiają jako asset (latarnia, drzewo, słup, ławka, wiata peronu), jest osobnym `<model asset>`, zapisanym w całości: narzędzie generujące dopisuje te, których plik sektora nie ma, a te, które ma, zostawia bez zmian. Jego `id` to id jego elementu; element z kilkoma takimi modelami daje kolejnym `#1`, `#2`...
+
+### 6.1. Plik rozstawienia sektora
+
+Modele linii albo obszaru - przęsła płotu, donice placu - stoją w pliku rozstawienia swojego rodzaju, `sectors/<id>.<rodzaj>.glb`, wiązanym przez `<models file asset>`: węzeł glTF na każdy, bez meshu, w miejscu i obrocie modelu we własnych współrzędnych sektora; jego `extras` mają `source`, jego `asset`, gdy nie jest assetem pliku, i jego `painting`. Plik jest generowany w całości ze swoim elementem; nie trzyma własnych zmian.
 
 ## 7. Zapis
 
