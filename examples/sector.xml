@@ -20,14 +20,19 @@
 	<platforms>
 		<platform id="osm:way/286068796" removed="true"/>
 	</platforms>
-	<tracks>
-		<track id="PL92-E0521-N0231.rail.osm:way/77#0:3">
+	<tracks ref="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A.">
+		<track id="PL92-E0521-N0231.rail.osm:way/77#0:3" speed_limit="100" structure="bridge">
 			<curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
 		</track>
 		<switch id="sw500004719" width="1.435">
 			<curve p1="-1133.623 219.094 2020.902" p2="-1120.719 218.62 1989.446"/>
 			<curve p1="-1133.623 219.094 2020.902" c1="4.302 0 -10.487" c2="-3.499 0 10.781" p2="-1121.917 218.622 1988.99"/>
 		</switch>
+	</tracks>
+	<tracks>
+		<track id="PL92-E0521-N0231.rail.osm:way/81#0:0">
+			<curve p1="-1120.719 218.62 1989.446" p2="-1110.2 218.5 1960.0"/>
+		</track>
 	</tracks>
 	<tractions>
 		<traction id="PL92-E0521-N0231.catenary.span#0" power_supply_name="PL92-E0521-N0231.catenary.power" contact_p1="1024.0 257.109 -150.057" contact_p2="987.891 256.978 -113.58"/>
