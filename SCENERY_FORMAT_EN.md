@@ -35,7 +35,7 @@ Attribute values are text:
   <tractions file="traction.xml"/>
   <vehicles file="vehicles.xml"/>
   <sectors>
-    <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
+    <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml" models="sectors/PL92-E0521-N0231.glb"/>
   </sectors>
 </scenery>
 ```
@@ -47,8 +47,8 @@ Attribute values are text:
 | `<tracks file>` | The world's tracks. May occur many times. Inline: `<track>` nodes. **DRAFT** | Optional |
 | `<tractions file>` | The world's traction and its power supply. May occur many times. Inline: `<traction>` and `<power_source>` nodes. **DRAFT** | Optional |
 | `<vehicles file>` | Vehicles and trainsets. May occur many times. Inline: `<vehicle>` and `<trainset>` nodes. **DRAFT** | Optional |
-| `<sectors>` | The sectors that have data of their own. | Optional |
-| `<sector id file>` | A sector of the world's grid (`id`) and its file. Inline: the sector file's content. | — |
+| `<sectors>` | Every sector of the scenery: the list of which sectors it has. | Required |
+| `<sector id file models>` | A sector of the world's grid (`id`), its file and its models file (6). Inline: the sector file's content. | — |
 
 A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same name and holds the same nodes as the inline form.
 
@@ -80,7 +80,7 @@ A file named by `<tracks>`, `<tractions>` or `<vehicles>` has a root of the same
 
 An element lying in several sectors, such as a road, a lake or a building cut by a sector's edge, appears in the file of each of those sectors with the same attributes. Each sector is then built without reading its neighbours.
 
-Beside its file, a sector may have its **models file**, `sectors/<id>.glb` (6).
+Beside its file, a sector has its **models file**, `sectors/<id>.glb` (6).
 
 ## 4. A sector's elements
 
@@ -138,9 +138,11 @@ A model's value other than its own attributes (4.2), and a built element's param
 
 `sectors/<id>.glb` holds the meshes of the models generated in the sector from the source data (those without `asset`), in glTF 2.0:
 
-- a node for each model, at its origin in the sector's own coordinates (from the sector's corner), holding its mesh; the node's `extras` have `source`, the model's `id`;
+- a node for each model, at its frame in the sector's own coordinates (from the sector's corner) - its origin and its turn: a building's footprint's middle on its ground, turned so the footprint's axis is its +Z - holding its mesh in that frame; the node's `extras` have `source`, the model's `id`; a model's `position` and `rotation`, when not given, are its node's;
+- a building with parts is one model, its parts in its mesh, under the building's `id`;
 - a mesh's primitive for each page of the scenery's atlas it is laid on; the material's `extras` have `page`, the page's path - the file embeds no texture;
-- a model cut by a sector's edge has its piece in the models file of each of its sectors, under the same `id`.
+- a model cut by a sector's edge has its piece in the models file of each of its sectors, under the same `id`;
+- a sector of no generated model has a file of the root node alone.
 
 A tool draws a model as its mesh placed by its `position` and `rotation`; a game takes the scenery's export, in which the models are baked into the sectors' data.
 
@@ -148,9 +150,10 @@ A tool draws a model as its mesh placed by its `position` and `rotation`; a game
 
 A tool writing a scenery behaves deterministically:
 
-- the first change of an element in a sector creates the sector's file (`sectors/<id>.xml` by default) and adds a `<sector>` to `scenery.xml`;
+- every sector of the scenery has its `<sector>` in `scenery.xml`, its file (`sectors/<id>.xml` by default; of no change an empty `<sector id="..."/>`) and its models file;
 - an existing sector keeps the file the index names;
-- a sector left with nothing to write loses its file and its entry in the index;
+- a sector the scenery no longer has loses its files and its entry in the index;
+- a file of the sectors' folder the index does not name, and a file the index names that is missing, are errors a tool reports;
 - an element is written in the file of every sector holding a piece of it;
 - an element's attributes after `id` are written in alphabetical order;
 - a file whose content has not changed is not written again.

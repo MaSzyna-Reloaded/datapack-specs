@@ -35,7 +35,7 @@ Wartości atrybutów są tekstem:
   <tractions file="traction.xml"/>
   <vehicles file="vehicles.xml"/>
   <sectors>
-    <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
+    <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml" models="sectors/PL92-E0521-N0231.glb"/>
   </sectors>
 </scenery>
 ```
@@ -47,8 +47,8 @@ Wartości atrybutów są tekstem:
 | `<tracks file>` | Tory całego świata. Może wystąpić wiele razy. Inline: węzły `<track>`. **DRAFT** | Opcjonalne |
 | `<tractions file>` | Trakcja całego świata i jej zasilanie. Może wystąpić wiele razy. Inline: węzły `<traction>` i `<power_source>`. **DRAFT** | Opcjonalne |
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |
-| `<sectors>` | Lista sektorów, które mają własne dane. | Opcjonalne |
-| `<sector id file>` | Sektor siatki świata (`id`) i jego plik. Inline: zawartość pliku sektora. | — |
+| `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane |
+| `<sector id file models>` | Sektor siatki świata (`id`), jego plik i jego plik modeli (6). Inline: zawartość pliku sektora. | — |
 
 Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same węzły co wersja inline.
 
@@ -80,7 +80,7 @@ Plik wskazany przez `<tracks>`, `<tractions>` albo `<vehicles>` ma korzeń o tej
 
 Element leżący w kilku sektorach, na przykład droga, jezioro albo budynek przecięte granicą sektora, występuje w pliku każdego z tych sektorów z tymi samymi atrybutami. Dzięki temu każdy sektor buduje się bez czytania sąsiadów.
 
-Obok swojego pliku sektor może mieć **plik modeli**, `sectors/<id>.glb` (6).
+Obok swojego pliku sektor ma **plik modeli**, `sectors/<id>.glb` (6).
 
 ## 4. Elementy sektora
 
@@ -138,9 +138,11 @@ Wartość modelu inna niż jego własne atrybuty (4.2) i parametr elementu budow
 
 `sectors/<id>.glb` zawiera meshe modeli wygenerowanych w sektorze z danych źródłowych (tych bez `asset`), w glTF 2.0:
 
-- węzeł dla każdego modelu, w jego początku we własnych współrzędnych sektora (od narożnika sektora), z jego meshem; `extras` węzła mają `source`, czyli `id` modelu;
+- węzeł dla każdego modelu, w jego układzie we własnych współrzędnych sektora (od narożnika sektora) - jego początek i obrót: środek obrysu budynku na gruncie, obrócony tak, że oś obrysu jest jego +Z - z jego meshem w tym układzie; `extras` węzła mają `source`, czyli `id` modelu; `position` i `rotation` modelu, gdy nie są podane, są węzła;
+- budynek z częściami jest jednym modelem, z częściami w swoim meshu, pod `id` budynku;
 - prymityw meshu dla każdej strony atlasu scenerii, na której model leży; `extras` materiału mają `page`, czyli ścieżkę strony - plik nie osadza żadnej tekstury;
-- model przecięty granicą sektora ma fragment w pliku modeli każdego swojego sektora, pod tym samym `id`.
+- model przecięty granicą sektora ma fragment w pliku modeli każdego swojego sektora, pod tym samym `id`;
+- sektor bez wygenerowanych modeli ma plik z samym węzłem głównym.
 
 Narzędzie rysuje model jako jego mesh ustawiony według `position` i `rotation`; gra dostaje eksport scenerii, w którym modele są wypieczone w dane sektorów.
 
@@ -148,9 +150,10 @@ Narzędzie rysuje model jako jego mesh ustawiony według `position` i `rotation`
 
 Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 
-- pierwsza zmiana elementu w sektorze tworzy plik sektora (domyślnie `sectors/<id>.xml`) i dopisuje `<sector>` do `scenery.xml`;
+- każdy sektor scenerii ma swój `<sector>` w `scenery.xml`, swój plik (domyślnie `sectors/<id>.xml`; bez zmian pusty `<sector id="..."/>`) i swój plik modeli;
 - istniejący sektor zachowuje plik wskazany w spisie;
-- sektor, w którym nie zostało nic do zapisania, traci swój plik i wpis w spisie;
+- sektor, którego sceneria już nie ma, traci swoje pliki i wpis w spisie;
+- plik w folderze sektorów, którego spis nie wskazuje, i brakujący plik wskazany w spisie to błędy, które narzędzie zgłasza;
 - element jest zapisany w pliku każdego sektora, w którym leży jego fragment;
 - atrybuty elementu po `id` są zapisywane w kolejności alfabetycznej;
 - plik, którego treść się nie zmieniła, nie jest zapisywany ponownie.
