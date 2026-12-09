@@ -1,11 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The types the descriptions share: an object's (asset.xsd) and a scenery's (scenery.xsd) - texts,
-  names, epochs and the metadata of authors, rights and tags. Format 1.
+  names, booleans, numbers and vectors, paths, epochs and the metadata of authors, rights and tags.
+  Format 1.
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="unqualified">
 
   <xs:simpleType name="text">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="bool">
+    <xs:restriction base="xs:boolean">
+      <xs:pattern value="true|false"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="doubleList">
+    <xs:list itemType="xs:double"/>
+  </xs:simpleType>
+
+  <!-- x y z: a position [m], a rotation [deg], a vector -->
+  <xs:simpleType name="vec3">
+    <xs:restriction base="doubleList">
+      <xs:length value="3"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- A path of a file, relative to the description's folder (or the sources directory) -->
+  <xs:simpleType name="filePath">
     <xs:restriction base="xs:string">
       <xs:minLength value="1"/>
     </xs:restriction>
