@@ -35,6 +35,9 @@ Wartości atrybutów są tekstem:
     <railway id="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A."/>
   </railways>
   <vehicles file="vehicles.xml"/>
+  <terrain>
+    <far file="far/0520_0230.glb" sectors="0521_0231"/>
+  </terrain>
   <sectors>
     <sector id="0521_0231" file="sectors/0521_0231.xml"/>
   </sectors>
@@ -47,6 +50,8 @@ Wartości atrybutów są tekstem:
 | `<meta>` | Metadane opisu obiektu ([ASSET_FORMAT.md](ASSET_FORMAT.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, powtarzany `<author name email roles/>` i powtarzany `<tag k v/>`. | Wymagane |
 | `<railways>` | Linie kolejowe, do których odwołują się tory sektorów (atrybut `railway` toru, 4.4): `<railway id name operator/>`. Definicja linii, nie jej zasięgu: sceneria z fragmentem linii ma ją całą. | Opcjonalne |
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |
+| `<terrain>` | Teren poza sektorami: dalekie tereny bloków sektorów (6.4). | Opcjonalne |
+| `<far file sectors>` | Dalekie tereny jednego bloku sektorów: plik `far/<nazwa>.glb` (6.4) i id sektorów, które blok obejmuje, oddzielone spacjami - wprost, bo id sektora może być dowolnym napisem bez spacji. Jeden `<far>` na blok. | Opcjonalne, wiele razy |
 | `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane, chyba że sceneria nie ma jeszcze sektora |
 | `<sector id file>` | Sektor siatki świata (`id`) i jego plik. Inline: zawartość pliku sektora. | — |
 
@@ -247,6 +252,10 @@ Pliki terenu sektora leżą w katalogu scenerii i wiąże je `<terrain>` (4.6):
 - `sectors/<id>.repainting.png` (opcjonalny): PNG RGBA8; R = 255 tam, gdzie ręcznie nic nie namalowano. Rysowane malowanie to `painting`, na którego pikselach o R różnym od 255 leżą R, G i B z `repainting`; kanał A (flagi) zawsze z `painting` - w `repainting` nieużywany (0).
 
 Wszystkie obrazy mają północ u góry i wschód w prawo; piksel (0,0) to narożnik północno-zachodni. 1 px = 1 m, a bok obrazu to rozmiar sektora: 1024 px.
+
+### 6.4. Dalekie tereny
+
+`far/<nazwa>.glb`, wiązany przez `<far file>` (2), to siatka terenu bloku sektorów widziana z daleka: uproszczona siatka wysokości w układzie świata (6.3), w metrach. Kolor i normalne gruntu są w dwóch mapach osadzonych w pliku - tekstury glTF są w nim, nie w osobnych plikach. Sektory bloku wymienia `sectors`. Plik jest wyliczony w całości z terenu tych sektorów i nie trzyma własnych zmian.
 
 ## 7. Zapis
 

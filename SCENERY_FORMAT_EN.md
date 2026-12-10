@@ -35,6 +35,9 @@ Attribute values are text:
     <railway id="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A."/>
   </railways>
   <vehicles file="vehicles.xml"/>
+  <terrain>
+    <far file="far/0520_0230.glb" sectors="0521_0231"/>
+  </terrain>
   <sectors>
     <sector id="0521_0231" file="sectors/0521_0231.xml"/>
   </sectors>
@@ -47,6 +50,8 @@ Attribute values are text:
 | `<meta>` | The metadata of the object's description ([ASSET_FORMAT_EN.md](ASSET_FORMAT_EN.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, `<author name email roles/>` repeated and `<tag k v/>` repeated. | Required |
 | `<railways>` | The railway lines the sectors' tracks name (a track's `railway` attribute, 4.4): `<railway id name operator/>`. A line's definition, not its reach: a scenery of a piece of a line holds it whole. | Optional |
 | `<vehicles file>` | Vehicles and trainsets. May occur many times. Inline: `<vehicle>` and `<trainset>` nodes. **DRAFT** | Optional |
+| `<terrain>` | The terrain outside the sectors: the far terrain of the blocks of sectors (6.4). | Optional |
+| `<far file sectors>` | The far terrain of one block of sectors: its file `far/<name>.glb` (6.4) and the ids of the sectors the block holds, separated by spaces - explicitly, as a sector's id may be any text without a space. One `<far>` per block. | Optional, many |
 | `<sectors>` | Every sector of the scenery: the list of which sectors it has. | Required, unless the scenery has no sector yet |
 | `<sector id file>` | A sector of the world's grid (`id`) and its file. Inline: the sector file's content. | — |
 
@@ -247,6 +252,10 @@ A sector's terrain files lie in the scenery's folder, bound by `<terrain>` (4.6)
 - `sectors/<id>.repainting.png` (optional): PNG RGBA8; R = 255 where the hand painted nothing. The drawn painting is `painting`, its pixels whose R is not 255 taking R, G and B from `repainting`; the flags (A) are always `painting`'s - `repainting`'s A is unused (0).
 
 All images have north up and east to the right; pixel (0,0) is the north-west corner. 1 px = 1 m, and a side of the image is the sector's size: 1024 px.
+
+### 6.4. Far terrain
+
+`far/<name>.glb`, bound by `<far file>` (2), is the mesh of a block of sectors' terrain seen from afar: a simplified height mesh in the world's frame (6.3), in metres. The ground's colour and normals are in two maps embedded in the file - the glTF's textures are in it, not in separate files. The block's sectors are listed by `sectors`. The file is derived whole from the terrain of those sectors and holds no changes of its own.
 
 ## 7. Writing
 

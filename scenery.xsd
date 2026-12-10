@@ -27,6 +27,11 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- The sectors a block's far terrain covers: their ids, separated by spaces -->
+  <xs:simpleType name="sectorIds">
+    <xs:list itemType="sectorId"/>
+  </xs:simpleType>
+
   <!-- An asset: <pack>:<path>, maszyna:<path> a model of MaSzyna's -->
   <xs:simpleType name="assetRef">
     <xs:restriction base="xs:string">
@@ -68,6 +73,19 @@
               <xs:any processContents="skip" minOccurs="0" maxOccurs="unbounded"/>
             </xs:sequence>
             <xs:attribute name="file" type="filePath"/>
+          </xs:complexType>
+        </xs:element>
+        <!-- The far terrain (6.4): a block of sectors' far mesh, its file and the ids of the sectors it covers -->
+        <xs:element name="terrain" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="far" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="file" type="filePath" use="required"/>
+                  <xs:attribute name="sectors" type="sectorIds" use="required"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
           </xs:complexType>
         </xs:element>
         <xs:element name="sectors" minOccurs="0">
