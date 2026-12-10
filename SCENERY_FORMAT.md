@@ -35,6 +35,9 @@ Wartości atrybutów są tekstem:
     <railway id="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A."/>
   </railways>
   <vehicles file="vehicles.xml"/>
+  <terrain>
+    <far file="far/0520_0230.glb" sectors="0521_0231"/>
+  </terrain>
   <sectors>
     <sector id="0521_0231" file="sectors/0521_0231.xml"/>
   </sectors>
@@ -47,6 +50,8 @@ Wartości atrybutów są tekstem:
 | `<meta>` | Metadane opisu obiektu ([ASSET_FORMAT.md](ASSET_FORMAT.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, powtarzany `<author name email roles/>` i powtarzany `<tag k v/>`. | Wymagane |
 | `<railways>` | Linie kolejowe, do których odwołują się tory sektorów (atrybut `railway` toru, 4.4): `<railway id name operator/>`. Definicja linii, nie jej zasięgu: sceneria z fragmentem linii ma ją całą. | Opcjonalne |
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |
+| `<terrain>` | Teren poza sektorami: dalekie tereny bloków sektorów (6.4). | Opcjonalne |
+| `<far file sectors>` | Dalekie tereny jednego bloku sektorów: plik `far/<nazwa>.glb` (6.4) i id sektorów, które blok obejmuje, oddzielone spacjami - wprost, bo id sektora może być dowolnym napisem bez spacji. Jeden `<far>` na blok. | Opcjonalne, wiele razy |
 | `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane, chyba że sceneria nie ma jeszcze sektora |
 | `<sector id file>` | Sektor siatki świata (`id`) i jego plik. Inline: zawartość pliku sektora. | — |
 
@@ -82,6 +87,12 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
   <waters>...</waters>
   <tracks>...</tracks>
   <traction>...</traction>
+  <terrain>
+    <heightmap file="sectors/0521_0231.heightmap.exr" height_scale="1"/>
+    <sculpting file="sectors/0521_0231.sculpting.exr"/>
+    <painting file="sectors/0521_0231.painting.png"/>
+    <repainting file="sectors/0521_0231.repainting.png"/>
+  </terrain>
 </sector>
 ```
 
@@ -93,8 +104,8 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
 | `<roads file>` | Drogi i skrzyżowania sektora (4.5); `file` - ich mesh, wypalony z nich (6.2). |
 | `<platforms>`, `<waters>` | Elementy sektora budowane z ich parametrów: po jednym `<platform>`, `<water>` (4.3). |
 | `<tracks>`, `<traction>` | Kolej sektora (4.4). |
-| `<terrain>` | Teren sektora: plik heightmapy i jego malowanie. **DRAFT** |
-| `<biome>` | Biom sektora: plik tekstury i kanał tekstury. **DRAFT** |
+| `<terrain>` | Teren sektora: heightmapa, zmiany ręczne do niej dołożone i malowanie (4.6). |
+| `<biomes>` | Maski biomów sektora: jeden `<biome>` na każdy bióm namalowany na jego gruncie (4.7). |
 
 Każdy rodzaj elementu stoi w swoim kontenerze, w kolejności jak wyżej; kontener bez elementów jest pomijany.
 
@@ -191,6 +202,25 @@ Drogi sektora i ich skrzyżowania stoją w `<roads>`, zapisane w całości, w uk
 
 Nawierzchnia skrzyżowania to końce ramion połączone zaokrąglonymi narożnikami; drogi są rysowane do jej brzegu, a boki narożników łączą boki ramion: pobocza z liniami krawędziowymi, chodniki z krawężnikami. Linie na jezdni nie są zapisywane: mesh rysuje je z przekroju drogi - przerywane między pasami jednego kierunku, `centre_line` między kierunkami, krawędziowe przy poboczach (na skrzyżowaniu biegną wzdłuż narożników), kreski liczone wzdłuż całej drogi.
 
+### 4.6. Teren
+
+Teren sektora stoi w `<terrain>`: jego heightmapa, zmiany ręczne dołożone do niej i malowanie. Pliki są w układzie świata (6.3).
+
+| Element | Znaczenie |
+|---|---|
+| `<heightmap file height_scale>` | Heightmapa sektora. Wysokość terenu nad poziomem morza [m] to wartość heightmapy × `height_scale`. `height_scale` - liczba dziesiętna, domyślnie `1`. |
+| `<sculpting file>` | Opcjonalny. Zmiany ręczne dołożone do terenu zbudowanego: wysokości w metrach dodawane do heightmapy (po `height_scale`), zachowane przy ponownym zbudowaniu. Rysowany teren = heightmapa × `height_scale` + sculpting. |
+| `<painting file>` | Malowanie terenu zbudowanego: tekstury i flagi każdego piksela (6.3). |
+| `<repainting file>` | Opcjonalny. Ręczne malowanie terenu dołożone do `<painting>`: piksele, które ręcznie namalowano; zachowane przy ponownym zbudowaniu (6.3). |
+
+### 4.7. Biomy
+
+Maski biomów sektora stoją w `<biomes>`: jeden `<biome>` na każdy bióm namalowany na gruncie sektora. Bióm bez maski w sektorze nic tam nie rośnie; sektor bez `<biomes>` nie rośnie żadnego bioma.
+
+| Element | Znaczenie |
+|---|---|
+| `<biome id file>` | Maska biomu `id` - biomu sceny, zdefiniowanego poza tym formatem (dane budowania sceny): jej PNG (6.5). |
+
 ## 5. `<param>`
 
 Wartość modelu inna niż jego własne atrybuty (4.2) i parametr elementu budowanego spoza schematu jego rodzaju zapisuje się jako `<param name="..." value="..."/>` wewnątrz elementu.
@@ -221,6 +251,26 @@ Modele linii albo obszaru - przęsła płotu, donice placu - stoją w pliku rozs
 
 `sectors/<id>.roads.glb`, wiązany przez `<roads file>`, to mesh dróg i skrzyżowań sektora wypalony z jego `<roads>` (4.5): jezdnie, pobocza, nawierzchnie skrzyżowań, linie. Węzeł glTF na każdy kwadrat 128 m sektora, który ma coś z dróg, w jego własnych współrzędnych; prymityw na stronę atlasu dróg scenerii, `extras` materiału mają `page`, czyli ścieżkę strony - plik nie osadza żadnej tekstury. Plik jest wypalany w całości przy każdej zmianie dróg sektora; nie trzyma własnych zmian.
 
+### 6.3. Pliki terenu sektora
+
+Pliki terenu sektora leżą w katalogu scenerii i wiąże je `<terrain>` (4.6):
+
+- `sectors/<id>.heightmap.exr` i `sectors/<id>.sculpting.exr`: OpenEXR, linie skanowane, jeden kanał 32-bitowy float o nazwie `Y`, kompresja ZIP (bezstratna);
+- `sectors/<id>.painting.png`: PNG RGBA8. R - id tekstury bazowej, G - id nakładki, B - mieszanie (blend), A - flagi: bit 0 dziura, bit 1 nawigacja, bit 2 autoshader. Id tekstur są id z atlasu terenu scenerii.
+- `sectors/<id>.repainting.png` (opcjonalny): PNG RGBA8; R = 255 tam, gdzie ręcznie nic nie namalowano. Rysowane malowanie to `painting`, na którego pikselach o R różnym od 255 leżą R, G i B z `repainting`; kanał A (flagi) zawsze z `painting` - w `repainting` nieużywany (0).
+
+Wszystkie obrazy mają północ u góry i wschód w prawo; piksel (0,0) to narożnik północno-zachodni. 1 px = 1 m, a bok obrazu to rozmiar sektora: 1024 px.
+
+### 6.4. Dalekie tereny
+
+`far/<nazwa>.glb`, wiązany przez `<far file>` (2), to siatka terenu bloku sektorów widziana z daleka: uproszczona siatka wysokości w układzie świata (6.3), w metrach. Kolor i normalne gruntu są w dwóch mapach osadzonych w pliku - tekstury glTF są w nim, nie w osobnych plikach. Sektory bloku wymienia `sectors`. Plik jest wyliczony w całości z terenu tych sektorów i nie trzyma własnych zmian.
+
+### 6.5. Maski biomów sektora
+
+`sectors/<id>.biome.<biome id>.png`, wiązany przez `<biome id file>` (4.7), to maska jednego biomu: PNG w skali szarości, 8 bitów na piksel, o boku w pikselach równym rozmiarowi sektora w metrach (1024 px dla sektora 1024 m): piksel co 1 m nad kwadratem sektora, północ u góry i wschód w prawo jak obrazy terenu, na tej samej siatce co malowanie (6.3). Wartość piksela to gęstość biomu, 0 do 255: szansa, że instancja biomu wyrośnie na pikselu; 0 to nic nie rośnie. Każdy biom ma własny kanał na piksel, więc drzewa, trawa i kwiaty malowane są niezależnie na tym samym gruncie.
+
+Maska biomu bez gęstości (wszystkie piksele są 0) nie jest zapisywana: jej plik i `<biome>` znikają.
+
 ## 7. Zapis
 
 Narzędzie zapisujące scenerię zachowuje się deterministycznie:
@@ -232,7 +282,11 @@ Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 - element jest zapisany w pliku każdego sektora, w którym leży jego fragment;
 - atrybuty elementu po `id` są zapisywane w kolejności alfabetycznej;
 - plik zapisany przez narzędzie jest poprawny według [scenery.xsd](scenery.xsd);
-- plik, którego treść się nie zmieniła, nie jest zapisywany ponownie.
+- plik, którego treść się nie zmieniła, nie jest zapisywany ponownie;
+- sculpting, w którym są same zera, nie jest zapisywany: plik i `<sculpting>` znikają;
+- repainting, w którym nie ma żadnego namalowanego piksela, nie jest zapisywany: plik i `<repainting>` znikają;
+- maska biomu bez gęstości (wszystkie piksele są 0) nie jest zapisywana: jej plik i element `<biome>` znikają;
+- bióm usunięty z definicji sceny traci swoje maski i swoje elementy w każdym sektorze.
 
 ## 8. Przykłady
 

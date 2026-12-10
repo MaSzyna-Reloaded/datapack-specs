@@ -35,6 +35,9 @@ Attribute values are text:
     <railway id="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A."/>
   </railways>
   <vehicles file="vehicles.xml"/>
+  <terrain>
+    <far file="far/0520_0230.glb" sectors="0521_0231"/>
+  </terrain>
   <sectors>
     <sector id="0521_0231" file="sectors/0521_0231.xml"/>
   </sectors>
@@ -47,6 +50,8 @@ Attribute values are text:
 | `<meta>` | The metadata of the object's description ([ASSET_FORMAT_EN.md](ASSET_FORMAT_EN.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, `<author name email roles/>` repeated and `<tag k v/>` repeated. | Required |
 | `<railways>` | The railway lines the sectors' tracks name (a track's `railway` attribute, 4.4): `<railway id name operator/>`. A line's definition, not its reach: a scenery of a piece of a line holds it whole. | Optional |
 | `<vehicles file>` | Vehicles and trainsets. May occur many times. Inline: `<vehicle>` and `<trainset>` nodes. **DRAFT** | Optional |
+| `<terrain>` | The terrain outside the sectors: the far terrain of the blocks of sectors (6.4). | Optional |
+| `<far file sectors>` | The far terrain of one block of sectors: its file `far/<name>.glb` (6.4) and the ids of the sectors the block holds, separated by spaces - explicitly, as a sector's id may be any text without a space. One `<far>` per block. | Optional, many |
 | `<sectors>` | Every sector of the scenery: the list of which sectors it has. | Required, unless the scenery has no sector yet |
 | `<sector id file>` | A sector of the world's grid (`id`) and its file. Inline: the sector file's content. | — |
 
@@ -82,6 +87,12 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
   <waters>...</waters>
   <tracks>...</tracks>
   <traction>...</traction>
+  <terrain>
+    <heightmap file="sectors/0521_0231.heightmap.exr" height_scale="1"/>
+    <sculpting file="sectors/0521_0231.sculpting.exr"/>
+    <painting file="sectors/0521_0231.painting.png"/>
+    <repainting file="sectors/0521_0231.repainting.png"/>
+  </terrain>
 </sector>
 ```
 
@@ -93,8 +104,8 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
 | `<roads file>` | The sector's roads and junctions (4.5); `file` - their mesh, baked of them (6.2). |
 | `<platforms>`, `<waters>` | The sector's elements built from their parameters: `<platform>`, `<water>` each (4.3). |
 | `<tracks>`, `<traction>` | The sector's railway (4.4). |
-| `<terrain>` | The sector's terrain: its heightmap file and its painting. **DRAFT** |
-| `<biome>` | The sector's biome: its texture file and the texture's channel. **DRAFT** |
+| `<terrain>` | The sector's terrain: its heightmap, the hand changes added to it and its painting (4.6). |
+| `<biomes>` | The sector's biome masks: one `<biome>` per biome painted on its ground (4.7). |
 
 Each kind of element stands in its container, in the order above; a container of no elements is left out.
 
@@ -191,6 +202,25 @@ A sector's roads and their junctions stand in `<roads>`, written out whole, in t
 
 A junction's surface is its arms' ends joined by rounded corners; the roads are drawn up to its edge, and the corners' sides join the arms' sides: shoulders with their edge lines, sidewalks with their kerbs. The lines on the carriageway are not written: the mesh draws them of the road's cross-section - dashed between the lanes of one direction, `centre_line` between the directions, edge lines along shoulders (along the corners at a junction), the dashes counted along the whole road.
 
+### 4.6. Terrain
+
+A sector's terrain stands in `<terrain>`: its heightmap, the hand changes added to it and its painting. The files are in the world's frame (6.3).
+
+| Element | Meaning |
+|---|---|
+| `<heightmap file height_scale>` | The sector's heightmap. The terrain's height above sea level [m] is the heightmap's value × `height_scale`. `height_scale` - a decimal number, default `1`. |
+| `<sculpting file>` | Optional. Hand changes added to a built terrain: heights in metres added to the heightmap (after `height_scale`), kept when it is built again. The drawn terrain = heightmap × `height_scale` + sculpting. |
+| `<painting file>` | The built terrain's painting: the textures and flags of each pixel (6.3). |
+| `<repainting file>` | Optional. The hand's painting added over `<painting>`: the pixels painted by hand; kept when it is built again (6.3). |
+
+### 4.7. Biomes
+
+A sector's biome masks stand in `<biomes>`: one `<biome>` for each biome painted on the sector's ground. A biome with no mask in a sector grows nothing there; a sector with no `<biomes>` grows no biome.
+
+| Element | Meaning |
+|---|---|
+| `<biome id file>` | The mask of the scenery's biome `id`, a biome defined outside this format (the scenery's build data): its PNG (6.5). |
+
 ## 5. `<param>`
 
 A model's value other than its own attributes (4.2), and a built element's parameter outside its kind's schema, is written as `<param name="..." value="..."/>` inside the element.
@@ -221,6 +251,26 @@ The models of a line or an area - a fence's spans, a square's planters - stand i
 
 `sectors/<id>.roads.glb`, bound by `<roads file>`, is the mesh of the sector's roads and junctions baked of its `<roads>` (4.5): carriageways, shoulders, junctions' surfaces, lines. A glTF node for each 128 m square of the sector holding any of them, in its own coordinates; a primitive for each page of the scenery's roads' atlas, the material's `extras` have `page`, the page's path - the file embeds no texture. The file is baked whole at every change of the sector's roads; it holds no change of its own.
 
+### 6.3. A sector's terrain files
+
+A sector's terrain files lie in the scenery's folder, bound by `<terrain>` (4.6):
+
+- `sectors/<id>.heightmap.exr` and `sectors/<id>.sculpting.exr`: OpenEXR, scanline, one 32-bit float channel named `Y`, ZIP compression (lossless);
+- `sectors/<id>.painting.png`: PNG RGBA8. R - the base texture's id, G - the overlay's id, B - the blend, A - the flags: bit 0 a hole, bit 1 navigation, bit 2 autoshader. The texture ids are those of the scenery's terrain atlas.
+- `sectors/<id>.repainting.png` (optional): PNG RGBA8; R = 255 where the hand painted nothing. The drawn painting is `painting`, its pixels whose R is not 255 taking R, G and B from `repainting`; the flags (A) are always `painting`'s - `repainting`'s A is unused (0).
+
+All images have north up and east to the right; pixel (0,0) is the north-west corner. 1 px = 1 m, and a side of the image is the sector's size: 1024 px.
+
+### 6.4. Far terrain
+
+`far/<name>.glb`, bound by `<far file>` (2), is the mesh of a block of sectors' terrain seen from afar: a simplified height mesh in the world's frame (6.3), in metres. The ground's colour and normals are in two maps embedded in the file - the glTF's textures are in it, not in separate files. The block's sectors are listed by `sectors`. The file is derived whole from the terrain of those sectors and holds no changes of its own.
+
+### 6.5. A sector's biome masks
+
+`sectors/<id>.biome.<biome id>.png`, bound by `<biome id file>` (4.7), is one biome's mask: PNG 8-bit grayscale, a side in pixels equal to the sector's size in metres (1024 px for a 1024 m sector), a pixel every 1 m over the sector's square, north up and east to the right as the terrain's images are, on the same grid as the painting (6.3). Each pixel is the biome's density, 0 to 255: the chance that an instance of the biome grows on the pixel, 0 growing nothing. A biome has one channel of its own per pixel, so trees, grass and flowers are painted independently on the same ground.
+
+A biome mask of no density (all of whose pixels are 0) is not written: its file and its `<biome>` element vanish.
+
 ## 7. Writing
 
 A tool writing a scenery behaves deterministically:
@@ -232,7 +282,11 @@ A tool writing a scenery behaves deterministically:
 - an element is written in the file of every sector holding a piece of it;
 - an element's attributes after `id` are written in alphabetical order;
 - a file the tool writes is valid against [scenery.xsd](scenery.xsd);
-- a file whose content has not changed is not written again.
+- a file whose content has not changed is not written again;
+- a sculpting holding only zeros is not written: its file and its `<sculpting>` vanish;
+- a repainting with no painted pixel is not written: its file and its `<repainting>` vanish;
+- a biome mask of no density (all of whose pixels are 0) is not written: its file and its `<biome>` element vanish;
+- a biome removed from the scenery's definitions loses its masks and its elements in every sector.
 
 ## 8. Examples
 
