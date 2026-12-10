@@ -336,12 +336,9 @@
     </xs:sequence>
   </xs:complexType>
 
-  <!-- A part of the sector not settled yet: <biome>. DRAFT -->
-  <xs:complexType name="draft">
-    <xs:sequence>
-      <xs:any processContents="skip" minOccurs="0" maxOccurs="unbounded"/>
-    </xs:sequence>
-    <xs:anyAttribute processContents="skip"/>
+  <!-- A sector's biome mask: its PNG (SCENERY_FORMAT 4.7, 6.5) -->
+  <xs:complexType name="biome">
+    <xs:attribute name="file" type="filePath" use="required"/>
   </xs:complexType>
 
   <xs:element name="sector">
@@ -402,7 +399,7 @@
           </xs:complexType>
         </xs:element>
         <xs:element name="terrain" type="terrain" minOccurs="0"/>
-        <xs:element name="biome" type="draft" minOccurs="0"/>
+        <xs:element name="biome" type="biome" minOccurs="0"/>
       </xs:sequence>
       <xs:attribute name="id" type="sectorId" use="required"/>
     </xs:complexType>

@@ -105,7 +105,7 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
 | `<platforms>`, `<waters>` | The sector's elements built from their parameters: `<platform>`, `<water>` each (4.3). |
 | `<tracks>`, `<traction>` | The sector's railway (4.4). |
 | `<terrain>` | The sector's terrain: its heightmap, the hand changes added to it and its painting (4.6). |
-| `<biome>` | The sector's biome: its texture file and the texture's channel. **DRAFT** |
+| `<biome>` | The sector's biome mask: the biomes painted on its ground (4.7). |
 
 Each kind of element stands in its container, in the order above; a container of no elements is left out.
 
@@ -213,6 +213,14 @@ A sector's terrain stands in `<terrain>`: its heightmap, the hand changes added 
 | `<painting file>` | The built terrain's painting: the textures and flags of each pixel (6.3). |
 | `<repainting file>` | Optional. The hand's painting added over `<painting>`: the pixels painted by hand; kept when it is built again (6.3). |
 
+### 4.7. Biome
+
+A sector's biome mask stands in `<biome>`: the biomes painted on its ground. A sector with no `<biome>` is automatic everywhere: the biomes grow by the ground's texture.
+
+| Element | Meaning |
+|---|---|
+| `<biome file>` | The sector's biome mask, its PNG (6.5). |
+
 ## 5. `<param>`
 
 A model's value other than its own attributes (4.2), and a built element's parameter outside its kind's schema, is written as `<param name="..." value="..."/>` inside the element.
@@ -257,6 +265,17 @@ All images have north up and east to the right; pixel (0,0) is the north-west co
 
 `far/<name>.glb`, bound by `<far file>` (2), is the mesh of a block of sectors' terrain seen from afar: a simplified height mesh in the world's frame (6.3), in metres. The ground's colour and normals are in two maps embedded in the file - the glTF's textures are in it, not in separate files. The block's sectors are listed by `sectors`. The file is derived whole from the terrain of those sectors and holds no changes of its own.
 
+### 6.5. A sector's biome mask
+
+`sectors/<id>.biome.png`, bound by `<biome>` (4.7), is PNG RGBA8 of 256 × 256 pixels: a pixel every 4 m over the sector's square, north up and east to the right as the terrain's images are. Per pixel:
+
+- R - the biome: 0 automatic (the biomes grow by the ground's texture, as with no mask); 1 nothing grows; 2 forest; 3 meadow; 4 grain. Which biomes of a world grow on each value is the world's own;
+- G - the density: the chance that an instance grows on the pixel, 0 to 255;
+- B - the species mix: the pixel's place on the scale of the species of a biome's entries, 0 to 255;
+- A - the height: where an instance's size stands between its entry's smallest and largest scale, 0 to 255.
+
+A biome mask all of whose pixels are automatic (R = 0) is not written: its file and its `<biome>` vanish.
+
 ## 7. Writing
 
 A tool writing a scenery behaves deterministically:
@@ -270,7 +289,8 @@ A tool writing a scenery behaves deterministically:
 - a file the tool writes is valid against [scenery.xsd](scenery.xsd);
 - a file whose content has not changed is not written again;
 - a sculpting holding only zeros is not written: its file and its `<sculpting>` vanish;
-- a repainting with no painted pixel is not written: its file and its `<repainting>` vanish.
+- a repainting with no painted pixel is not written: its file and its `<repainting>` vanish;
+- a biome mask all of whose pixels are automatic is not written: its file and its `<biome>` vanish.
 
 ## 8. Examples
 
