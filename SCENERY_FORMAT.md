@@ -11,7 +11,7 @@ Dane dzielą się na dwie grupy:
 - **dane całego świata**: pojazdy i składy. Loader zawsze czyta je w całości;
 - **dane sektorów**: teren, biomy, elementy (modele, drogi, perony, wody) i kolej (tory, trakcja z zasilaniem). Loader czyta je sektorami, według siatki sektorów świata; kawałki kolei sąsiednich sektorów łączą się tam, gdzie spotykają się ich końce.
 
-Elementy sektora opisują zmiany względem danych źródłowych, z których sceneria została zbudowana (OSM, BDOT10k i inne). Element jest wskazany przez swoje źródło. Pole, którego element nie podaje, ma wartość z danych źródłowych.
+Elementy sektora opisują zmiany względem danych źródłowych, z których sceneria została zbudowana (OSM i inne). Element jest wskazany przez swoje źródło. Pole, którego element nie podaje, ma wartość z danych źródłowych.
 
 Każdy plik jest dokumentem XML w UTF-8. Ścieżki w atrybutach `file` są względne wobec katalogu scenerii. Atrybut `file` jest opcjonalny: zamiast pliku można wpisać tagi bezpośrednio w element, który go deklaruje (inline).
 
@@ -36,7 +36,7 @@ Wartości atrybutów są tekstem:
   </railways>
   <vehicles file="vehicles.xml"/>
   <sectors>
-    <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
+    <sector id="0521_0231" file="sectors/0521_0231.xml"/>
   </sectors>
 </scenery>
 ```
@@ -56,15 +56,15 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<sector id="PL92-E0521-N0231">
-  <models file="sectors/PL92-E0521-N0231.glb">
+<sector id="0521_0231">
+  <models file="sectors/0521_0231.glb">
     <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
       <param name="height" value="12.5"/>
       <param name="roof_shape" value="gabled"/>
     </model>
     <model id="osm:way/42" removed="true"/>
   </models>
-  <models file="sectors/PL92-E0521-N0231.fences.glb" asset="maszyna:ogrodzenia/plot1.t3d"/>
+  <models file="sectors/0521_0231.fences.glb" asset="maszyna:ogrodzenia/plot1.t3d"/>
   <models>
     <model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="..."/>
   </models>
@@ -102,7 +102,7 @@ Plik sektora wiąże jego **plik modeli**, domyślnie `sectors/<id>.glb` (6): mo
 
 | Atrybut | Znaczenie | Wymaganie |
 |---|---|---|
-| `id` | Źródło elementu: `osm:way/<id>`, `osm:node/<id>`, `osm:relation/<id>`, `bdot10k:<id>`, albo id nadane instancji. | Wymagane |
+| `id` | Źródło elementu: `osm:way/<id>`, `osm:node/<id>`, `osm:relation/<id>`, albo id nadane instancji. | Wymagane |
 | `removed` | `true`: elementu nie ma w scenerii. Domyślnie `false`. | Opcjonalne |
 
 ### 4.2. `<model>`
@@ -123,7 +123,7 @@ Każda inna wartość modelu jest `<param>` (5): modelu generowanego to dane źr
 
 | Dane źródłowe | Parametry modelu generowanego |
 |---|---|
-| budynki, części budynków (`building:part`), modele LoD2 | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata` |
+| budynki, części budynków (`building:part`) | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata` |
 | obiekty punktowe | klucze OSM (`barrier`, `natural`, `power`, `highway`, `railway`, `amenity`, `leisure`, `man_made`...), `direction`, `height` |
 | ogrodzenia i mury | `barrier`, `fence_type`, `height` |
 | linie energetyczne | `power` (`LINE`, `MINOR_LINE`) |
@@ -146,7 +146,7 @@ Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których śro
 
 ```xml
 <tracks>
-  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3" railway="201" sources="osm:way/77,osm:way/78" speed_limit="100" structure="bridge">
+  <track id="0521_0231.rail.osm:way/77#0:3" railway="201" sources="osm:way/77,osm:way/78" speed_limit="100" structure="bridge">
     <curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
   </track>
   <switch id="sw500004719" railway="201">
@@ -156,8 +156,8 @@ Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których śro
 </tracks>
 <traction>
   <section>
-    <power_source id="PL92-E0521-N0231.catenary.power" position="..."/>
-    <span id="PL92-E0521-N0231.catenary.span#0" contact_p1="..." contact_p2="..."/>
+    <power_source id="0521_0231.catenary.power" position="..."/>
+    <span id="0521_0231.catenary.span#0" contact_p1="..." contact_p2="..."/>
   </section>
 </traction>
 ```

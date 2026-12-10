@@ -6,6 +6,6 @@
 		<tag k="line" v="201"/>
 	</meta>
 	<sectors>
-		<sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
+		<sector id="0521_0231" file="sectors/0521_0231.xml"/>
 	</sectors>
 </scenery>

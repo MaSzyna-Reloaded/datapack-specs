@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<sector id="PL92-E0521-N0231">
-	<models file="sectors/PL92-E0521-N0231.glb">
+<sector id="0521_0231">
+	<models file="sectors/0521_0231.glb">
 		<model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
 			<param name="height" value="12.5"/>
 			<param name="roof_shape" value="gabled"/>
 		</model>
 		<model id="osm:way/42" removed="true"/>
 	</models>
-	<models file="sectors/PL92-E0521-N0231.fences.glb" asset="maszyna:ogrodzenia/plot1"/>
+	<models file="sectors/0521_0231.fences.glb" asset="maszyna:ogrodzenia/plot1"/>
 	<models>
 		<model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="530.25 245.1 -12.0" rotation="0 90 0"/>
 		<model id="osm:node/7#1" asset="maszyna:drzewa/drzewo1" position="534.25 245.1 -12.0" removed="true"/>
@@ -21,7 +21,7 @@
 		<platform id="osm:way/286068796" removed="true"/>
 	</platforms>
 	<tracks ref="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A.">
-		<track id="PL92-E0521-N0231.rail.osm:way/77#0:3" speed_limit="100" structure="bridge">
+		<track id="0521_0231.rail.osm:way/77#0:3" speed_limit="100" structure="bridge">
 			<curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
 		</track>
 		<switch id="sw500004719" width="1.435">
@@ -30,12 +30,12 @@
 		</switch>
 	</tracks>
 	<tracks>
-		<track id="PL92-E0521-N0231.rail.osm:way/81#0:0">
+		<track id="0521_0231.rail.osm:way/81#0:0">
 			<curve p1="-1120.719 218.62 1989.446" p2="-1110.2 218.5 1960.0"/>
 		</track>
 	</tracks>
 	<tractions>
-		<traction id="PL92-E0521-N0231.catenary.span#0" power_supply_name="PL92-E0521-N0231.catenary.power" contact_p1="1024.0 257.109 -150.057" contact_p2="987.891 256.978 -113.58"/>
-		<power_source id="PL92-E0521-N0231.catenary.power" position="1005.946 251.443 -131.818" nominal_voltage="3000.0"/>
+		<traction id="0521_0231.catenary.span#0" power_supply_name="0521_0231.catenary.power" contact_p1="1024.0 257.109 -150.057" contact_p2="987.891 256.978 -113.58"/>
+		<power_source id="0521_0231.catenary.power" position="1005.946 251.443 -131.818" nominal_voltage="3000.0"/>
 	</tractions>
 </sector>

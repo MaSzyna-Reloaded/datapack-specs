@@ -11,7 +11,7 @@ The data falls into two groups:
 - **world-wide data**: vehicles and trainsets. A loader always reads them whole;
 - **sector data**: terrain, biomes, elements (models, roads, platforms, waters) and the railway (tracks, traction with its power supply). A loader reads them sector by sector, on the world's grid of sectors; the railway's pieces of neighbouring sectors join where their ends meet.
 
-A sector's elements describe changes to the source data the scenery was built from (OSM, BDOT10k and others). An element is addressed by its source. A field an element does not give takes its value from the source data.
+A sector's elements describe changes to the source data the scenery was built from (OSM and others). An element is addressed by its source. A field an element does not give takes its value from the source data.
 
 Every file is a UTF-8 XML document. Paths in `file` attributes are relative to the scenery's folder. The `file` attribute is optional: instead of a file, the tags may be written directly inside the element that declares it (inline).
 
@@ -36,7 +36,7 @@ Attribute values are text:
   </railways>
   <vehicles file="vehicles.xml"/>
   <sectors>
-    <sector id="PL92-E0521-N0231" file="sectors/PL92-E0521-N0231.xml"/>
+    <sector id="0521_0231" file="sectors/0521_0231.xml"/>
   </sectors>
 </scenery>
 ```
@@ -56,15 +56,15 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<sector id="PL92-E0521-N0231">
-  <models file="sectors/PL92-E0521-N0231.glb">
+<sector id="0521_0231">
+  <models file="sectors/0521_0231.glb">
     <model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
       <param name="height" value="12.5"/>
       <param name="roof_shape" value="gabled"/>
     </model>
     <model id="osm:way/42" removed="true"/>
   </models>
-  <models file="sectors/PL92-E0521-N0231.fences.glb" asset="maszyna:ogrodzenia/plot1.t3d"/>
+  <models file="sectors/0521_0231.fences.glb" asset="maszyna:ogrodzenia/plot1.t3d"/>
   <models>
     <model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="..."/>
   </models>
@@ -102,7 +102,7 @@ A sector's file binds its **models file**, `sectors/<id>.glb` by default (6): th
 
 | Attribute | Meaning | Requirement |
 |---|---|---|
-| `id` | The element's source: `osm:way/<id>`, `osm:node/<id>`, `osm:relation/<id>`, `bdot10k:<id>`, or an id the instance is given. | Required |
+| `id` | The element's source: `osm:way/<id>`, `osm:node/<id>`, `osm:relation/<id>`, or an id the instance is given. | Required |
 | `removed` | `true`: the element is not in the scenery. Default `false`. | Optional |
 
 ### 4.2. `<model>`
@@ -123,7 +123,7 @@ Every other value of a model is a `<param>` (5): a generated model's are its sou
 
 | Source data | A generated model's parameters |
 |---|---|
-| buildings, building parts (`building:part`), LoD2 models | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata` |
+| buildings, building parts (`building:part`) | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata` |
 | point objects | OSM keys (`barrier`, `natural`, `power`, `highway`, `railway`, `amenity`, `leisure`, `man_made`...), `direction`, `height` |
 | fences and walls | `barrier`, `fence_type`, `height` |
 | power lines | `power` (`LINE`, `MINOR_LINE`) |
@@ -146,7 +146,7 @@ A sector's file holds the tracks, traction spans and power sources whose middle 
 
 ```xml
 <tracks>
-  <track id="PL92-E0521-N0231.rail.osm:way/77#0:3" railway="201" sources="osm:way/77,osm:way/78" speed_limit="100" structure="bridge">
+  <track id="0521_0231.rail.osm:way/77#0:3" railway="201" sources="osm:way/77,osm:way/78" speed_limit="100" structure="bridge">
     <curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
   </track>
   <switch id="sw500004719" railway="201">
@@ -156,8 +156,8 @@ A sector's file holds the tracks, traction spans and power sources whose middle 
 </tracks>
 <traction>
   <section>
-    <power_source id="PL92-E0521-N0231.catenary.power" position="..."/>
-    <span id="PL92-E0521-N0231.catenary.span#0" contact_p1="..." contact_p2="..."/>
+    <power_source id="0521_0231.catenary.power" position="..."/>
+    <span id="0521_0231.catenary.span#0" contact_p1="..." contact_p2="..."/>
   </section>
 </traction>
 ```
