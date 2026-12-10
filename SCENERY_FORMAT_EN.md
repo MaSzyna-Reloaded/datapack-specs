@@ -82,6 +82,11 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
   <waters>...</waters>
   <tracks>...</tracks>
   <traction>...</traction>
+  <terrain>
+    <heightmap file="sectors/0521_0231.heightmap.exr" height_scale="1"/>
+    <sculpting file="sectors/0521_0231.sculpting.exr"/>
+    <painting file="sectors/0521_0231.painting.png"/>
+  </terrain>
 </sector>
 ```
 
@@ -93,7 +98,7 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
 | `<roads file>` | The sector's roads and junctions (4.5); `file` - their mesh, baked of them (6.2). |
 | `<platforms>`, `<waters>` | The sector's elements built from their parameters: `<platform>`, `<water>` each (4.3). |
 | `<tracks>`, `<traction>` | The sector's railway (4.4). |
-| `<terrain>` | The sector's terrain: its heightmap file and its painting. **DRAFT** |
+| `<terrain>` | The sector's terrain: its heightmap, the hand changes added to it and its painting (4.6). |
 | `<biome>` | The sector's biome: its texture file and the texture's channel. **DRAFT** |
 
 Each kind of element stands in its container, in the order above; a container of no elements is left out.
@@ -191,6 +196,16 @@ A sector's roads and their junctions stand in `<roads>`, written out whole, in t
 
 A junction's surface is its arms' ends joined by rounded corners; the roads are drawn up to its edge, and the corners' sides join the arms' sides: shoulders with their edge lines, sidewalks with their kerbs. The lines on the carriageway are not written: the mesh draws them of the road's cross-section - dashed between the lanes of one direction, `centre_line` between the directions, edge lines along shoulders (along the corners at a junction), the dashes counted along the whole road.
 
+### 4.6. Terrain
+
+A sector's terrain stands in `<terrain>`: its heightmap, the hand changes added to it and its painting. The files are in the world's frame (6.3).
+
+| Element | Meaning |
+|---|---|
+| `<heightmap file height_scale>` | The sector's heightmap. The terrain's height above sea level [m] is the heightmap's value × `height_scale`. `height_scale` - a decimal number, default `1`. |
+| `<sculpting file>` | Optional. Hand changes added to a built terrain: heights in metres added to the heightmap (after `height_scale`), kept when it is built again. The drawn terrain = heightmap × `height_scale` + sculpting. |
+| `<painting file>` | The terrain's painting: the textures and flags of each pixel (6.3). |
+
 ## 5. `<param>`
 
 A model's value other than its own attributes (4.2), and a built element's parameter outside its kind's schema, is written as `<param name="..." value="..."/>` inside the element.
@@ -221,6 +236,15 @@ The models of a line or an area - a fence's spans, a square's planters - stand i
 
 `sectors/<id>.roads.glb`, bound by `<roads file>`, is the mesh of the sector's roads and junctions baked of its `<roads>` (4.5): carriageways, shoulders, junctions' surfaces, lines. A glTF node for each 128 m square of the sector holding any of them, in its own coordinates; a primitive for each page of the scenery's roads' atlas, the material's `extras` have `page`, the page's path - the file embeds no texture. The file is baked whole at every change of the sector's roads; it holds no change of its own.
 
+### 6.3. A sector's terrain files
+
+A sector's terrain files lie in the scenery's folder, bound by `<terrain>` (4.6):
+
+- `sectors/<id>.heightmap.exr` and `sectors/<id>.sculpting.exr`: OpenEXR, scanline, one 32-bit float channel named `Y`, ZIP compression (lossless);
+- `sectors/<id>.painting.png`: PNG RGBA8. R - the base texture's id, G - the overlay's id, B - the blend, A - the flags: bit 0 a hole, bit 1 navigation, bit 2 autoshader. The texture ids are those of the scenery's terrain atlas.
+
+All images have north up and east to the right; pixel (0,0) is the north-west corner. 1 px = 1 m, and a side of the image is the sector's size: 1024 px.
+
 ## 7. Writing
 
 A tool writing a scenery behaves deterministically:
@@ -232,7 +256,8 @@ A tool writing a scenery behaves deterministically:
 - an element is written in the file of every sector holding a piece of it;
 - an element's attributes after `id` are written in alphabetical order;
 - a file the tool writes is valid against [scenery.xsd](scenery.xsd);
-- a file whose content has not changed is not written again.
+- a file whose content has not changed is not written again;
+- a sculpting holding only zeros is not written: its file and its `<sculpting>` vanish.
 
 ## 8. Examples
 

@@ -43,4 +43,9 @@
 		<traction id="0521_0231.catenary.span#0" power_supply_name="0521_0231.catenary.power" contact_p1="1024.0 257.109 -150.057" contact_p2="987.891 256.978 -113.58"/>
 		<power_source id="0521_0231.catenary.power" position="1005.946 251.443 -131.818" nominal_voltage="3000.0"/>
 	</tractions>
+	<terrain>
+		<heightmap file="sectors/0521_0231.heightmap.exr" height_scale="1"/>
+		<sculpting file="sectors/0521_0231.sculpting.exr"/>
+		<painting file="sectors/0521_0231.painting.png"/>
+	</terrain>
 </sector>

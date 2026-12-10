@@ -82,6 +82,11 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
   <waters>...</waters>
   <tracks>...</tracks>
   <traction>...</traction>
+  <terrain>
+    <heightmap file="sectors/0521_0231.heightmap.exr" height_scale="1"/>
+    <sculpting file="sectors/0521_0231.sculpting.exr"/>
+    <painting file="sectors/0521_0231.painting.png"/>
+  </terrain>
 </sector>
 ```
 
@@ -93,7 +98,7 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
 | `<roads file>` | Drogi i skrzyżowania sektora (4.5); `file` - ich mesh, wypalony z nich (6.2). |
 | `<platforms>`, `<waters>` | Elementy sektora budowane z ich parametrów: po jednym `<platform>`, `<water>` (4.3). |
 | `<tracks>`, `<traction>` | Kolej sektora (4.4). |
-| `<terrain>` | Teren sektora: plik heightmapy i jego malowanie. **DRAFT** |
+| `<terrain>` | Teren sektora: heightmapa, zmiany ręczne do niej dołożone i malowanie (4.6). |
 | `<biome>` | Biom sektora: plik tekstury i kanał tekstury. **DRAFT** |
 
 Każdy rodzaj elementu stoi w swoim kontenerze, w kolejności jak wyżej; kontener bez elementów jest pomijany.
@@ -191,6 +196,16 @@ Drogi sektora i ich skrzyżowania stoją w `<roads>`, zapisane w całości, w uk
 
 Nawierzchnia skrzyżowania to końce ramion połączone zaokrąglonymi narożnikami; drogi są rysowane do jej brzegu, a boki narożników łączą boki ramion: pobocza z liniami krawędziowymi, chodniki z krawężnikami. Linie na jezdni nie są zapisywane: mesh rysuje je z przekroju drogi - przerywane między pasami jednego kierunku, `centre_line` między kierunkami, krawędziowe przy poboczach (na skrzyżowaniu biegną wzdłuż narożników), kreski liczone wzdłuż całej drogi.
 
+### 4.6. Teren
+
+Teren sektora stoi w `<terrain>`: jego heightmapa, zmiany ręczne dołożone do niej i malowanie. Pliki są w układzie świata (6.3).
+
+| Element | Znaczenie |
+|---|---|
+| `<heightmap file height_scale>` | Heightmapa sektora. Wysokość terenu nad poziomem morza [m] to wartość heightmapy × `height_scale`. `height_scale` - liczba dziesiętna, domyślnie `1`. |
+| `<sculpting file>` | Opcjonalny. Zmiany ręczne dołożone do terenu zbudowanego: wysokości w metrach dodawane do heightmapy (po `height_scale`), zachowane przy ponownym zbudowaniu. Rysowany teren = heightmapa × `height_scale` + sculpting. |
+| `<painting file>` | Malowanie terenu: tekstury i flagi każdego piksela (6.3). |
+
 ## 5. `<param>`
 
 Wartość modelu inna niż jego własne atrybuty (4.2) i parametr elementu budowanego spoza schematu jego rodzaju zapisuje się jako `<param name="..." value="..."/>` wewnątrz elementu.
@@ -221,6 +236,15 @@ Modele linii albo obszaru - przęsła płotu, donice placu - stoją w pliku rozs
 
 `sectors/<id>.roads.glb`, wiązany przez `<roads file>`, to mesh dróg i skrzyżowań sektora wypalony z jego `<roads>` (4.5): jezdnie, pobocza, nawierzchnie skrzyżowań, linie. Węzeł glTF na każdy kwadrat 128 m sektora, który ma coś z dróg, w jego własnych współrzędnych; prymityw na stronę atlasu dróg scenerii, `extras` materiału mają `page`, czyli ścieżkę strony - plik nie osadza żadnej tekstury. Plik jest wypalany w całości przy każdej zmianie dróg sektora; nie trzyma własnych zmian.
 
+### 6.3. Pliki terenu sektora
+
+Pliki terenu sektora leżą w katalogu scenerii i wiąże je `<terrain>` (4.6):
+
+- `sectors/<id>.heightmap.exr` i `sectors/<id>.sculpting.exr`: OpenEXR, linie skanowane, jeden kanał 32-bitowy float o nazwie `Y`, kompresja ZIP (bezstratna);
+- `sectors/<id>.painting.png`: PNG RGBA8. R - id tekstury bazowej, G - id nakładki, B - mieszanie (blend), A - flagi: bit 0 dziura, bit 1 nawigacja, bit 2 autoshader. Id tekstur są id z atlasu terenu scenerii.
+
+Wszystkie obrazy mają północ u góry i wschód w prawo; piksel (0,0) to narożnik północno-zachodni. 1 px = 1 m, a bok obrazu to rozmiar sektora: 1024 px.
+
 ## 7. Zapis
 
 Narzędzie zapisujące scenerię zachowuje się deterministycznie:
@@ -232,7 +256,8 @@ Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 - element jest zapisany w pliku każdego sektora, w którym leży jego fragment;
 - atrybuty elementu po `id` są zapisywane w kolejności alfabetycznej;
 - plik zapisany przez narzędzie jest poprawny według [scenery.xsd](scenery.xsd);
-- plik, którego treść się nie zmieniła, nie jest zapisywany ponownie.
+- plik, którego treść się nie zmieniła, nie jest zapisywany ponownie;
+- sculpting, w którym są same zera, nie jest zapisywany: plik i `<sculpting>` znikają.
 
 ## 8. Przykłady
 

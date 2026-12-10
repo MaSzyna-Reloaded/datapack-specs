@@ -290,7 +290,30 @@
     <xs:anyAttribute processContents="skip"/>
   </xs:complexType>
 
-  <!-- A part of the sector not settled yet: <terrain>, <biome>. DRAFT -->
+  <!-- The sector's terrain (4.6): its heightmap, the hand changes added to it (sculpting, metres) and
+       its painting; files of the sector's terrain files (6.3) -->
+  <xs:complexType name="terrain">
+    <xs:sequence>
+      <xs:element name="heightmap">
+        <xs:complexType>
+          <xs:attribute name="file" type="filePath" use="required"/>
+          <xs:attribute name="height_scale" type="xs:decimal"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="sculpting" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="file" type="filePath" use="required"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="painting">
+        <xs:complexType>
+          <xs:attribute name="file" type="filePath" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- A part of the sector not settled yet: <biome>. DRAFT -->
   <xs:complexType name="draft">
     <xs:sequence>
       <xs:any processContents="skip" minOccurs="0" maxOccurs="unbounded"/>
@@ -355,7 +378,7 @@
             </xs:sequence>
           </xs:complexType>
         </xs:element>
-        <xs:element name="terrain" type="draft" minOccurs="0"/>
+        <xs:element name="terrain" type="terrain" minOccurs="0"/>
         <xs:element name="biome" type="draft" minOccurs="0"/>
       </xs:sequence>
       <xs:attribute name="id" type="sectorId" use="required"/>
