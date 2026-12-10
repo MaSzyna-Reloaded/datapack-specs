@@ -290,8 +290,8 @@
     <xs:anyAttribute processContents="skip"/>
   </xs:complexType>
 
-  <!-- The sector's terrain (4.6): its heightmap, the hand changes added to it (sculpting, metres) and
-       its painting; files of the sector's terrain files (6.3) -->
+  <!-- The sector's terrain (4.6): its heightmap, the hand changes added to it (sculpting, metres), its
+       painting and the hand's painting over it (repainting); files of the sector's terrain files (6.3) -->
   <xs:complexType name="terrain">
     <xs:sequence>
       <xs:element name="heightmap">
@@ -306,6 +306,11 @@
         </xs:complexType>
       </xs:element>
       <xs:element name="painting">
+        <xs:complexType>
+          <xs:attribute name="file" type="filePath" use="required"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="repainting" minOccurs="0">
         <xs:complexType>
           <xs:attribute name="file" type="filePath" use="required"/>
         </xs:complexType>

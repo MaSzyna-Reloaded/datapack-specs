@@ -86,6 +86,7 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
     <heightmap file="sectors/0521_0231.heightmap.exr" height_scale="1"/>
     <sculpting file="sectors/0521_0231.sculpting.exr"/>
     <painting file="sectors/0521_0231.painting.png"/>
+    <repainting file="sectors/0521_0231.repainting.png"/>
   </terrain>
 </sector>
 ```
@@ -204,7 +205,8 @@ A sector's terrain stands in `<terrain>`: its heightmap, the hand changes added 
 |---|---|
 | `<heightmap file height_scale>` | The sector's heightmap. The terrain's height above sea level [m] is the heightmap's value × `height_scale`. `height_scale` - a decimal number, default `1`. |
 | `<sculpting file>` | Optional. Hand changes added to a built terrain: heights in metres added to the heightmap (after `height_scale`), kept when it is built again. The drawn terrain = heightmap × `height_scale` + sculpting. |
-| `<painting file>` | The terrain's painting: the textures and flags of each pixel (6.3). |
+| `<painting file>` | The built terrain's painting: the textures and flags of each pixel (6.3). |
+| `<repainting file>` | Optional. The hand's painting added over `<painting>`: the pixels painted by hand; kept when it is built again (6.3). |
 
 ## 5. `<param>`
 
@@ -242,6 +244,7 @@ A sector's terrain files lie in the scenery's folder, bound by `<terrain>` (4.6)
 
 - `sectors/<id>.heightmap.exr` and `sectors/<id>.sculpting.exr`: OpenEXR, scanline, one 32-bit float channel named `Y`, ZIP compression (lossless);
 - `sectors/<id>.painting.png`: PNG RGBA8. R - the base texture's id, G - the overlay's id, B - the blend, A - the flags: bit 0 a hole, bit 1 navigation, bit 2 autoshader. The texture ids are those of the scenery's terrain atlas.
+- `sectors/<id>.repainting.png` (optional): PNG RGBA8; R = 255 where the hand painted nothing. The drawn painting is `painting`, its pixels whose R is not 255 taking R, G and B from `repainting`; the flags (A) are always `painting`'s - `repainting`'s A is unused (0).
 
 All images have north up and east to the right; pixel (0,0) is the north-west corner. 1 px = 1 m, and a side of the image is the sector's size: 1024 px.
 
@@ -257,7 +260,8 @@ A tool writing a scenery behaves deterministically:
 - an element's attributes after `id` are written in alphabetical order;
 - a file the tool writes is valid against [scenery.xsd](scenery.xsd);
 - a file whose content has not changed is not written again;
-- a sculpting holding only zeros is not written: its file and its `<sculpting>` vanish.
+- a sculpting holding only zeros is not written: its file and its `<sculpting>` vanish;
+- a repainting with no painted pixel is not written: its file and its `<repainting>` vanish.
 
 ## 8. Examples
 

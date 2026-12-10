@@ -86,6 +86,7 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
     <heightmap file="sectors/0521_0231.heightmap.exr" height_scale="1"/>
     <sculpting file="sectors/0521_0231.sculpting.exr"/>
     <painting file="sectors/0521_0231.painting.png"/>
+    <repainting file="sectors/0521_0231.repainting.png"/>
   </terrain>
 </sector>
 ```
@@ -204,7 +205,8 @@ Teren sektora stoi w `<terrain>`: jego heightmapa, zmiany ręczne dołożone do 
 |---|---|
 | `<heightmap file height_scale>` | Heightmapa sektora. Wysokość terenu nad poziomem morza [m] to wartość heightmapy × `height_scale`. `height_scale` - liczba dziesiętna, domyślnie `1`. |
 | `<sculpting file>` | Opcjonalny. Zmiany ręczne dołożone do terenu zbudowanego: wysokości w metrach dodawane do heightmapy (po `height_scale`), zachowane przy ponownym zbudowaniu. Rysowany teren = heightmapa × `height_scale` + sculpting. |
-| `<painting file>` | Malowanie terenu: tekstury i flagi każdego piksela (6.3). |
+| `<painting file>` | Malowanie terenu zbudowanego: tekstury i flagi każdego piksela (6.3). |
+| `<repainting file>` | Opcjonalny. Ręczne malowanie terenu dołożone do `<painting>`: piksele, które ręcznie namalowano; zachowane przy ponownym zbudowaniu (6.3). |
 
 ## 5. `<param>`
 
@@ -242,6 +244,7 @@ Pliki terenu sektora leżą w katalogu scenerii i wiąże je `<terrain>` (4.6):
 
 - `sectors/<id>.heightmap.exr` i `sectors/<id>.sculpting.exr`: OpenEXR, linie skanowane, jeden kanał 32-bitowy float o nazwie `Y`, kompresja ZIP (bezstratna);
 - `sectors/<id>.painting.png`: PNG RGBA8. R - id tekstury bazowej, G - id nakładki, B - mieszanie (blend), A - flagi: bit 0 dziura, bit 1 nawigacja, bit 2 autoshader. Id tekstur są id z atlasu terenu scenerii.
+- `sectors/<id>.repainting.png` (opcjonalny): PNG RGBA8; R = 255 tam, gdzie ręcznie nic nie namalowano. Rysowane malowanie to `painting`, na którego pikselach o R różnym od 255 leżą R, G i B z `repainting`; kanał A (flagi) zawsze z `painting` - w `repainting` nieużywany (0).
 
 Wszystkie obrazy mają północ u góry i wschód w prawo; piksel (0,0) to narożnik północno-zachodni. 1 px = 1 m, a bok obrazu to rozmiar sektora: 1024 px.
 
@@ -257,7 +260,8 @@ Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 - atrybuty elementu po `id` są zapisywane w kolejności alfabetycznej;
 - plik zapisany przez narzędzie jest poprawny według [scenery.xsd](scenery.xsd);
 - plik, którego treść się nie zmieniła, nie jest zapisywany ponownie;
-- sculpting, w którym są same zera, nie jest zapisywany: plik i `<sculpting>` znikają.
+- sculpting, w którym są same zera, nie jest zapisywany: plik i `<sculpting>` znikają;
+- repainting, w którym nie ma żadnego namalowanego piksela, nie jest zapisywany: plik i `<repainting>` znikają.
 
 ## 8. Przykłady
 

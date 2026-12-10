@@ -47,5 +47,6 @@
 		<heightmap file="sectors/0521_0231.heightmap.exr" height_scale="1"/>
 		<sculpting file="sectors/0521_0231.sculpting.exr"/>
 		<painting file="sectors/0521_0231.painting.png"/>
+		<repainting file="sectors/0521_0231.repainting.png"/>
 	</terrain>
 </sector>
