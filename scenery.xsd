@@ -12,7 +12,7 @@
   <!-- Simple types                                                        -->
   <!-- ================================================================== -->
 
-  <!-- An element's source (osm:way/<id>, osm:node/<id>, bdot10k:<id>...), or an id given to it;
+  <!-- An element's source (osm:way/<id>, osm:node/<id>...), or an id given to it;
        a model of several of one element: <source>#<n> -->
   <xs:simpleType name="sourceId">
     <xs:restriction base="xs:string">
@@ -20,7 +20,7 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- A sector of the world's grid, e.g. PL92-E0521-N0231 -->
+  <!-- A sector of the world's grid, e.g. 0521_0231 (its column and row) -->
   <xs:simpleType name="sectorId">
     <xs:restriction base="xs:token">
       <xs:pattern value="[^\s]+"/>
