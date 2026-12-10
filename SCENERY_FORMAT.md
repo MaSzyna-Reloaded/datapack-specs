@@ -69,13 +69,13 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
     <model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="..."/>
   </models>
   <roads file="sectors/0521_0231.roads.glb">
-    <road id="0521_0231.road.osm:way/77#0:0" lanes_forward="1" lanes_backward="1" width="7.0" centre_line="dashed" shoulder="true" speed_limit="50">
+    <road id="0521_0231.road.osm:way/77#0:0" lanes_forward="1" lanes_backward="1" width="7.0" centre_line="dashed" side_left="sidewalk" side_left_width="2.0" side_right="shoulder" speed_limit="50">
       <curve p1="512.0 244.7 -40.5" c1="10.0 0 2.0" c2="-10.0 0 -1.5" p2="560.0 245.1 -30.0"/>
     </road>
     <junction id="osm:node/1015" position="560.0 245.1 -30.0">
-      <arm direction="-0.98 -0.2" width="7.0" shoulder="true"/>
-      <arm direction="0.98 0.2" width="7.0" shoulder="true"/>
-      <arm direction="0.2 -0.98" width="5.5" shoulder="true"/>
+      <arm direction="-0.98 -0.2" width="7.0" side_left="shoulder" side_right="sidewalk" side_right_width="2.0"/>
+      <arm direction="0.98 0.2" width="7.0" side_left="shoulder" side_right="sidewalk" side_right_width="2.0"/>
+      <arm direction="0.2 -0.98" width="5.5" side_left="shoulder" side_right="shoulder"/>
     </junction>
   </roads>
   <platforms>...</platforms>
@@ -180,16 +180,16 @@ Tory łączą się tam, gdzie spotykają się ich końce (w granicach 2 cm), tyl
 
 ### 4.5. Drogi
 
-Drogi sektora i ich skrzyżowania stoją w `<roads>`, zapisane w całości, w układzie świata. Narzędzie generujące tłumaczy na nie dane źródłowe; narzędzie edytujące zmienia je tutaj. Ich mesh jest z nich wypalany (6.2) - nikt go nie edytuje.
+Drogi sektora i ich skrzyżowania stoją w `<roads>`, zapisane w całości, w układzie świata. Narzędzie generujące tłumaczy na nie dane źródłowe; narzędzie edytujące zmienia je tutaj. Ich mesh jest z nich wypalany (6.2) - nikt go nie edytuje. Nasyp albo wykop pod drogą jest terenu, nie drogi: mesh drogi kończy się na zewnętrznej krawędzi jej boków; dwie jezdnie rozdzielone pasem zieleni to dwie drogi.
 
 | Element | Znaczenie |
 |---|---|
 | `<road id>` | Odcinek drogi: oś - jedna `<curve>` jak toru (4.4) - i przekrój. `id` jak toru: `<sektor>.road.<źródło>#<część>:<n>`. |
-| atrybuty drogi | `width` - szerokość jezdni na początku osi [m], `width_end` - na jej końcu, gdy się zmienia (płynnie, bez załamania krawędzi); `lanes_forward`, `lanes_backward` - pasy zgodne i przeciwne do osi (ruch prawostronny: patrząc wzdłuż osi zgodne po prawej); `surface` (`asphalt`, `concrete`, `paving`, `gravel`, `dirt`), `centre_line` - linia między kierunkami (`none`, `dashed`, `solid`, `double`), `shoulder` - pobocza z linią krawędziową; `speed_limit` [km/h], `structure` (`none`, `bridge`, `tunnel`), `friction`; `sources` - drogi źródłowe, wzdłuż których biegnie, z kilku (po przecinku). |
+| atrybuty drogi | `width` - szerokość jezdni na początku osi [m], `width_end` - na jej końcu, gdy się zmienia (płynnie, bez załamania krawędzi); `lanes_forward`, `lanes_backward` - pasy zgodne i przeciwne do osi (ruch prawostronny: patrząc wzdłuż osi zgodne po prawej); `surface` (`asphalt`, `concrete`, `paving`, `gravel`, `dirt`), `centre_line` - linia między kierunkami (`none`, `dashed`, `solid`, `double`), `median` - co rozdziela kierunki: `none` (sama linia środkowa), `painted` (wymalowany pas wyłączony z ruchu), `island` (wyspa na krawężniku), `median_width` - jego szerokość [m]; `side_left`, `side_right` - boki drogi patrząc wzdłuż osi: `none`, `shoulder` (pobocze z linią krawędziową, za nim skarpa), `sidewalk` (chodnik podniesiony na krawężniku), `side_left_width`, `side_right_width` - ich szerokość [m]; `speed_limit` [km/h], `structure` (`none`, `bridge`, `tunnel`), `friction`; `sources` - drogi źródłowe, wzdłuż których biegnie, z kilku (po przecinku). |
 | `<junction id position>` | Skrzyżowanie: środek (`position`) i ramiona; `id` - źródło jego węzła (`osm:node/<id>`). Zapisane w całości w pliku każdego sektora, do którego sięga. |
-| `<arm direction width shoulder>` | Ramię skrzyżowania: kierunek, w którym droga opuszcza skrzyżowanie (`x z`, z góry), szerokość jej jezdni [m] i czy ma tam pobocza. Ramieniem jest droga, której koniec leży w środku skrzyżowania i która wychodzi w tym kierunku. |
+| `<arm direction width side_left side_right>` | Ramię skrzyżowania: kierunek, w którym droga opuszcza skrzyżowanie (`x z`, z góry), szerokość jej jezdni [m] i jej boki tam, patrząc ze skrzyżowania (jak boki drogi, z szerokościami). Ramieniem jest droga, której koniec leży w środku skrzyżowania i która wychodzi w tym kierunku. |
 
-Nawierzchnia skrzyżowania to końce ramion połączone zaokrąglonymi narożnikami; drogi są rysowane do jej brzegu, a pobocza narożników łączą linie krawędziowe ramion. Linie na jezdni nie są zapisywane: mesh rysuje je z przekroju drogi - przerywane między pasami jednego kierunku, `centre_line` między kierunkami, krawędziowe na drodze z poboczami (na skrzyżowaniu biegną wzdłuż narożników), kreski liczone wzdłuż całej drogi.
+Nawierzchnia skrzyżowania to końce ramion połączone zaokrąglonymi narożnikami; drogi są rysowane do jej brzegu, a boki narożników łączą boki ramion: pobocza z liniami krawędziowymi, chodniki z krawężnikami. Linie na jezdni nie są zapisywane: mesh rysuje je z przekroju drogi - przerywane między pasami jednego kierunku, `centre_line` między kierunkami, krawędziowe przy poboczach (na skrzyżowaniu biegną wzdłuż narożników), kreski liczone wzdłuż całej drogi.
 
 ## 5. `<param>`
 

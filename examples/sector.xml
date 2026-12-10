@@ -13,13 +13,13 @@
 		<model id="osm:node/7#1" asset="maszyna:drzewa/drzewo1" position="534.25 245.1 -12.0" removed="true"/>
 	</models>
 	<roads file="sectors/0521_0231.roads.glb">
-		<road id="0521_0231.road.osm:way/77#0:0" centre_line="dashed" lanes_backward="1" lanes_forward="1" shoulder="true" speed_limit="50" width="7.0">
+		<road id="0521_0231.road.osm:way/77#0:0" centre_line="dashed" lanes_backward="1" lanes_forward="1" side_left="sidewalk" side_left_width="2.0" side_right="shoulder" speed_limit="50" width="7.0">
 			<curve p1="512.0 244.7 -40.5" c1="10.0 0 2.0" c2="-10.0 0 -1.5" p2="560.0 245.1 -30.0"/>
 		</road>
 		<junction id="osm:node/1015" position="560.0 245.1 -30.0">
-			<arm direction="-0.98 -0.2" width="7.0" shoulder="true"/>
-			<arm direction="0.98 0.2" width="7.0" shoulder="true"/>
-			<arm direction="0.2 -0.98" width="5.5" shoulder="true"/>
+			<arm direction="-0.98 -0.2" width="7.0" side_left="shoulder" side_right="sidewalk" side_right_width="2.0"/>
+			<arm direction="0.98 0.2" width="7.0" side_left="shoulder" side_right="sidewalk" side_right_width="2.0"/>
+			<arm direction="0.2 -0.98" width="5.5" side_left="shoulder" side_right="shoulder"/>
 		</junction>
 	</roads>
 	<platforms>

@@ -69,13 +69,13 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
     <model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="..."/>
   </models>
   <roads file="sectors/0521_0231.roads.glb">
-    <road id="0521_0231.road.osm:way/77#0:0" lanes_forward="1" lanes_backward="1" width="7.0" centre_line="dashed" shoulder="true" speed_limit="50">
+    <road id="0521_0231.road.osm:way/77#0:0" lanes_forward="1" lanes_backward="1" width="7.0" centre_line="dashed" side_left="sidewalk" side_left_width="2.0" side_right="shoulder" speed_limit="50">
       <curve p1="512.0 244.7 -40.5" c1="10.0 0 2.0" c2="-10.0 0 -1.5" p2="560.0 245.1 -30.0"/>
     </road>
     <junction id="osm:node/1015" position="560.0 245.1 -30.0">
-      <arm direction="-0.98 -0.2" width="7.0" shoulder="true"/>
-      <arm direction="0.98 0.2" width="7.0" shoulder="true"/>
-      <arm direction="0.2 -0.98" width="5.5" shoulder="true"/>
+      <arm direction="-0.98 -0.2" width="7.0" side_left="shoulder" side_right="sidewalk" side_right_width="2.0"/>
+      <arm direction="0.98 0.2" width="7.0" side_left="shoulder" side_right="sidewalk" side_right_width="2.0"/>
+      <arm direction="0.2 -0.98" width="5.5" side_left="shoulder" side_right="shoulder"/>
     </junction>
   </roads>
   <platforms>...</platforms>
@@ -180,16 +180,16 @@ Tracks join where their ends meet (within 2 cm), within their graph alone - a ro
 
 ### 4.5. Roads
 
-A sector's roads and their junctions stand in `<roads>`, written out whole, in the world's frame. A generating tool translates the source data into them; an editing tool changes them here. Their mesh is baked of them (6.2) - nobody edits it.
+A sector's roads and their junctions stand in `<roads>`, written out whole, in the world's frame. A generating tool translates the source data into them; an editing tool changes them here. Their mesh is baked of them (6.2) - nobody edits it. An embankment or a cutting under a road is the terrain's, not the road's: a road's mesh ends at the outer edge of its sides; two carriageways parted by a green strip are two roads.
 
 | Element | Meaning |
 |---|---|
 | `<road id>` | A piece of a road: its axis - one `<curve>` as a track's (4.4) - and its cross-section. `id` as a track's: `<sector>.road.<source>#<part>:<n>`. |
-| a road's attributes | `width` - the carriageway's width at the axis's start [m], `width_end` - at its end, where it changes (smoothly, the edges unbroken); `lanes_forward`, `lanes_backward` - the lanes along and against the axis (right-hand traffic: looking along the axis, those along it on the right); `surface` (`asphalt`, `concrete`, `paving`, `gravel`, `dirt`), `centre_line` - the line between the directions (`none`, `dashed`, `solid`, `double`), `shoulder` - shoulders with the edge line; `speed_limit` [km/h], `structure` (`none`, `bridge`, `tunnel`), `friction`; `sources` - the source ways it runs along, of more than one (comma separated). |
+| a road's attributes | `width` - the carriageway's width at the axis's start [m], `width_end` - at its end, where it changes (smoothly, the edges unbroken); `lanes_forward`, `lanes_backward` - the lanes along and against the axis (right-hand traffic: looking along the axis, those along it on the right); `surface` (`asphalt`, `concrete`, `paving`, `gravel`, `dirt`), `centre_line` - the line between the directions (`none`, `dashed`, `solid`, `double`), `median` - what parts the directions: `none` (the centre line alone), `painted` (a painted median, closed to traffic), `island` (an island on a kerb), `median_width` - its width [m]; `side_left`, `side_right` - the road's sides looking along its axis: `none`, `shoulder` (a shoulder with the edge line, the slope past it), `sidewalk` (a sidewalk raised on a kerb), `side_left_width`, `side_right_width` - their widths [m]; `speed_limit` [km/h], `structure` (`none`, `bridge`, `tunnel`), `friction`; `sources` - the source ways it runs along, of more than one (comma separated). |
 | `<junction id position>` | A junction: its centre (`position`) and its arms; `id` - its node's source (`osm:node/<id>`). Written out whole in the file of every sector it reaches. |
-| `<arm direction width shoulder>` | An arm of a junction: the way a road leaves the junction (`x z`, seen from above), its carriageway's width [m] and whether it has shoulders there. The road whose end lies at the junction's centre and leaves that way is the arm's. |
+| `<arm direction width side_left side_right>` | An arm of a junction: the way a road leaves the junction (`x z`, seen from above), its carriageway's width [m] and its sides there, looking out of the junction (as a road's, with their widths). The road whose end lies at the junction's centre and leaves that way is the arm's. |
 
-A junction's surface is its arms' ends joined by rounded corners; the roads are drawn up to its edge, and the corners' shoulders join the arms' edge lines. The lines on the carriageway are not written: the mesh draws them of the road's cross-section - dashed between the lanes of one direction, `centre_line` between the directions, edge lines on a road with shoulders (along the corners at a junction), the dashes counted along the whole road.
+A junction's surface is its arms' ends joined by rounded corners; the roads are drawn up to its edge, and the corners' sides join the arms' sides: shoulders with their edge lines, sidewalks with their kerbs. The lines on the carriageway are not written: the mesh draws them of the road's cross-section - dashed between the lanes of one direction, `centre_line` between the directions, edge lines along shoulders (along the corners at a junction), the dashes counted along the whole road.
 
 ## 5. `<param>`
 

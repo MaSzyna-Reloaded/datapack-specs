@@ -212,9 +212,30 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- A side of a road: none, a shoulder (its edge line, the slope past it), a sidewalk raised on a
+       kerb -->
+  <xs:simpleType name="roadSide">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="shoulder"/>
+      <xs:enumeration value="sidewalk"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- What parts a road's directions: none (its centre line alone), a painted median (hatched), an
+       island raised on a kerb -->
+  <xs:simpleType name="roadMedian">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="painted"/>
+      <xs:enumeration value="island"/>
+    </xs:restriction>
+  </xs:simpleType>
+
   <!-- A piece of a road: its axis a curve (as a track's), its cross-section - the carriageway's width
        at its start and, of a road changing it, at its end (width_end), its lanes either way of its
-       axis, its surface, the line between its directions, shoulders -; its lines are drawn of them -, the core's TrackData's other stored properties
+       axis, its surface, the line between its directions and what parts them, its sides (left and right looking along its
+       axis) and their widths -; its lines are drawn of them -, the core's TrackData's other stored properties
        differing from their defaults, and the ways it runs along, comma separated, of more than one -->
   <xs:complexType name="road">
     <xs:sequence>
@@ -228,7 +249,12 @@
     <xs:attribute name="lanes_backward" type="xs:nonNegativeInteger"/>
     <xs:attribute name="surface" type="roadSurface"/>
     <xs:attribute name="centre_line" type="centreLine"/>
-    <xs:attribute name="shoulder" type="bool"/>
+    <xs:attribute name="median" type="roadMedian"/>
+    <xs:attribute name="median_width" type="xs:double"/>
+    <xs:attribute name="side_left" type="roadSide"/>
+    <xs:attribute name="side_left_width" type="xs:double"/>
+    <xs:attribute name="side_right" type="roadSide"/>
+    <xs:attribute name="side_right_width" type="xs:double"/>
     <xs:attribute name="speed_limit" type="xs:double"/>
     <xs:attribute name="structure" type="trackStructure"/>
     <xs:attribute name="friction" type="xs:double"/>
@@ -236,7 +262,8 @@
   </xs:complexType>
 
   <!-- Where roads meet: its centre and an arm a road's end there - the way it leaves the junction
-       (x z, seen from above), its carriageway's width and whether it has shoulders there; the road
+       (x z, seen from above), its carriageway's width and its sides there (left and right looking
+       out of the junction); the road
        whose end lies at the centre and leaves that way is the arm's. Whole in the file of every sector
        it reaches. Its surface spans the arms' ends joined by rounded corners, the roads drawn up to it -->
   <xs:complexType name="junction">
@@ -245,7 +272,10 @@
         <xs:complexType>
           <xs:attribute name="direction" type="xs:string" use="required"/>
           <xs:attribute name="width" type="xs:double" use="required"/>
-          <xs:attribute name="shoulder" type="bool"/>
+          <xs:attribute name="side_left" type="roadSide"/>
+          <xs:attribute name="side_left_width" type="xs:double"/>
+          <xs:attribute name="side_right" type="roadSide"/>
+          <xs:attribute name="side_right_width" type="xs:double"/>
         </xs:complexType>
       </xs:element>
     </xs:sequence>
