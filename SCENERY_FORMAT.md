@@ -68,10 +68,15 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
   <models>
     <model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="..."/>
   </models>
-  <roads>
-    <road id="osm:way/77" width="7.0">
-      <param name="clearance" value="6.5"/>
+  <roads file="sectors/0521_0231.roads.glb">
+    <road id="0521_0231.road.osm:way/77#0:0" lanes_forward="1" lanes_backward="1" width="7.0" centre_line="dashed" shoulder="true" speed_limit="50">
+      <curve p1="512.0 244.7 -40.5" c1="10.0 0 2.0" c2="-10.0 0 -1.5" p2="560.0 245.1 -30.0"/>
     </road>
+    <junction id="osm:node/1015" position="560.0 245.1 -30.0">
+      <arm direction="-0.98 -0.2" width="7.0" shoulder="true"/>
+      <arm direction="0.98 0.2" width="7.0" shoulder="true"/>
+      <arm direction="0.2 -0.98" width="5.5" shoulder="true"/>
+    </junction>
   </roads>
   <platforms>...</platforms>
   <waters>...</waters>
@@ -85,7 +90,8 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
 | `<models file>` | Plik modeli sektora (6), związany z nim: modele w nim wygenerowane. Jego dzieci `<model>` to zmiany tych modeli (4.2). Co najmniej jeden. |
 | `<models file asset>` | Plik rozstawienia sektora (6.1): modele linii albo obszaru (płoty, ławki placu), `asset` - ten, którego jest najwięcej. |
 | `<models>` | Modele sektora z assetem (4.2): po jednym `<model asset>`. |
-| `<roads>`, `<platforms>`, `<waters>` | Elementy sektora budowane z ich parametrów: po jednym `<road>`, `<platform>`, `<water>` (4.3). |
+| `<roads file>` | Drogi i skrzyżowania sektora (4.5); `file` - ich mesh, wypalony z nich (6.2). |
+| `<platforms>`, `<waters>` | Elementy sektora budowane z ich parametrów: po jednym `<platform>`, `<water>` (4.3). |
 | `<tracks>`, `<traction>` | Kolej sektora (4.4). |
 | `<terrain>` | Teren sektora: plik heightmapy i jego malowanie. **DRAFT** |
 | `<biome>` | Biom sektora: plik tekstury i kanał tekstury. **DRAFT** |
@@ -132,17 +138,16 @@ Zmiana `position`, `rotation` albo `removed` modelu nie zmienia żadnego meshu: 
 
 ### 4.3. Parametry elementu budowanego
 
-Element `<road>`, `<platform>` albo `<water>` (w `<roads>`, `<platforms>`, `<waters>`) ma atrybuty wspólne (4.1); pozostałe jego atrybuty to wspólne parametry jego rodzaju. Ich nazwy i wartości pochodzą ze słownika OSM. Atrybut, którego element nie podaje, ma wartość z danych źródłowych.
+Element `<platform>` albo `<water>` (w `<platforms>`, `<waters>`) ma atrybuty wspólne (4.1); pozostałe jego atrybuty to wspólne parametry jego rodzaju. Ich nazwy i wartości pochodzą ze słownika OSM. Atrybut, którego element nie podaje, ma wartość z danych źródłowych.
 
 | Rodzaj | Co obejmuje | Atrybuty |
 |---|---|---|
-| `road` | drogi, ścieżki, skrzyżowania, ronda, miejsca postoju, parkingi, place | `highway`, `surface`, `width`, `lanes`, `lanes_forward`, `lanes_backward`, `maxspeed`, `direction` (`BOTH`, `FORWARD`, `BACKWARD`, `ALTERNATING`), `sidewalk` i `parking` (`NONE`, `BOTH`, `LEFT`, `RIGHT`), `parking_orientation`, `footway`, `designated`, `segregated`, `bridge`, `bridge_structure`, `tunnel` (`NONE`, `YES`, `BUILDING_PASSAGE`, `CULVERT`), `layer` |
 | `platform` | perony, zadaszenia peronów, stacje, nastawnie | perony: `width`, `height`, `sheltered`; zadaszenia: `height`, `min_height`, `min_level`; stacje i nastawnie: `name`, `ref` |
 | `water` | obszary wodne | `landuse`, `natural`, `water`, `surface` |
 
 ### 4.4. Kolej
 
-Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których środek leży w sektorze, w układzie świata: tory grafu szynowego w `<tracks>`, każdy z linią kolejową, do której należy, sieć trakcyjną w `<traction>` - w sekcjach. Tory drogi należą do jej `<road>` (4.3) - **DRAFT**, jeszcze nie zapisywane. Tag elementu to jego rodzaj; atrybuty to zapisywane właściwości klas rdzenia (`TrackData`, `TractionData`, `PowerSourceData` libreloaded) różne od domyślnych; `id` jest zapisywane zawsze.
+Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których środek leży w sektorze, w układzie świata: tory grafu szynowego w `<tracks>`, każdy z linią kolejową, do której należy, sieć trakcyjną w `<traction>` - w sekcjach. Drogi sektora są w `<roads>` (4.5). Tag elementu to jego rodzaj; atrybuty to zapisywane właściwości klas rdzenia (`TrackData`, `TractionData`, `PowerSourceData` libreloaded) różne od domyślnych; `id` jest zapisywane zawsze.
 
 ```xml
 <tracks>
@@ -173,14 +178,25 @@ Plik sektora trzyma tory, przęsła trakcji i źródła zasilania, których śro
 
 Tory łączą się tam, gdzie spotykają się ich końce (w granicach 2 cm), tylko w swoim grafie - drogowy nigdy z szynowym; tor przecięty granicą sektora kończy się na granicy w każdym sektorze. Narzędzie generujące buduje kolej sektora z danych źródłowych; dane gry sektora powstają z pliku.
 
+### 4.5. Drogi
+
+Drogi sektora i ich skrzyżowania stoją w `<roads>`, zapisane w całości, w układzie świata. Narzędzie generujące tłumaczy na nie dane źródłowe; narzędzie edytujące zmienia je tutaj. Ich mesh jest z nich wypalany (6.2) - nikt go nie edytuje.
+
+| Element | Znaczenie |
+|---|---|
+| `<road id>` | Odcinek drogi: oś - jedna `<curve>` jak toru (4.4) - i przekrój. `id` jak toru: `<sektor>.road.<źródło>#<część>:<n>`. |
+| atrybuty drogi | `width` - szerokość jezdni na początku osi [m], `width_end` - na jej końcu, gdy się zmienia (płynnie, bez załamania krawędzi); `lanes_forward`, `lanes_backward` - pasy zgodne i przeciwne do osi (ruch prawostronny: patrząc wzdłuż osi zgodne po prawej); `surface` (`asphalt`, `concrete`, `paving`, `gravel`, `dirt`), `centre_line` - linia między kierunkami (`none`, `dashed`, `solid`, `double`), `shoulder` - pobocza z linią krawędziową; `speed_limit` [km/h], `structure` (`none`, `bridge`, `tunnel`), `friction`; `sources` - drogi źródłowe, wzdłuż których biegnie, z kilku (po przecinku). |
+| `<junction id position>` | Skrzyżowanie: środek (`position`) i ramiona; `id` - źródło jego węzła (`osm:node/<id>`). Zapisane w całości w pliku każdego sektora, do którego sięga. |
+| `<arm direction width shoulder>` | Ramię skrzyżowania: kierunek, w którym droga opuszcza skrzyżowanie (`x z`, z góry), szerokość jej jezdni [m] i czy ma tam pobocza. Ramieniem jest droga, której koniec leży w środku skrzyżowania i która wychodzi w tym kierunku. |
+
+Nawierzchnia skrzyżowania to końce ramion połączone zaokrąglonymi narożnikami; drogi są rysowane do jej brzegu, a pobocza narożników łączą linie krawędziowe ramion. Linie na jezdni nie są zapisywane: mesh rysuje je z przekroju drogi - przerywane między pasami jednego kierunku, `centre_line` między kierunkami, krawędziowe na drodze z poboczami (na skrzyżowaniu biegną wzdłuż narożników), kreski liczone wzdłuż całej drogi.
+
 ## 5. `<param>`
 
 Wartość modelu inna niż jego własne atrybuty (4.2) i parametr elementu budowanego spoza schematu jego rodzaju zapisuje się jako `<param name="..." value="..."/>` wewnątrz elementu.
 
 | Parametr | Element | Znaczenie |
 |---|---|---|
-| `clearance` | `road` na moście | Prześwit pod pomostem nad każdą drogą i torem, które most przecina [m]. |
-| `pier_spacing` | `road` na moście | Rozstaw filarów mostu [m]. |
 | `shoreline_seed` | `water` | Ziarno kształtu linii brzegowej. |
 
 ## 6. Plik modeli sektora
@@ -201,6 +217,10 @@ Model, który dane źródłowe stawiają jako asset (latarnia, drzewo, słup, ł
 
 Modele linii albo obszaru - przęsła płotu, donice placu - stoją w pliku rozstawienia swojego rodzaju, `sectors/<id>.<rodzaj>.glb`, wiązanym przez `<models file asset>`: węzeł glTF na każdy, bez meshu, w miejscu i obrocie modelu we własnych współrzędnych sektora; jego `extras` mają `source`, jego `asset`, gdy nie jest assetem pliku, i jego `painting`. Plik jest generowany w całości ze swoim elementem; nie trzyma własnych zmian.
 
+### 6.2. Plik dróg sektora
+
+`sectors/<id>.roads.glb`, wiązany przez `<roads file>`, to mesh dróg i skrzyżowań sektora wypalony z jego `<roads>` (4.5): jezdnie, pobocza, nawierzchnie skrzyżowań, linie. Węzeł glTF na każdy kwadrat 128 m sektora, który ma coś z dróg, w jego własnych współrzędnych; prymityw na stronę atlasu dróg scenerii, `extras` materiału mają `page`, czyli ścieżkę strony - plik nie osadza żadnej tekstury. Plik jest wypalany w całości przy każdej zmianie dróg sektora; nie trzyma własnych zmian.
+
 ## 7. Zapis
 
 Narzędzie zapisujące scenerię zachowuje się deterministycznie:
@@ -217,4 +237,4 @@ Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 ## 8. Przykłady
 
 - [examples/scenery.xml](examples/scenery.xml) — spis: tytuł scenerii, licencja, epoki, autor, tagi i jej sektor.
-- [examples/sector.xml](examples/sector.xml) — plik sektora: jego pliki modeli, zmiany modelu generowanego, modele z assetem, zmiany drogi i peronu, tory i trakcja.
+- [examples/sector.xml](examples/sector.xml) — plik sektora: jego pliki modeli, zmiany modelu generowanego, modele z assetem, drogi i skrzyżowanie, zmiana peronu, tory i trakcja.

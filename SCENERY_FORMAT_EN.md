@@ -68,10 +68,15 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
   <models>
     <model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="..."/>
   </models>
-  <roads>
-    <road id="osm:way/77" width="7.0">
-      <param name="clearance" value="6.5"/>
+  <roads file="sectors/0521_0231.roads.glb">
+    <road id="0521_0231.road.osm:way/77#0:0" lanes_forward="1" lanes_backward="1" width="7.0" centre_line="dashed" shoulder="true" speed_limit="50">
+      <curve p1="512.0 244.7 -40.5" c1="10.0 0 2.0" c2="-10.0 0 -1.5" p2="560.0 245.1 -30.0"/>
     </road>
+    <junction id="osm:node/1015" position="560.0 245.1 -30.0">
+      <arm direction="-0.98 -0.2" width="7.0" shoulder="true"/>
+      <arm direction="0.98 0.2" width="7.0" shoulder="true"/>
+      <arm direction="0.2 -0.98" width="5.5" shoulder="true"/>
+    </junction>
   </roads>
   <platforms>...</platforms>
   <waters>...</waters>
@@ -85,7 +90,8 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
 | `<models file>` | A models file of the sector (6), bound to it: the models generated in it. Its `<model>` children are the changes of those models (4.2). At least one. |
 | `<models file asset>` | A placements file of the sector (6.1): models of a line or an area (fences, a square's benches), `asset` the most of them stand. |
 | `<models>` | The sector's models of an asset (4.2): a `<model asset>` each. |
-| `<roads>`, `<platforms>`, `<waters>` | The sector's elements built from their parameters: `<road>`, `<platform>`, `<water>` each (4.3). |
+| `<roads file>` | The sector's roads and junctions (4.5); `file` - their mesh, baked of them (6.2). |
+| `<platforms>`, `<waters>` | The sector's elements built from their parameters: `<platform>`, `<water>` each (4.3). |
 | `<tracks>`, `<traction>` | The sector's railway (4.4). |
 | `<terrain>` | The sector's terrain: its heightmap file and its painting. **DRAFT** |
 | `<biome>` | The sector's biome: its texture file and the texture's channel. **DRAFT** |
@@ -132,17 +138,16 @@ Changing a model's `position`, `rotation` or `removed` changes no mesh: a tool s
 
 ### 4.3. A built element's parameters
 
-A `<road>`, `<platform>` or `<water>` element (in `<roads>`, `<platforms>`, `<waters>`) has the common attributes (4.1); its other attributes are the common parameters of its kind. Their names and values come from OSM's vocabulary. An attribute the element does not give takes its value from the source data.
+A `<platform>` or `<water>` element (in `<platforms>`, `<waters>`) has the common attributes (4.1); its other attributes are the common parameters of its kind. Their names and values come from OSM's vocabulary. An attribute the element does not give takes its value from the source data.
 
 | Kind | What it covers | Attributes |
 |---|---|---|
-| `road` | roads, paths, junctions, roundabouts, stopping places, parking spaces, squares | `highway`, `surface`, `width`, `lanes`, `lanes_forward`, `lanes_backward`, `maxspeed`, `direction` (`BOTH`, `FORWARD`, `BACKWARD`, `ALTERNATING`), `sidewalk` and `parking` (`NONE`, `BOTH`, `LEFT`, `RIGHT`), `parking_orientation`, `footway`, `designated`, `segregated`, `bridge`, `bridge_structure`, `tunnel` (`NONE`, `YES`, `BUILDING_PASSAGE`, `CULVERT`), `layer` |
 | `platform` | platforms, platform roofs, stations, signal boxes | platforms: `width`, `height`, `sheltered`; roofs: `height`, `min_height`, `min_level`; stations and signal boxes: `name`, `ref` |
 | `water` | water areas | `landuse`, `natural`, `water`, `surface` |
 
 ### 4.4. The railway
 
-A sector's file holds the tracks, traction spans and power sources whose middle lies in the sector, in the world's frame: the rail graph's tracks in `<tracks>`, each with the railway line it is of, the catenary in `<traction>` - in sections. A road's tracks are its `<road>`'s (4.3) - **DRAFT**, not written yet. An element's tag is its kind; its attributes are the core's (libreloaded's `TrackData`, `TractionData`, `PowerSourceData`) stored properties that differ from their defaults; `id` is always written.
+A sector's file holds the tracks, traction spans and power sources whose middle lies in the sector, in the world's frame: the rail graph's tracks in `<tracks>`, each with the railway line it is of, the catenary in `<traction>` - in sections. The sector's roads are in `<roads>` (4.5). An element's tag is its kind; its attributes are the core's (libreloaded's `TrackData`, `TractionData`, `PowerSourceData`) stored properties that differ from their defaults; `id` is always written.
 
 ```xml
 <tracks>
@@ -173,14 +178,25 @@ A sector's file holds the tracks, traction spans and power sources whose middle 
 
 Tracks join where their ends meet (within 2 cm), within their graph alone - a road's never with a rail's; a track cut by a sector's edge ends at the edge in each sector. The generating tool builds a sector's railway from the source data; the game's data of the sector is built from the file.
 
+### 4.5. Roads
+
+A sector's roads and their junctions stand in `<roads>`, written out whole, in the world's frame. A generating tool translates the source data into them; an editing tool changes them here. Their mesh is baked of them (6.2) - nobody edits it.
+
+| Element | Meaning |
+|---|---|
+| `<road id>` | A piece of a road: its axis - one `<curve>` as a track's (4.4) - and its cross-section. `id` as a track's: `<sector>.road.<source>#<part>:<n>`. |
+| a road's attributes | `width` - the carriageway's width at the axis's start [m], `width_end` - at its end, where it changes (smoothly, the edges unbroken); `lanes_forward`, `lanes_backward` - the lanes along and against the axis (right-hand traffic: looking along the axis, those along it on the right); `surface` (`asphalt`, `concrete`, `paving`, `gravel`, `dirt`), `centre_line` - the line between the directions (`none`, `dashed`, `solid`, `double`), `shoulder` - shoulders with the edge line; `speed_limit` [km/h], `structure` (`none`, `bridge`, `tunnel`), `friction`; `sources` - the source ways it runs along, of more than one (comma separated). |
+| `<junction id position>` | A junction: its centre (`position`) and its arms; `id` - its node's source (`osm:node/<id>`). Written out whole in the file of every sector it reaches. |
+| `<arm direction width shoulder>` | An arm of a junction: the way a road leaves the junction (`x z`, seen from above), its carriageway's width [m] and whether it has shoulders there. The road whose end lies at the junction's centre and leaves that way is the arm's. |
+
+A junction's surface is its arms' ends joined by rounded corners; the roads are drawn up to its edge, and the corners' shoulders join the arms' edge lines. The lines on the carriageway are not written: the mesh draws them of the road's cross-section - dashed between the lanes of one direction, `centre_line` between the directions, edge lines on a road with shoulders (along the corners at a junction), the dashes counted along the whole road.
+
 ## 5. `<param>`
 
 A model's value other than its own attributes (4.2), and a built element's parameter outside its kind's schema, is written as `<param name="..." value="..."/>` inside the element.
 
 | Parameter | Element | Meaning |
 |---|---|---|
-| `clearance` | `road` on a bridge | The clearance under the deck over every road and track the bridge crosses [m]. |
-| `pier_spacing` | `road` on a bridge | The spacing of the bridge's piers [m]. |
 | `shoreline_seed` | `water` | The seed of the shoreline's shape. |
 
 ## 6. A sector's models file
@@ -201,6 +217,10 @@ A model the source data stands as an asset (a lamp, a tree, a pole, a bench, a p
 
 The models of a line or an area - a fence's spans, a square's planters - stand in a placements file of their kind, `sectors/<id>.<kind>.glb`, bound by `<models file asset>`: a glTF node each, of no mesh, at the model's place and turn in the sector's own coordinates; its `extras` have `source`, its `asset` when it is not the file's, its `painting`. The file is generated whole with its element; it holds no change of its own.
 
+### 6.2. A sector's roads file
+
+`sectors/<id>.roads.glb`, bound by `<roads file>`, is the mesh of the sector's roads and junctions baked of its `<roads>` (4.5): carriageways, shoulders, junctions' surfaces, lines. A glTF node for each 128 m square of the sector holding any of them, in its own coordinates; a primitive for each page of the scenery's roads' atlas, the material's `extras` have `page`, the page's path - the file embeds no texture. The file is baked whole at every change of the sector's roads; it holds no change of its own.
+
 ## 7. Writing
 
 A tool writing a scenery behaves deterministically:
@@ -217,4 +237,4 @@ A tool writing a scenery behaves deterministically:
 ## 8. Examples
 
 - [examples/scenery.xml](examples/scenery.xml) — an index: a scenery's title, licence, epochs, an author, tags and its sector.
-- [examples/sector.xml](examples/sector.xml) — a sector's file: its models files, a generated model's changes, models of an asset, a road's and a platform's changes, its tracks and traction.
+- [examples/sector.xml](examples/sector.xml) — a sector's file: its models files, a generated model's changes, models of an asset, its roads and a junction, a platform's change, its tracks and traction.

@@ -126,8 +126,8 @@
     <xs:attribute name="asset" type="assetRef"/>
   </xs:complexType>
 
-  <!-- An element built from its parameters (<road>, <platform>, <water>): its source, removed, the
-       common parameters of its kind (OSM's vocabulary) and its other values as <param>s -->
+  <!-- An element built from its parameters (<platform>, <water>): its source, removed, the common
+       parameters of its kind (OSM's vocabulary) and its other values as <param>s -->
   <xs:complexType name="builtElement">
     <xs:sequence>
       <xs:element name="param" type="param" minOccurs="0" maxOccurs="unbounded"/>
@@ -193,6 +193,66 @@
     <xs:anyAttribute processContents="skip"/>
   </xs:complexType>
 
+  <xs:simpleType name="roadSurface">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="asphalt"/>
+      <xs:enumeration value="concrete"/>
+      <xs:enumeration value="paving"/>
+      <xs:enumeration value="gravel"/>
+      <xs:enumeration value="dirt"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="centreLine">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="dashed"/>
+      <xs:enumeration value="solid"/>
+      <xs:enumeration value="double"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- A piece of a road: its axis a curve (as a track's), its cross-section - the carriageway's width
+       at its start and, of a road changing it, at its end (width_end), its lanes either way of its
+       axis, its surface, the line between its directions, shoulders -; its lines are drawn of them -, the core's TrackData's other stored properties
+       differing from their defaults, and the ways it runs along, comma separated, of more than one -->
+  <xs:complexType name="road">
+    <xs:sequence>
+      <xs:element name="curve" type="curve"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:string" use="required"/>
+    <xs:attribute name="sources" type="xs:string"/>
+    <xs:attribute name="width" type="xs:double"/>
+    <xs:attribute name="width_end" type="xs:double"/>
+    <xs:attribute name="lanes_forward" type="xs:nonNegativeInteger"/>
+    <xs:attribute name="lanes_backward" type="xs:nonNegativeInteger"/>
+    <xs:attribute name="surface" type="roadSurface"/>
+    <xs:attribute name="centre_line" type="centreLine"/>
+    <xs:attribute name="shoulder" type="bool"/>
+    <xs:attribute name="speed_limit" type="xs:double"/>
+    <xs:attribute name="structure" type="trackStructure"/>
+    <xs:attribute name="friction" type="xs:double"/>
+    <xs:anyAttribute processContents="skip"/>
+  </xs:complexType>
+
+  <!-- Where roads meet: its centre and an arm a road's end there - the way it leaves the junction
+       (x z, seen from above), its carriageway's width and whether it has shoulders there; the road
+       whose end lies at the centre and leaves that way is the arm's. Whole in the file of every sector
+       it reaches. Its surface spans the arms' ends joined by rounded corners, the roads drawn up to it -->
+  <xs:complexType name="junction">
+    <xs:sequence>
+      <xs:element name="arm" minOccurs="2" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="direction" type="xs:string" use="required"/>
+          <xs:attribute name="width" type="xs:double" use="required"/>
+          <xs:attribute name="shoulder" type="bool"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="id" type="sourceId" use="required"/>
+    <xs:attribute name="position" type="vec3" use="required"/>
+  </xs:complexType>
+
   <!-- A span of the catenary or a power source: the core's TractionData's or PowerSourceData's
        stored properties differing from their defaults; a span's power source is its section's -->
   <xs:complexType name="tractionElement">
@@ -212,11 +272,14 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element name="models" type="models" minOccurs="0" maxOccurs="unbounded"/>
+        <!-- the sector's roads and junctions, file: their mesh baked of them -->
         <xs:element name="roads" minOccurs="0">
           <xs:complexType>
-            <xs:sequence>
-              <xs:element name="road" type="builtElement" maxOccurs="unbounded"/>
-            </xs:sequence>
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+              <xs:element name="road" type="road"/>
+              <xs:element name="junction" type="junction"/>
+            </xs:choice>
+            <xs:attribute name="file" type="filePath"/>
           </xs:complexType>
         </xs:element>
         <xs:element name="platforms" minOccurs="0">
@@ -278,6 +341,10 @@
     </xs:unique>
     <xs:unique name="roadUnique">
       <xs:selector xpath="roads/road"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="junctionUnique">
+      <xs:selector xpath="roads/junction"/>
       <xs:field xpath="@id"/>
     </xs:unique>
     <xs:unique name="platformUnique">
