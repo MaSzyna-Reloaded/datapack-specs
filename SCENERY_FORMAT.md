@@ -49,6 +49,7 @@ Wartości atrybutów są tekstem:
 | `<scenery format="1">` | Korzeń, wersja formatu. | Wymagane |
 | `<meta>` | Metadane opisu obiektu ([ASSET_FORMAT.md](ASSET_FORMAT.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, powtarzany `<author name email roles/>` i powtarzany `<tag k v/>`. | Wymagane |
 | `<railways>` | Linie kolejowe, do których odwołują się tory sektorów (atrybut `railway` toru, 4.4): `<railway id name operator/>`. Definicja linii, nie jej zasięgu: sceneria z fragmentem linii ma ją całą. | Opcjonalne |
+| `<places>` | Miejscowości świata (`place=*` OSM: miasta, wsie, dzielnice): `<place id place name position lat lon population wikidata/>`, `place` to wartość OSM (`city`, `town`, `village`, `suburb`...). Definicja miejscowości, jak linii kolejowej: sceneria z fragmentem miejscowości ma ją całą. | Opcjonalne |
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |
 | `<terrain>` | Teren poza sektorami: dalekie tereny bloków sektorów (6.4). | Opcjonalne |
 | `<far file sectors>` | Dalekie tereny jednego bloku sektorów: plik `far/<nazwa>.glb` (6.4) i id sektorów, które blok obejmuje, oddzielone spacjami - wprost, bo id sektora może być dowolnym napisem bez spacji. Jeden `<far>` na blok. | Opcjonalne, wiele razy |
@@ -140,7 +141,7 @@ Każda inna wartość modelu jest `<param>` (5): modelu generowanego to dane źr
 
 | Dane źródłowe | Parametry modelu generowanego |
 |---|---|
-| budynki, części budynków (`building:part`) | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata` |
+| budynki, części budynków (`building:part`) | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata`, `wikipedia`, `name`, `amenity`, `shop`, `tourism`, `historic`, `religion`, `brand`, `operator`, `addr_street`, `addr_housenumber` |
 | obiekty punktowe | klucze OSM (`barrier`, `natural`, `power`, `highway`, `railway`, `amenity`, `leisure`, `man_made`...), `direction`, `height` |
 | ogrodzenia i mury | `barrier`, `fence_type`, `height` |
 | linie energetyczne | `power` (`LINE`, `MINOR_LINE`) |

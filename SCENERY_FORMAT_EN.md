@@ -34,6 +34,9 @@ Attribute values are text:
   <railways>
     <railway id="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A."/>
   </railways>
+  <places>
+    <place id="2000001" place="town" name="Kartuzy" position="512.0 0.0 -40.5" lat="54.3370" lon="18.1965" population="14000"/>
+  </places>
   <vehicles file="vehicles.xml"/>
   <terrain>
     <far file="far/0520_0230.glb" sectors="0521_0231"/>
@@ -49,6 +52,7 @@ Attribute values are text:
 | `<scenery format="1">` | The root, the format's version. | Required |
 | `<meta>` | The metadata of the object's description ([ASSET_FORMAT_EN.md](ASSET_FORMAT_EN.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, `<author name email roles/>` repeated and `<tag k v/>` repeated. | Required |
 | `<railways>` | The railway lines the sectors' tracks name (a track's `railway` attribute, 4.4): `<railway id name operator/>`. A line's definition, not its reach: a scenery of a piece of a line holds it whole. | Optional |
+| `<places>` | The places of the world (OSM's `place=*`: settlements, suburbs, quarters): `<place id place name position lat lon population wikidata/>`, `place` the OSM value (`city`, `town`, `village`, `suburb`...). A place's definition, as a railway's: a scenery of a piece of a place holds it whole. | Optional |
 | `<vehicles file>` | Vehicles and trainsets. May occur many times. Inline: `<vehicle>` and `<trainset>` nodes. **DRAFT** | Optional |
 | `<terrain>` | The terrain outside the sectors: the far terrain of the blocks of sectors (6.4). | Optional |
 | `<far file sectors>` | The far terrain of one block of sectors: its file `far/<name>.glb` (6.4) and the ids of the sectors the block holds, separated by spaces - explicitly, as a sector's id may be any text without a space. One `<far>` per block. | Optional, many |
@@ -140,7 +144,7 @@ Every other value of a model is a `<param>` (5): a generated model's are its sou
 
 | Source data | A generated model's parameters |
 |---|---|
-| buildings, building parts (`building:part`) | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata` |
+| buildings, building parts (`building:part`) | `building`, `colour`, `material`, `facade_material`, `height`, `levels`, `roof_levels`, `min_height`, `min_level`, `roof_height`, `roof_shape`, `roof_direction`, `roof_orientation`, `wikidata`, `wikipedia`, `name`, `amenity`, `shop`, `tourism`, `historic`, `religion`, `brand`, `operator`, `addr_street`, `addr_housenumber` |
 | point objects | OSM keys (`barrier`, `natural`, `power`, `highway`, `railway`, `amenity`, `leisure`, `man_made`...), `direction`, `height` |
 | fences and walls | `barrier`, `fence_type`, `height` |
 | power lines | `power` (`LINE`, `MINOR_LINE`) |

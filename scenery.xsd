@@ -67,6 +67,30 @@
             <xs:field xpath="@id"/>
           </xs:unique>
         </xs:element>
+        <!-- The places of the world (OSM's place=*: settlements, suburbs, quarters) that the sectors' models
+             and streets lie in; a place's definition, as the railways' - a scenery of a piece of a place holds it whole -->
+        <xs:element name="places" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="place" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="id" type="xs:string" use="required"/>
+                  <xs:attribute name="place" type="xs:token"/>
+                  <xs:attribute name="name" type="xs:string"/>
+                  <xs:attribute name="position" type="vec3"/>
+                  <xs:attribute name="lat" type="xs:double"/>
+                  <xs:attribute name="lon" type="xs:double"/>
+                  <xs:attribute name="population" type="xs:nonNegativeInteger"/>
+                  <xs:attribute name="wikidata" type="xs:string"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+          <xs:unique name="placeUnique">
+            <xs:selector xpath="place"/>
+            <xs:field xpath="@id"/>
+          </xs:unique>
+        </xs:element>
         <!-- Vehicles and trainsets: a file or inline nodes. DRAFT -->
         <xs:element name="vehicles" minOccurs="0" maxOccurs="unbounded">
           <xs:complexType>
