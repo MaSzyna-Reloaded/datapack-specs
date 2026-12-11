@@ -50,7 +50,7 @@ Attribute values are text:
 | Element | Meaning | Requirement |
 |---|---|---|
 | `<scenery format="1">` | The root, the format's version. | Required |
-| `<meta>` | The metadata of the object's description ([ASSET_FORMAT_EN.md](ASSET_FORMAT_EN.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, `<author name email roles/>` repeated and `<tag k v/>` repeated. | Required |
+| `<meta>` | The metadata of the object's description ([ASSET_FORMAT_EN.md](ASSET_FORMAT_EN.md) 5.1): `title`, `license`, `started`, `modified`, `<excerpt>`, `<description markup>`, `<authors>` (a sibling of `<meta>`, `<author name email roles/>` repeated), `<period>` repeated (with `preset`, the era preset the scenery is built with) and `<tag k v/>` repeated. | Required |
 | `<railways>` | The railway lines the sectors' tracks name (a track's `railway` attribute, 4.4): `<railway id name operator/>`. A line's definition, not its reach: a scenery of a piece of a line holds it whole. | Optional |
 | `<places>` | The places of the world (OSM's `place=*`: settlements, suburbs, quarters): `<place id place name position lat lon population wikidata/>`, `place` the OSM value (`city`, `town`, `village`, `suburb`...). A place's definition, as a railway's: a scenery of a piece of a place holds it whole. | Optional |
 | `<vehicles file>` | Vehicles and trainsets. May occur many times. Inline: `<vehicle>` and `<trainset>` nodes. **DRAFT** | Optional |
@@ -294,5 +294,5 @@ A tool writing a scenery behaves deterministically:
 
 ## 8. Examples
 
-- [examples/scenery.xml](examples/scenery.xml) — an index: a scenery's title, licence, epochs, an author, tags and its sector.
+- [examples/scenery.xml](examples/scenery.xml) — an index: a scenery's title, licence, an excerpt, periods, an author, tags and its sector.
 - [examples/sector.xml](examples/sector.xml) — a sector's file: its models files, a generated model's changes, models of an asset, its roads and a junction, a platform's change, its tracks and traction.

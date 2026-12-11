@@ -47,7 +47,7 @@ Wartości atrybutów są tekstem:
 | Element | Znaczenie | Wymaganie |
 |---|---|---|
 | `<scenery format="1">` | Korzeń, wersja formatu. | Wymagane |
-| `<meta>` | Metadane opisu obiektu ([ASSET_FORMAT.md](ASSET_FORMAT.md) 5.1): `title`, `license`, `started`, `modified`, `epochs`, powtarzany `<author name email roles/>` i powtarzany `<tag k v/>`. | Wymagane |
+| `<meta>` | Metadane opisu obiektu ([ASSET_FORMAT.md](ASSET_FORMAT.md) 5.1): `title`, `license`, `started`, `modified`, `<excerpt>`, `<description markup>`, `<authors>` (rodzeństwo `<meta>`, powtarzany `<author name email roles/>`), powtarzany `<period>` (z `preset` - preset epoki budowania) i powtarzany `<tag k v/>`. | Wymagane |
 | `<railways>` | Linie kolejowe, do których odwołują się tory sektorów (atrybut `railway` toru, 4.4): `<railway id name operator/>`. Definicja linii, nie jej zasięgu: sceneria z fragmentem linii ma ją całą. | Opcjonalne |
 | `<places>` | Miejscowości świata (`place=*` OSM: miasta, wsie, dzielnice): `<place id place name position lat lon population wikidata/>`, `place` to wartość OSM (`city`, `town`, `village`, `suburb`...). Definicja miejscowości, jak linii kolejowej: sceneria z fragmentem miejscowości ma ją całą. | Opcjonalne |
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |

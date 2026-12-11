@@ -48,6 +48,7 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element name="meta" type="meta" minOccurs="0"/>
+        <xs:element name="authors" type="authors" minOccurs="0"/>
         <!-- The railway lines the sectors' tracks name (a track's railway attribute): a line's
              definition, not its reach - a scenery of a piece of a line holds it whole -->
         <xs:element name="railways" minOccurs="0">

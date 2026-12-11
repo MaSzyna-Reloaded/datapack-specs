@@ -73,16 +73,51 @@
     <xs:attribute name="roles" type="nameList"/>
   </xs:complexType>
 
-  <xs:complexType name="meta">
+  <!-- The authors of a description: a sibling of <meta> in the root (asset.xml, scenery.xml), any number -->
+  <xs:complexType name="authors">
     <xs:sequence>
       <xs:element name="author" type="author" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- A period of the railway the object belongs to: its epoch (I-VI), or the years it stands in (year, or
+       from year_start to year_end, either open), a name, and a preset of the era the scenery is built with -->
+  <xs:complexType name="period">
+    <xs:attribute name="epoch" type="epoch"/>
+    <xs:attribute name="year" type="xs:integer"/>
+    <xs:attribute name="year_start" type="xs:integer"/>
+    <xs:attribute name="year_end" type="xs:integer"/>
+    <xs:attribute name="name" type="xs:string"/>
+    <xs:attribute name="preset" type="name"/>
+  </xs:complexType>
+
+  <!-- A description's text of any length: plain text, or markdown (default plaintext) -->
+  <xs:complexType name="longText">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="markup" default="plaintext">
+          <xs:simpleType>
+            <xs:restriction base="xs:token">
+              <xs:enumeration value="plaintext"/>
+              <xs:enumeration value="markdown"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="meta">
+    <xs:sequence>
+      <xs:element name="excerpt" type="text" minOccurs="0"/>
+      <xs:element name="description" type="longText" minOccurs="0"/>
+      <xs:element name="period" type="period" minOccurs="0" maxOccurs="unbounded"/>
       <xs:element name="tag" type="tag" minOccurs="0" maxOccurs="unbounded"/>
     </xs:sequence>
     <xs:attribute name="title" type="text"/>
     <xs:attribute name="license" type="text"/>
     <xs:attribute name="started" type="xs:dateTime"/>
     <xs:attribute name="modified" type="xs:dateTime"/>
-    <xs:attribute name="epochs" type="epochList"/>
   </xs:complexType>
 
 </xs:schema>

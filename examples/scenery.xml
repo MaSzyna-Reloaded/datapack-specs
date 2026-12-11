@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <scenery format="1">
-	<meta title="Kartuzy" license="CC-BY-4.0" started="2026-10-20T12:00:00" modified="2026-12-08T14:00:00" epochs="V VI">
-		<author name="Author" roles="other"/>
+	<meta title="Kartuzy" license="CC-BY-4.0" started="2026-10-20T12:00:00" modified="2026-12-08T14:00:00">
+		<excerpt>Stacja Kartuzy na linii 201 w epoce V i VI.</excerpt>
+		<description markup="plaintext">Fragment linii 201 wokół Kartuz: dworzec, przejazd i tory na Kaszubach.</description>
+		<period epoch="V"/>
+		<period epoch="VI" preset="pkp_1980s"/>
 		<tag k="region" v="Kaszuby"/>
 		<tag k="line" v="201"/>
 	</meta>
+	<authors>
+		<author name="Author" roles="other"/>
+	</authors>
 	<places>
 		<place id="2000001" place="town" name="Kartuzy" position="512.0 0.0 -40.5" lat="54.3370" lon="18.1965" population="14000"/>
 	</places>

@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- dworzec_kartuzy/asset.xml: a station building made of photos -->
 <asset format="1" type="static">
-	<meta title="Dworzec PKP Kartuzy" license="CC-BY-4.0" started="2026-11-02T18:20:00" modified="2026-12-01T19:40:59" epochs="III IV V VI">
-		<author name="Author" email="author@example.org" roles="model textures photos"/>
+	<meta title="Dworzec PKP Kartuzy" license="CC-BY-4.0" started="2026-11-02T18:20:00" modified="2026-12-01T19:40:59">
+		<period epoch="III"/>
+		<period epoch="IV"/>
+		<period epoch="V"/>
+		<period epoch="VI"/>
 	</meta>
+	<authors>
+		<author name="Author" email="author@example.org" roles="model textures photos"/>
+	</authors>
 	<osm element="way/169274682">
 		<tag k="building" v="train_station"/>
 		<tag k="name" v="Dworzec PKP Kartuzy"/>
