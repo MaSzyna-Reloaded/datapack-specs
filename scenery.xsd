@@ -33,10 +33,10 @@
   </xs:simpleType>
 
 
-  <!-- An asset: <pack>:<path>, maszyna:<path> a model of MaSzyna's -->
+  <!-- An asset: <scheme>://<path>, the data pack's id and its path, maszyna://<path> a model of MaSzyna's -->
   <xs:simpleType name="assetRef">
     <xs:restriction base="xs:string">
-      <xs:pattern value="[^:\s]+:.+"/>
+      <xs:pattern value="[A-Za-z0-9][A-Za-z0-9_.\-]*://\S.*"/>
     </xs:restriction>
   </xs:simpleType>
 

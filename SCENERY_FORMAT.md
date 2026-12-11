@@ -69,9 +69,9 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
     </model>
     <model id="osm:way/42" removed="true"/>
   </models>
-  <models file="sectors/0521_0231.fences.glb" asset="maszyna:ogrodzenia/plot1.t3d"/>
+  <models file="sectors/0521_0231.fences.glb" asset="maszyna://models/ogrodzenia/plot1"/>
   <models>
-    <model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="..."/>
+    <model id="osm:node/7" asset="maszyna://models/drzewa/drzewo1" position="..."/>
   </models>
   <roads file="sectors/0521_0231.roads.glb">
     <road id="0521_0231.road.osm:way/77#0:0" lanes_forward="1" lanes_backward="1" width="7.0" centre_line="dashed" side_left="sidewalk" side_left_width="2.0" side_right="shoulder" speed_limit="50">
@@ -128,7 +128,7 @@ Model to dowolny asset postawiony w scenerii: budynek, drzewo, latarnia, ławka.
 
 | Atrybut | Znaczenie | Wymaganie |
 |---|---|---|
-| `asset` | Asset: `<pakiet>:<ścieżka>` - id pakietu danych i ścieżka assetu w nim (`base:nature/tree1`, `0234-1233-122-122:platform/bin`), albo model MaSzyny po swojej ścieżce, `maszyna:<ścieżka>`. Bez niego model jest generowany z danych źródłowych, a jego mesh jest w pliku modeli sektora (6). | Opcjonalne |
+| `asset` | Asset: `<pakiet>://<ścieżka>` - id pakietu danych i ścieżka assetu w nim (`base://nature/tree1`, `0234-1233-122-122://platform/bin`), albo model MaSzyny po swojej ścieżce, `maszyna://<ścieżka>` (`maszyna://models/drzewa/drzewo1`). Bez niego model jest generowany z danych źródłowych, a jego mesh jest w pliku modeli sektora (6). | Opcjonalne |
 | `position` | Gdzie stoi model, `x y z` w metrach, w układzie świata: jego początek (modelu generowanego: środek obrysu na jego gruncie). Domyślnie: tam, gdzie został wygenerowany. | Opcjonalne |
 | `rotation` | Obrót wokół początku, `x y z` w stopniach. Domyślnie `0 0 0`. | Opcjonalne |
 | `painting` | Malowanie assetu: skiny modelu MaSzyny, rozdzielone `|`. | Opcjonalne |
