@@ -41,6 +41,9 @@ Attribute values are text:
   <terrain>
     <far file="far/0520_0230.glb" sectors="0521_0231"/>
   </terrain>
+  <stamps>
+    <stamp id="stamp#1" image="assets/decals/graffiti1.png" corners="..." outline="..." size="256 192"/>
+  </stamps>
   <sectors>
     <sector id="0521_0231" file="sectors/0521_0231.xml"/>
   </sectors>
@@ -56,6 +59,7 @@ Attribute values are text:
 | `<vehicles file>` | Vehicles and trainsets. May occur many times. Inline: `<vehicle>` and `<trainset>` nodes. **DRAFT** | Optional |
 | `<terrain>` | The terrain outside the sectors: the far terrain of the blocks of sectors (6.4). | Optional |
 | `<far file sectors>` | The far terrain of one block of sectors: its file `far/<name>.glb` (6.4) and the ids of the sectors the block holds, separated by spaces - explicitly, as a sector's id may be any text without a space. One `<far>` per block. | Optional, many |
+| `<stamps>` | The stamps of the scenery's decals (4.8): a `<stamp>` each. | Optional |
 | `<sectors>` | Every sector of the scenery: the list of which sectors it has. | Required, unless the scenery has no sector yet |
 | `<sector id file>` | A sector of the world's grid (`id`) and its file. Inline: the sector file's content. | — |
 
@@ -97,6 +101,7 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
     <painting file="sectors/0521_0231.painting.png"/>
     <repainting file="sectors/0521_0231.repainting.png"/>
   </terrain>
+  <decals>...</decals>
 </sector>
 ```
 
@@ -110,6 +115,7 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
 | `<tracks>`, `<traction>` | The sector's railway (4.4). |
 | `<terrain>` | The sector's terrain: its heightmap, the hand changes added to it and its painting (4.6). |
 | `<biomes>` | The sector's biome masks: one `<biome>` per biome painted on its ground (4.7). |
+| `<decals>` | The sector's decals (4.8), the last of its file. |
 
 Each kind of element stands in its container, in the order above; a container of no elements is left out.
 
@@ -225,6 +231,31 @@ A sector's biome masks stand in `<biomes>`: one `<biome>` for each biome painted
 |---|---|
 | `<biome id file>` | The mask of the scenery's biome `id`, a biome defined outside this format (the scenery's build data): its PNG (6.5). |
 
+### 4.8. Decals and stamps
+
+A **decal** is a stamp (a picture, such as graffiti) put on the surface of a building, a barrier, a bridge or a tunnel. It is placed as a box in the world's frame: the picture is projected through the box along its depth. A decal is not bound to the model it was stamped on; it stays where it was put.
+
+A **stamp** is the picture of a decal, an image of the scenery's folder, usually `assets/decals/`. The index (`<stamps>` in `scenery.xml`) holds the stamps of the scenery; a decal names its stamp by `id`.
+
+| Element | Attribute | Meaning | Requirement |
+|---|---|---|---|
+| `<stamp>` | `id` | The stamp's name, unique in the scenery (`stamp#<n>`). | Required |
+| | `image` | The image's file, relative to the scenery's folder. | Required |
+| | `corners` | The four corners of the photograph's rectangle, `x0 y0 x1 y1 ...` in the image's pixels, for the perspective. | Optional |
+| | `outline` | The stamp's outline, the polygon `x0 y0 x1 y1 ...` in the image's pixels. | Optional |
+| | `size` | The rectified stamp's size, `width height` in pixels. | Optional |
+| `<decal>` | `id` | The decal's name, unique in the scenery (`decal#<n>`). | Required |
+| | `stamp` | The stamp's `id`. | Required |
+| | `position` | Its centre, `x y z` in metres, in the world's frame. | Required |
+| | `rotation` | Its rotation, `x y z` in degrees. Default `0 0 0`. | Optional |
+| | `size` | The size of its box in metres: `x` and `z` across the surface, `y` its depth. | Required |
+| | `colour` | The tint `#rrggbb`. Default `#ffffff`. | Optional |
+| | `opacity` | The opacity, 0 to 1. Default `1`. | Optional |
+| | `normal_fade` | How much the decal fades where the surface turns away from it, 0 to 1. Default `0`. | Optional |
+| | `range` | The distance [m] within which the decal is drawn. Default `150`. | Optional |
+
+A decal lies in the sector whose file holds it; a decal moved into another sector moves to that sector's file. The stamps' images are lossless (PNG); a stamp has no normal map.
+
 ## 5. `<param>`
 
 A model's value other than its own attributes (4.2), and a built element's parameter outside its kind's schema, is written as `<param name="..." value="..."/>` inside the element.
@@ -294,5 +325,5 @@ A tool writing a scenery behaves deterministically:
 
 ## 8. Examples
 
-- [examples/scenery.xml](examples/scenery.xml) — an index: a scenery's title, licence, an excerpt, periods, an author, tags and its sector.
-- [examples/sector.xml](examples/sector.xml) — a sector's file: its models files, a generated model's changes, models of an asset, its roads and a junction, a platform's change, its tracks and traction.
+- [examples/scenery.xml](examples/scenery.xml) — an index: a scenery's title, licence, epochs, an author, tags, a stamp and its sector.
+- [examples/sector.xml](examples/sector.xml) — a sector's file: its models files, a generated model's changes, models of an asset, a road's and a platform's changes, its tracks, traction and decals.

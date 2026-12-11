@@ -29,6 +29,27 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- x y: a position or a size in two dimensions -->
+  <xs:simpleType name="vec2">
+    <xs:restriction base="doubleList">
+      <xs:length value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- x0 y0 x1 y1 ...: points in two dimensions, pairs of numbers -->
+  <xs:simpleType name="pointList">
+    <xs:restriction base="doubleList">
+      <xs:minLength value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- #rrggbb: a colour, its channels in hexadecimal -->
+  <xs:simpleType name="colour">
+    <xs:restriction base="xs:token">
+      <xs:pattern value="#[0-9a-fA-F]{6}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
   <!-- A path of a file, relative to the description's folder (or the sources directory) -->
   <xs:simpleType name="filePath">
     <xs:restriction base="xs:string">

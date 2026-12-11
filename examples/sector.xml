@@ -53,4 +53,8 @@
 		<biome id="trees" file="sectors/0521_0231.biome.trees.png"/>
 		<biome id="grass" file="sectors/0521_0231.biome.grass.png"/>
 	</biomes>
+	<decals>
+		<decal id="decal#1" stamp="stamp#1" position="-1116.2 221.4 1974.8" rotation="0 90 0" size="2.0 0.5 1.5" opacity="0.9" normal_fade="0.5"/>
+		<decal id="decal#2" stamp="stamp#1" position="-1102.0 218.9 1966.3" rotation="0 -90 0" size="2.0 0.5 1.5" colour="#d8d0c0" range="400"/>
+	</decals>
 </sector>

@@ -38,6 +38,9 @@ Wartości atrybutów są tekstem:
   <terrain>
     <far file="far/0520_0230.glb" sectors="0521_0231"/>
   </terrain>
+  <stamps>
+    <stamp id="stamp#1" image="assets/decals/graffiti1.png" corners="..." outline="..." size="256 192"/>
+  </stamps>
   <sectors>
     <sector id="0521_0231" file="sectors/0521_0231.xml"/>
   </sectors>
@@ -53,6 +56,7 @@ Wartości atrybutów są tekstem:
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |
 | `<terrain>` | Teren poza sektorami: dalekie tereny bloków sektorów (6.4). | Opcjonalne |
 | `<far file sectors>` | Dalekie tereny jednego bloku sektorów: plik `far/<nazwa>.glb` (6.4) i id sektorów, które blok obejmuje, oddzielone spacjami - wprost, bo id sektora może być dowolnym napisem bez spacji. Jeden `<far>` na blok. | Opcjonalne, wiele razy |
+| `<stamps>` | Pieczątki decali scenerii (4.8): po jednym `<stamp>`. | Opcjonalne |
 | `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane, chyba że sceneria nie ma jeszcze sektora |
 | `<sector id file>` | Sektor siatki świata (`id`) i jego plik. Inline: zawartość pliku sektora. | — |
 
@@ -94,6 +98,7 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
     <painting file="sectors/0521_0231.painting.png"/>
     <repainting file="sectors/0521_0231.repainting.png"/>
   </terrain>
+  <decals>...</decals>
 </sector>
 ```
 
@@ -107,6 +112,7 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
 | `<tracks>`, `<traction>` | Kolej sektora (4.4). |
 | `<terrain>` | Teren sektora: heightmapa, zmiany ręczne do niej dołożone i malowanie (4.6). |
 | `<biomes>` | Maski biomów sektora: jeden `<biome>` na każdy bióm namalowany na jego gruncie (4.7). |
+| `<decals>` | Decale sektora (4.8), ostatnie w jego pliku. |
 
 Każdy rodzaj elementu stoi w swoim kontenerze, w kolejności jak wyżej; kontener bez elementów jest pomijany.
 
@@ -222,6 +228,31 @@ Maski biomów sektora stoją w `<biomes>`: jeden `<biome>` na każdy bióm namal
 |---|---|
 | `<biome id file>` | Maska biomu `id` - biomu sceny, zdefiniowanego poza tym formatem (dane budowania sceny): jej PNG (6.5). |
 
+### 4.8. Decale i pieczątki
+
+**Decal** to pieczątka (obraz, na przykład graffiti) położona na powierzchni budynku, bariery, mostu lub tunelu. Jest ustawiona jako pudełko w układzie świata: obraz rzutowany jest przez pudełko wzdłuż jego głębokości. Decal nie jest przywiązany do modelu, na którym został położony; zostaje tam, gdzie go postawiono.
+
+**Pieczątka** (stamp) to obraz decala, plik z katalogu scenerii, zwykle `assets/decals/`. Spis (`<stamps>` w `scenery.xml`) trzyma pieczątki scenerii; decal wskazuje swoją pieczątkę przez `id`.
+
+| Element | Atrybut | Znaczenie | Wymaganie |
+|---|---|---|---|
+| `<stamp>` | `id` | Nazwa pieczątki, unikalna w scenerii (`stamp#<n>`). | Wymagane |
+| | `image` | Plik obrazu, względem katalogu scenerii. | Wymagane |
+| | `corners` | Cztery rogi prostokąta fotografii, `x0 y0 x1 y1 ...` w pikselach obrazu, dla perspektywy. | Opcjonalne |
+| | `outline` | Kontur pieczątki, wielokąt `x0 y0 x1 y1 ...` w pikselach obrazu. | Opcjonalne |
+| | `size` | Rozmiar wyprostowanej pieczątki, `szerokość wysokość` w pikselach. | Opcjonalne |
+| `<decal>` | `id` | Nazwa decala, unikalna w scenerii (`decal#<n>`). | Wymagane |
+| | `stamp` | `id` pieczątki. | Wymagane |
+| | `position` | Jego środek, `x y z` w metrach, w układzie świata. | Wymagane |
+| | `rotation` | Jego obrót, `x y z` w stopniach. Domyślnie `0 0 0`. | Opcjonalne |
+| | `size` | Rozmiar pudełka w metrach: `x` i `z` w poprzek powierzchni, `y` jego głębokość. | Wymagane |
+| | `colour` | Odcień `#rrggbb`. Domyślnie `#ffffff`. | Opcjonalne |
+| | `opacity` | Nieprzezroczystość, od 0 do 1. Domyślnie `1`. | Opcjonalne |
+| | `normal_fade` | Jak bardzo decal gaśnie tam, gdzie powierzchnia odwraca się od niego, od 0 do 1. Domyślnie `0`. | Opcjonalne |
+| | `range` | Odległość [m], w której decal jest rysowany. Domyślnie `150`. | Opcjonalne |
+
+Decal leży w sektorze, którego plik go trzyma; decal przeniesiony do innego sektora przechodzi do pliku tego sektora. Obrazy pieczątek są bezstratne (PNG); pieczątka nie ma mapy normalnych.
+
 ## 5. `<param>`
 
 Wartość modelu inna niż jego własne atrybuty (4.2) i parametr elementu budowanego spoza schematu jego rodzaju zapisuje się jako `<param name="..." value="..."/>` wewnątrz elementu.
@@ -291,5 +322,5 @@ Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 
 ## 8. Przykłady
 
-- [examples/scenery.xml](examples/scenery.xml) — spis: tytuł scenerii, licencja, epoki, autor, tagi i jej sektor.
-- [examples/sector.xml](examples/sector.xml) — plik sektora: jego pliki modeli, zmiany modelu generowanego, modele z assetem, drogi i skrzyżowanie, zmiana peronu, tory i trakcja.
+- [examples/scenery.xml](examples/scenery.xml) — spis: tytuł scenerii, licencja, epoki, autor, tagi, pieczątka i jej sektor.
+- [examples/sector.xml](examples/sector.xml) — plik sektora: jego pliki modeli, zmiany modelu generowanego, modele z assetem, zmiany drogi i peronu, tory, trakcja i decale.
