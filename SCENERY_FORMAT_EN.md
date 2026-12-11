@@ -69,9 +69,9 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
     </model>
     <model id="osm:way/42" removed="true"/>
   </models>
-  <models file="sectors/0521_0231.fences.glb" asset="maszyna:ogrodzenia/plot1.t3d"/>
+  <models file="sectors/0521_0231.fences.glb" asset="maszyna://models/ogrodzenia/plot1"/>
   <models>
-    <model id="osm:node/7" asset="maszyna:drzewa/drzewo1" position="..."/>
+    <model id="osm:node/7" asset="maszyna://models/drzewa/drzewo1" position="..."/>
   </models>
   <roads file="sectors/0521_0231.roads.glb">
     <road id="0521_0231.road.osm:way/77#0:0" lanes_forward="1" lanes_backward="1" width="7.0" centre_line="dashed" side_left="sidewalk" side_left_width="2.0" side_right="shoulder" speed_limit="50">
@@ -128,7 +128,7 @@ A model is any asset placed in the scenery: a building, a tree, a lamp, a bench.
 
 | Attribute | Meaning | Requirement |
 |---|---|---|
-| `asset` | The asset: `<pack>:<path>` - the data pack's id and the asset's path in it (`base:nature/tree1`, `0234-1233-122-122:platform/bin`), or a model of MaSzyna's by its path, `maszyna:<path>`. Without it the model is generated from its source data and its mesh is in the sector's models file (6). | Optional |
+| `asset` | The asset: `<pack>://<path>` - the data pack's id and the asset's path in it (`base://nature/tree1`, `0234-1233-122-122://platform/bin`), or a model of MaSzyna's by its path, `maszyna://<path>` (`maszyna://models/drzewa/drzewo1`). Without it the model is generated from its source data and its mesh is in the sector's models file (6). | Optional |
 | `painting` | The asset's painting: a MaSzyna model's skins, `|` between them. | Optional |
 | `position` | Where the model stands, `x y z` in metres, in the world's frame: its origin (a generated model's: the middle of its footprint on its ground). Default: where it was generated. | Optional |
 | `rotation` | Its rotation about its origin, `x y z` in degrees. Default `0 0 0`. | Optional |
@@ -245,7 +245,7 @@ A model the source data stands as an asset (a lamp, a tree, a pole, a bench, a p
 
 ### 6.1. A sector's placements file
 
-The models of a line or an area - a fence's spans, a square's planters - stand in a placements file of their kind, `sectors/<id>.<kind>.glb`, bound by `<models file asset>`: a glTF node each, of no mesh, at the model's place and turn in the sector's own coordinates; its `extras` have `source`, its `asset` when it is not the file's, its `painting`. The file is generated whole with its element; it holds no change of its own.
+The models of a line or an area - a fence's spans, a square's planters - stand in a placements file of their kind, `sectors/<id>.<kind>.glb`, bound by `<models file asset>`: a glTF node each, of no mesh, at the model's place and turn in the sector's own coordinates; its `extras` have `source`, its `asset` (the reference of 4.2) when it is not the file's, its `painting`. The file is generated whole with its element; it holds no change of its own.
 
 ### 6.2. A sector's roads file
 
