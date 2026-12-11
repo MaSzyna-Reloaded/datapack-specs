@@ -105,7 +105,7 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
 | `<platforms>`, `<waters>` | Elementy sektora budowane z ich parametrów: po jednym `<platform>`, `<water>` (4.3). |
 | `<tracks>`, `<traction>` | Kolej sektora (4.4). |
 | `<terrain>` | Teren sektora: heightmapa, zmiany ręczne do niej dołożone i malowanie (4.6). |
-| `<biome>` | Maska biomów sektora: biomy namalowane na jego gruncie (4.7). |
+| `<biomes>` | Maski biomów sektora: jeden `<biome>` na każdy bióm namalowany na jego gruncie (4.7). |
 
 Każdy rodzaj elementu stoi w swoim kontenerze, w kolejności jak wyżej; kontener bez elementów jest pomijany.
 
@@ -215,11 +215,11 @@ Teren sektora stoi w `<terrain>`: jego heightmapa, zmiany ręczne dołożone do 
 
 ### 4.7. Biomy
 
-Maska biomów sektora stoi w `<biome>`: biomy namalowane na jego gruncie. Sektor bez `<biome>` jest automatyczny w całości: biomy rosną po teksturze gruntu.
+Maski biomów sektora stoją w `<biomes>`: jeden `<biome>` na każdy bióm namalowany na gruncie sektora. Bióm bez maski w sektorze nic tam nie rośnie; sektor bez `<biomes>` nie rośnie żadnego bioma.
 
 | Element | Znaczenie |
 |---|---|
-| `<biome file>` | Maska biomów sektora, jej PNG (6.5). |
+| `<biome id file>` | Maska biomu `id` - biomu sceny, zdefiniowanego poza tym formatem (dane budowania sceny): jej PNG (6.5). |
 
 ## 5. `<param>`
 
@@ -265,16 +265,11 @@ Wszystkie obrazy mają północ u góry i wschód w prawo; piksel (0,0) to naro�
 
 `far/<nazwa>.glb`, wiązany przez `<far file>` (2), to siatka terenu bloku sektorów widziana z daleka: uproszczona siatka wysokości w układzie świata (6.3), w metrach. Kolor i normalne gruntu są w dwóch mapach osadzonych w pliku - tekstury glTF są w nim, nie w osobnych plikach. Sektory bloku wymienia `sectors`. Plik jest wyliczony w całości z terenu tych sektorów i nie trzyma własnych zmian.
 
-### 6.5. Maska biomów sektora
+### 6.5. Maski biomów sektora
 
-`sectors/<id>.biome.png`, wiązany przez `<biome>` (4.7), to PNG RGBA8 o 256 × 256 pikselach: piksel co 4 m nad kwadratem sektora, północ u góry i wschód w prawo jak obrazy terenu. Na piksel:
+`sectors/<id>.biome.<biome id>.png`, wiązany przez `<biome id file>` (4.7), to maska jednego biomu: PNG w skali szarości, 8 bitów na piksel, o boku w pikselach równym rozmiarowi sektora w metrach (1024 px dla sektora 1024 m): piksel co 1 m nad kwadratem sektora, północ u góry i wschód w prawo jak obrazy terenu, na tej samej siatce co malowanie (6.3). Wartość piksela to gęstość biomu, 0 do 255: szansa, że instancja biomu wyrośnie na pikselu; 0 to nic nie rośnie. Każdy biom ma własny kanał na piksel, więc drzewa, trawa i kwiaty malowane są niezależnie na tym samym gruncie.
 
-- R - biom: 0 automatyczny (biomy rosną po teksturze gruntu, jak bez maski); 1 nic nie rośnie; 2 las; 3 łąka; 4 zboże. Które biomy świata rosną na każdej wartości, ustala świat;
-- G - gęstość: szansa, że instancja wyrośnie na pikselu, 0 do 255;
-- B - skład gatunkowy: miejsce piksela na skali gatunków wpisów biomu, 0 do 255;
-- A - wysokość: miejsce rozmiaru instancji między najmniejszą a największą skalą jej wpisu, 0 do 255.
-
-Maska biomów, której wszystkie piksele są automatyczne (R = 0), nie jest zapisywana: jej plik i `<biome>` znikają.
+Maska biomu bez gęstości (wszystkie piksele są 0) nie jest zapisywana: jej plik i `<biome>` znikają.
 
 ## 7. Zapis
 
@@ -290,7 +285,8 @@ Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 - plik, którego treść się nie zmieniła, nie jest zapisywany ponownie;
 - sculpting, w którym są same zera, nie jest zapisywany: plik i `<sculpting>` znikają;
 - repainting, w którym nie ma żadnego namalowanego piksela, nie jest zapisywany: plik i `<repainting>` znikają;
-- maska biomów, której wszystkie piksele są automatyczne, nie jest zapisywana: jej plik i `<biome>` znikają.
+- maska biomu bez gęstości (wszystkie piksele są 0) nie jest zapisywana: jej plik i element `<biome>` znikają;
+- bióm usunięty z definicji sceny traci swoje maski i swoje elementy w każdym sektorze.
 
 ## 8. Przykłady
 

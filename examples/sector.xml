@@ -49,5 +49,8 @@
 		<painting file="sectors/0521_0231.painting.png"/>
 		<repainting file="sectors/0521_0231.repainting.png"/>
 	</terrain>
-	<biome file="sectors/0521_0231.biome.png"/>
+	<biomes>
+		<biome id="trees" file="sectors/0521_0231.biome.trees.png"/>
+		<biome id="grass" file="sectors/0521_0231.biome.grass.png"/>
+	</biomes>
 </sector>

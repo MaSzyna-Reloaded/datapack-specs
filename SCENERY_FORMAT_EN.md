@@ -105,7 +105,7 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
 | `<platforms>`, `<waters>` | The sector's elements built from their parameters: `<platform>`, `<water>` each (4.3). |
 | `<tracks>`, `<traction>` | The sector's railway (4.4). |
 | `<terrain>` | The sector's terrain: its heightmap, the hand changes added to it and its painting (4.6). |
-| `<biome>` | The sector's biome mask: the biomes painted on its ground (4.7). |
+| `<biomes>` | The sector's biome masks: one `<biome>` per biome painted on its ground (4.7). |
 
 Each kind of element stands in its container, in the order above; a container of no elements is left out.
 
@@ -213,13 +213,13 @@ A sector's terrain stands in `<terrain>`: its heightmap, the hand changes added 
 | `<painting file>` | The built terrain's painting: the textures and flags of each pixel (6.3). |
 | `<repainting file>` | Optional. The hand's painting added over `<painting>`: the pixels painted by hand; kept when it is built again (6.3). |
 
-### 4.7. Biome
+### 4.7. Biomes
 
-A sector's biome mask stands in `<biome>`: the biomes painted on its ground. A sector with no `<biome>` is automatic everywhere: the biomes grow by the ground's texture.
+A sector's biome masks stand in `<biomes>`: one `<biome>` for each biome painted on the sector's ground. A biome with no mask in a sector grows nothing there; a sector with no `<biomes>` grows no biome.
 
 | Element | Meaning |
 |---|---|
-| `<biome file>` | The sector's biome mask, its PNG (6.5). |
+| `<biome id file>` | The mask of the scenery's biome `id`, a biome defined outside this format (the scenery's build data): its PNG (6.5). |
 
 ## 5. `<param>`
 
@@ -265,16 +265,11 @@ All images have north up and east to the right; pixel (0,0) is the north-west co
 
 `far/<name>.glb`, bound by `<far file>` (2), is the mesh of a block of sectors' terrain seen from afar: a simplified height mesh in the world's frame (6.3), in metres. The ground's colour and normals are in two maps embedded in the file - the glTF's textures are in it, not in separate files. The block's sectors are listed by `sectors`. The file is derived whole from the terrain of those sectors and holds no changes of its own.
 
-### 6.5. A sector's biome mask
+### 6.5. A sector's biome masks
 
-`sectors/<id>.biome.png`, bound by `<biome>` (4.7), is PNG RGBA8 of 256 × 256 pixels: a pixel every 4 m over the sector's square, north up and east to the right as the terrain's images are. Per pixel:
+`sectors/<id>.biome.<biome id>.png`, bound by `<biome id file>` (4.7), is one biome's mask: PNG 8-bit grayscale, a side in pixels equal to the sector's size in metres (1024 px for a 1024 m sector), a pixel every 1 m over the sector's square, north up and east to the right as the terrain's images are, on the same grid as the painting (6.3). Each pixel is the biome's density, 0 to 255: the chance that an instance of the biome grows on the pixel, 0 growing nothing. A biome has one channel of its own per pixel, so trees, grass and flowers are painted independently on the same ground.
 
-- R - the biome: 0 automatic (the biomes grow by the ground's texture, as with no mask); 1 nothing grows; 2 forest; 3 meadow; 4 grain. Which biomes of a world grow on each value is the world's own;
-- G - the density: the chance that an instance grows on the pixel, 0 to 255;
-- B - the species mix: the pixel's place on the scale of the species of a biome's entries, 0 to 255;
-- A - the height: where an instance's size stands between its entry's smallest and largest scale, 0 to 255.
-
-A biome mask all of whose pixels are automatic (R = 0) is not written: its file and its `<biome>` vanish.
+A biome mask of no density (all of whose pixels are 0) is not written: its file and its `<biome>` element vanish.
 
 ## 7. Writing
 
@@ -290,7 +285,8 @@ A tool writing a scenery behaves deterministically:
 - a file whose content has not changed is not written again;
 - a sculpting holding only zeros is not written: its file and its `<sculpting>` vanish;
 - a repainting with no painted pixel is not written: its file and its `<repainting>` vanish;
-- a biome mask all of whose pixels are automatic is not written: its file and its `<biome>` vanish.
+- a biome mask of no density (all of whose pixels are 0) is not written: its file and its `<biome>` element vanish;
+- a biome removed from the scenery's definitions loses its masks and its elements in every sector.
 
 ## 8. Examples
 
