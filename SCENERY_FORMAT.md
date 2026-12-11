@@ -38,6 +38,9 @@ Wartości atrybutów są tekstem:
   <terrain>
     <far file="far/0520_0230.glb" sectors="0521_0231"/>
   </terrain>
+  <stamps>
+    <stamp id="stamp#1" corners="..." image="assets/decals/graffiti1.png" outline="..."/>
+  </stamps>
   <sectors>
     <sector id="0521_0231" file="sectors/0521_0231.xml"/>
   </sectors>
@@ -53,6 +56,7 @@ Wartości atrybutów są tekstem:
 | `<vehicles file>` | Pojazdy i składy. Może wystąpić wiele razy. Inline: węzły `<vehicle>` i `<trainset>`. **DRAFT** | Opcjonalne |
 | `<terrain>` | Teren poza sektorami: dalekie tereny bloków sektorów (6.4). | Opcjonalne |
 | `<far file sectors>` | Dalekie tereny jednego bloku sektorów: plik `far/<nazwa>.glb` (6.4) i id sektorów, które blok obejmuje, oddzielone spacjami - wprost, bo id sektora może być dowolnym napisem bez spacji. Jeden `<far>` na blok. | Opcjonalne, wiele razy |
+| `<stamps>` | Pieczątki decali scenerii (4.8): po jednym `<stamp>`. | Opcjonalne |
 | `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane, chyba że sceneria nie ma jeszcze sektora |
 | `<sector id file>` | Sektor siatki świata (`id`) i jego plik. Inline: zawartość pliku sektora. | — |
 
@@ -94,6 +98,10 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
     <painting file="sectors/0521_0231.painting.png"/>
     <repainting file="sectors/0521_0231.repainting.png"/>
   </terrain>
+  <decals>...</decals>
+  <references>
+    <reference id="reference#1" position="-512.0 201.3 3584.0" size="1024 1024" uri="ortho://PL92-E0437-N0702"/>
+  </references>
 </sector>
 ```
 
@@ -107,6 +115,8 @@ Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same
 | `<tracks>`, `<traction>` | Kolej sektora (4.4). |
 | `<terrain>` | Teren sektora: heightmapa, zmiany ręczne do niej dołożone i malowanie (4.6). |
 | `<biomes>` | Maski biomów sektora: jeden `<biome>` na każdy bióm namalowany na jego gruncie (4.7). |
+| `<decals>` | Decale sektora (4.8). |
+| `<references>` | Referencje sektora (4.9), ostatnie w jego pliku: obrazki na płaszczyznach, które narzędzie edycji pokazuje, żeby według nich układać scenerię; nigdy nie eksportowane. |
 
 Każdy rodzaj elementu stoi w swoim kontenerze, w kolejności jak wyżej; kontener bez elementów jest pomijany.
 
@@ -145,6 +155,8 @@ Każda inna wartość modelu jest `<param>` (5): modelu generowanego to dane źr
 | obiekty punktowe | klucze OSM (`barrier`, `natural`, `power`, `highway`, `railway`, `amenity`, `leisure`, `man_made`...), `direction`, `height` |
 | ogrodzenia i mury | `barrier`, `fence_type`, `height` |
 | linie energetyczne | `power` (`LINE`, `MINOR_LINE`) |
+
+Odwołanie `<schemat>://<ścieżka>` wskazuje plik po schemacie: id pakietu danych, `maszyna` (model MaSzyny) albo `scenery` - plik z własnego folderu scenerii, ścieżka względem folderu (`scenery://assets/biomes/bush.glb`). Obrazek referencji (4.9) ma oprócz `scenery` dwa własne schematy: `http`/`https` i `ortho`. Nie ma `file://`: sceneria nie wskazuje niczego spoza swojego folderu.
 
 Zmiana `position`, `rotation` albo `removed` modelu nie zmienia żadnego meshu: narzędzie pokazuje instancję na nowo. Zmiana parametru modelu generowanego buduje jego mesh od nowa.
 
@@ -222,6 +234,62 @@ Maski biomów sektora stoją w `<biomes>`: jeden `<biome>` na każdy bióm namal
 |---|---|
 | `<biome id file>` | Maska biomu `id` - biomu sceny, zdefiniowanego poza tym formatem (dane budowania sceny): jej PNG (6.5). |
 
+### 4.8. Decale i pieczątki
+
+**Decal** to pieczątka (obraz, na przykład graffiti) położona na powierzchni budynku, bariery, mostu lub tunelu. Jest ustawiona jako pudełko w układzie świata: obraz rzutowany jest przez pudełko wzdłuż jego głębokości. Decal nie jest przywiązany do modelu, na którym został położony; zostaje tam, gdzie go postawiono.
+
+**Pieczątka** (stamp) to obraz decala, plik z katalogu scenerii, zwykle `assets/decals/`. Spis (`<stamps>` w `scenery.xml`) trzyma pieczątki scenerii; decal wskazuje swoją pieczątkę przez `id`.
+
+| Element | Atrybut | Znaczenie | Wymaganie |
+|---|---|---|---|
+| `<stamp>` | `id` | Nazwa pieczątki, unikalna w scenerii (`stamp#<n>`). | Wymagane |
+| | `image` | Plik obrazu, względem katalogu scenerii. | Wymagane |
+| | `corners` | Cztery rogi prostokąta fotografii, `x0 y0 x1 y1 ...` w pikselach obrazu, dla perspektywy. | Opcjonalne |
+| | `name` | Nazwa, którą pokazuje narzędzie. | Opcjonalne |
+| | `outline` | Kontur pieczątki, wielokąt `x0 y0 x1 y1 ...` w pikselach obrazu. | Opcjonalne |
+| | `background` | Punkty wskazane na tle obrazu, `x0 y0 x1 y1 ...` w jego pikselach: tło usunięte. | Opcjonalne |
+| | `selection` | Co usuwa punkt tła: `area` - podobne do niego piksele z nim połączone, `colour` - podobne do niego piksele na całym obrazie. Zapisywane z `background`. | Opcjonalne |
+| | `tolerance` | Jak daleko kolor piksela może być od koloru punktu, żeby został z nim usunięty, od 0 (ten sam kolor) do 1 (czarny i biały). Zapisywane z `background`. | Opcjonalne |
+| | `feather` | Zewnętrzna część tolerancji, na której cięcie zanika, od 0 do 1. Zapisywane z `background`. | Opcjonalne |
+| | `alpha_cut` | Przezroczystość obrazu, poniżej której piksel nie jest rysowany, od 0 do 1. Domyślnie `0.5`. | Opcjonalne |
+| `<decal>` | `id` | Nazwa decala, unikalna w scenerii (`decal#<n>`). | Wymagane |
+| | `name` | Nazwa, którą pokazuje narzędzie. | Opcjonalne |
+| | `stamp` | `id` pieczątki. | Wymagane |
+| | `position` | Jego środek, `x y z` w metrach, w układzie świata. | Wymagane |
+| | `rotation` | Jego obrót, `x y z` w stopniach. Domyślnie `0 0 0`. | Opcjonalne |
+| | `size` | Rozmiar pudełka w metrach: `x` i `z` w poprzek powierzchni, `y` jego głębokość. | Wymagane |
+| | `colour` | Odcień `#rrggbb`. Domyślnie `#ffffff`. | Opcjonalne |
+| | `opacity` | Nieprzezroczystość, od 0 do 1. Domyślnie `1`. | Opcjonalne |
+| | `normal_fade` | Jak bardzo decal gaśnie tam, gdzie powierzchnia odwraca się od niego, od 0 do 1. Domyślnie `0`. | Opcjonalne |
+| | `range` | Odległość [m], w której decal jest rysowany. Domyślnie `150`. | Opcjonalne |
+
+Decal leży w sektorze, którego plik go trzyma; decal przeniesiony do innego sektora przechodzi do pliku tego sektora. Obrazy pieczątek są bezstratne (PNG); pieczątka nie ma mapy normalnych.
+
+### 4.9. Referencje
+
+Referencje sektora stoją w `<references>`, ostatnich w jego pliku: obrazki położone na płaszczyznach, które narzędzie edycji pokazuje, żeby według nich układać scenerię - ortofotomapa pod terenem, zdjęcie stacji postawione obok niej, rysunek układu torów. To pomoc narzędzia: gra ich nigdy nie czyta, eksport je pomija; nie zmieniają żadnej budowy sektora. Referencja jest w pliku sektora, w którym leży jej `position`; przesunięta do innego sektora, przechodzi do jego pliku. Sektor może mieć ich wiele.
+
+| Atrybut | Znaczenie | Wymaganie |
+|---|---|---|
+| `id` | `reference#<n>`, unikalne w scenerii. | Wymagane |
+| `name` | Nazwa, którą pokazuje narzędzie; bez niej `id`. | Opcjonalne |
+| `uri` | Obrazek (niżej). | Wymagane |
+| `position` | Środek płaszczyzny, `x y z` w metrach, w układzie świata. | Wymagane |
+| `rotation` | Obrót płaszczyzny wokół jej środka, `x y z` w stopniach. Domyślnie `0 0 0`. | Opcjonalne |
+| `size` | `szerokość wysokość` w metrach: rozmiar płaszczyzny wzdłuż jej własnych X i Z. | Wymagane |
+| `opacity` | Krycie obrazka rysowanego na scenerii, od 0 do 1. Domyślnie `0.5`. | Opcjonalne |
+| `visible` | `false`: niepokazywana, zachowana w scenerii. Domyślnie `true`. | Opcjonalne |
+
+Bez obrotu referencja leży płasko, północą do góry, jak obrazy terenu (6.3): góra obrazka w stronę +Z (północ), jego prawa strona w stronę -X (wschód - X świata rośnie na zachód). `rotation="-90 0 0"` stawia ją pionowo, czytaną od południa.
+
+| `uri` | Obrazek |
+|---|---|
+| `scenery://<ścieżka>` | Plik obrazka z folderu scenerii (PNG, JPEG, WebP), ścieżka względem folderu: `scenery://references/station.jpg`. Ścieżka wychodząca poza folder (`..`) jest odrzucana; plik spoza folderu najpierw kopiuje się do folderu. |
+| `http://...`, `https://...` | Obrazek w sieci (PNG, JPEG, WebP). Narzędzie pobiera go do własnej pamięci podręcznej, nigdy do folderu scenerii. |
+| `ortho://<kwadrat>` | Ortofotomapa kwadratu siatki po id kwadratu: `ortho://PL92-E0437-N0702` - polskiego Geoportalu, kwadratu siatki PUWG 1992, 1024 px na jego 1024 m (1 px = 1 m). Narzędzie pobiera ją do własnej pamięci podręcznej. |
+
+Narzędzie importujące może dodać referencję `ortho://` każdego importowanego kwadratu: leżącą płasko na najniższym gruncie kwadratu, `size` kwadratu, jej środek w środku kwadratu.
+
 ## 5. `<param>`
 
 Wartość modelu inna niż jego własne atrybuty (4.2) i parametr elementu budowanego spoza schematu jego rodzaju zapisuje się jako `<param name="..." value="..."/>` wewnątrz elementu.
@@ -287,9 +355,10 @@ Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 - sculpting, w którym są same zera, nie jest zapisywany: plik i `<sculpting>` znikają;
 - repainting, w którym nie ma żadnego namalowanego piksela, nie jest zapisywany: plik i `<repainting>` znikają;
 - maska biomu bez gęstości (wszystkie piksele są 0) nie jest zapisywana: jej plik i element `<biome>` znikają;
-- bióm usunięty z definicji sceny traci swoje maski i swoje elementy w każdym sektorze.
+- bióm usunięty z definicji sceny traci swoje maski i swoje elementy w każdym sektorze;
+- referencja (4.9) nigdy nie jest eksportowana.
 
 ## 8. Przykłady
 
-- [examples/scenery.xml](examples/scenery.xml) — spis: tytuł scenerii, licencja, epoki, autor, tagi i jej sektor.
-- [examples/sector.xml](examples/sector.xml) — plik sektora: jego pliki modeli, zmiany modelu generowanego, modele z assetem, drogi i skrzyżowanie, zmiana peronu, tory i trakcja.
+- [examples/scenery.xml](examples/scenery.xml) — spis: tytuł scenerii, licencja, epoki, autor, tagi, pieczątka i jej sektor.
+- [examples/sector.xml](examples/sector.xml) — plik sektora: jego pliki modeli, zmiany modelu generowanego, modele z assetem, zmiany drogi i peronu, tory, trakcja i decale.
