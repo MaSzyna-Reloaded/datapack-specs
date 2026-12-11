@@ -112,9 +112,11 @@ After the import the description is the object's meaning. A later export of the 
 | `title` | Title. |
 | `license` | Licence, an SPDX identifier. |
 | `started`, `modified` | When the work started and when the description was last changed, `YYYY-MM-DDThh:mm:ss`. |
-| `epochs` | The object's railway epochs `I` … `VI`; none means every epoch (profile 4.1). |
+| `<excerpt>` | A short description, one line of text. Optional. |
+| `<description markup="plaintext|markdown">` | A long description, text of any length, plain or in markdown (default `plaintext`). Optional. |
+| `<period epoch year year_start year_end name preset/>` | A railway period of the object, repeated: an epoch `I` … `VI` (profile 4.1), or years - `year`, or from `year_start` to `year_end` (either may be open); `name` names the period. The attribute `preset` names the era preset the scenery is built with (`scenery.xml` only). No `<period>` means every epoch. |
 
-`<author name email roles/>` repeated: an author, its e-mail and its roles (`model`, `textures`, `physics`, `sounds`, `photos`, `other`). Title, authors and licence make the package glTF's XMP packet (`KHR_xmp_json_ld`).
+`<authors>` is a sibling of `<meta>` in the root `<asset>` (not inside `<meta>`) and holds `<author name email roles/>` repeated: an author, its e-mail and its roles (`model`, `textures`, `physics`, `sounds`, `photos`, `other`). Title, authors and licence make the package glTF's XMP packet (`KHR_xmp_json_ld`).
 
 `<tag k v/>` repeated, after the authors: the description's own facts of a key and a value each, e.g. `<tag k="region" v="Kaszuby"/>`; a key stands once.
 

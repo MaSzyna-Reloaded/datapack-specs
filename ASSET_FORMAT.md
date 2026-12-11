@@ -72,7 +72,7 @@ Extras i rozszerzenia profili w źródłowym glTF są konwencją autorską. Edyt
 | W źródłowym glTF | Do |
 |---|---|
 | `asset.extras`: `forward_axis`, `left_axis`, `up_axis`, `t3d` | `<axes>`, `<t3d>` modelu |
-| `asset.extras`: `osm`, `osm_element`, `geo`, `epochs` | `<osm>`, `<geo>`, `<meta epochs>` |
+| `asset.extras`: `osm`, `osm_element`, `geo`, `epochs` | `<osm>`, `<geo>`, `<meta>` z `<period epoch>` za każdą epokę |
 | `node.extras` (poza kluczami niżej) | `<node>` |
 | `KHR_node_visibility` | `<node visible>` |
 | `KHR_lights_punctual` i klucze światła jego węzła | `<light>` |
@@ -112,9 +112,11 @@ Po imporcie opis jest znaczeniem obiektu. Późniejszy eksport glTF zmienia tylk
 | `title` | Tytuł. |
 | `license` | Licencja, identyfikator SPDX. |
 | `started`, `modified` | Kiedy zaczęto pracę i kiedy ostatnio zmieniono opis, `RRRR-MM-DDTgg:mm:ss`. |
-| `epochs` | Epoki kolejowe obiektu `I` … `VI`; brak oznacza każdą epokę (profil 4.1). |
+| `<excerpt>` | Krótki opis, jeden wiersz tekstu. Opcjonalny. |
+| `<description markup="plaintext|markdown">` | Długi opis, tekst bez ograniczenia długości, zwykły albo w markdownie (domyślnie `plaintext`). Opcjonalny. |
+| `<period epoch year year_start year_end name preset/>` | Okres kolejowy obiektu, powtarzany: epoka `I` … `VI` (profil 4.1), albo lata - `year`, albo od `year_start` do `year_end` (każde z nich może być otwarte); `name` - nazwa okresu. Atrybut `preset` wskazuje preset epoki, w której buduje się scenerię (tylko w `scenery.xml`). Brak `<period>` oznacza każdą epokę. |
 
-`<author name email roles/>` powtarzany: autor, jego e-mail i role (`model`, `textures`, `physics`, `sounds`, `photos`, `other`). Tytuł, autorzy i licencja tworzą pakiet XMP glTF pakietu (`KHR_xmp_json_ld`).
+`<authors>` jest rodzeństwem `<meta>` w korzeniu `<asset>` (nie w `<meta>`) i zawiera powtarzany `<author name email roles/>`: autor, jego e-mail i role (`model`, `textures`, `physics`, `sounds`, `photos`, `other`). Tytuł, autorzy i licencja tworzą pakiet XMP glTF pakietu (`KHR_xmp_json_ld`).
 
 `<tag k v/>` powtarzany, po autorach: własne fakty opisu, każdy klucz i wartość, np. `<tag k="region" v="Kaszuby"/>`; klucz występuje raz.
 
