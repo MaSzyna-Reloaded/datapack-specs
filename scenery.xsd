@@ -235,11 +235,18 @@
     <xs:attribute name="value" type="xs:string" use="required"/>
   </xs:complexType>
 
+  <!-- A channel's value a model of an asset starts with (MODEL_FORMAT 4.9): <channel name value/> -->
+  <xs:complexType name="channel">
+    <xs:attribute name="name" type="xs:string" use="required"/>
+    <xs:attribute name="value" type="xs:string" use="required"/>
+  </xs:complexType>
+
   <!-- A model: a generated model's change (in its models file's <models file>), or a model of an
-       asset (in <models> of no file) -->
+       asset (in <models> of no file), its channels after its params -->
   <xs:complexType name="model">
     <xs:sequence>
       <xs:element name="param" type="param" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="channel" type="channel" minOccurs="0" maxOccurs="unbounded"/>
     </xs:sequence>
     <xs:attribute name="id" type="sourceId" use="required"/>
     <xs:attribute name="asset" type="assetRef"/>

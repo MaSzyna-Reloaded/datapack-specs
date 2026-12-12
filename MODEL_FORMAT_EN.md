@@ -223,7 +223,7 @@ The model's paintings, its own colour sets, are variants of its materials, [KHR_
 
 ### 4.6. Light layers
 
-A model may have several independent light groups, e.g. signal light chambers or vehicle lamps. Each group has a node (submodel) with a mesh of the light surfaces. Two atlases are used: the base appearance and a separate light layer. Assignment of a surface to a group follows from the node. How the light atlas is referenced is still to be decided.
+A model may have several independent light groups, e.g. signal light chambers or vehicle lamps. Each group has a node (submodel) with a mesh of the light surfaces. Two atlases are used: the base appearance and a separate light layer. Assignment of a surface to a group follows from the node. In a scenery's generated models (SCENERY_FORMAT 6) the light layer is the atlas page's light mask, lit by the rule of the model's node (`light_mode`, `light_threshold`, `light_hours`) in its light (`light_color`); for a model of a data pack how the light atlas is referenced is still to be decided.
 
 | Key in `node.extras` | Described value | Example | Default value | Requirement |
 |---|---|---|---|---|

@@ -13,6 +13,8 @@ The data falls into two groups:
 
 A sector's elements describe changes to the source data the scenery was built from (OSM and others). An element is addressed by its source. A field an element does not give takes its value from the source data.
 
+A material a mesh is drawn with is named by a URI, `<scheme>://<path>`, as an asset is (4.2); that it names a material is known from where the name stands (a mesh's surface, a `page`), so the path has no extension. The scheme is a data pack's id or an engine's: a pack's material is the material file of the path in the pack, `.tres` or `.res` (`common_facades://<texture>`; a page of the scenery's buildings atlas, `<pack>://walls_3`; the game's base pack `reloaded`: `reloaded://water/lake`, `reloaded://water/river`, the pages' bases `reloaded://buildings/walls`, `roofs`, `railings`); `maszyna://<texture>` is a material of MaSzyna's (`maszyna://beton001`). A name of no scheme, or of a scheme no provider has, names no material.
+
 Every file is a UTF-8 XML document. Paths in `file` attributes are relative to the scenery's folder. The `file` attribute is optional: instead of a file, the tags may be written directly inside the element that declares it (inline).
 
 Attribute values are text:
@@ -110,6 +112,9 @@ A `<labels>` whose attributes are all their defaults is not written.
   <models file="sectors/0521_0231.fences.glb" asset="maszyna://models/ogrodzenia/plot1"/>
   <models>
     <model id="osm:node/7" asset="maszyna://models/drzewa/drzewo1" position="..."/>
+    <model id="osm:node/9" asset="maszyna://models/elektryczne/latarnie/lampa1" position="...">
+      <channel name="light_mode.00" value="daylight"/>
+    </model>
   </models>
   <roads file="sectors/0521_0231.roads.glb">
     <road id="0521_0231.road.osm:way/77#0:0" lanes_forward="1" lanes_backward="1" width="7.0" centre_line="dashed" side_left="sidewalk" side_left_width="2.0" side_right="shoulder" speed_limit="50">
@@ -181,6 +186,8 @@ A model is any asset placed in the scenery: a building, a tree, a lamp, a bench.
 A generated model's `<model>` stands in the `<models file>` of the models file its mesh is in, a model of an asset in `<models>` of no `file`.
 
 Every other value of a model is a `<param>` (5): a generated model's are its source data's (OSM's vocabulary), a prefab's are its script's parameters. A parameter the model does not give takes its value from the source data or the asset.
+
+A model of an asset may set its channels (MODEL_FORMAT 4.9) as `<channel name="..." value="..."/>` inside it: the value the instance's channel `name` starts with, as text. So a lamp lights at dusk by its light group's channel, `<channel name="light_mode.00" value="daylight"/>` (MODEL_FORMAT 4.6). A channel the model does not give keeps the asset's own value.
 
 | Source data | A generated model's parameters |
 |---|---|
@@ -330,16 +337,21 @@ A model's value other than its own attributes (4.2), and a built element's param
 | Parameter | Element | Meaning |
 |---|---|---|
 | `shoreline_seed` | `water` | The seed of the shoreline's shape. |
+| `light_mode` | a generated building (`model`) | When its windows light: `daylight` or `hours`, as a light layer's `light_mode` (MODEL_FORMAT 4.6). Default: the generating tool's rule of the building. |
+| `light_threshold` | a generated building (`model`) | The ambient light level below which its windows light (MODEL_FORMAT 4.6); `0` never. Default: the generating tool's rule. |
+| `light_hours` | a generated building (`model`) | The hours its windows light within, `from to` - two numbers, the range may pass midnight (MODEL_FORMAT 4.6). Default: the generating tool's rule. |
 
 ## 6. A sector's models file
 
 `sectors/<id>.glb` holds the meshes of the models generated in the sector from the source data (those without `asset`), in glTF 2.0:
 
 - a node for each model, at its frame in the sector's own coordinates (from the sector's corner) - its origin and its turn: a building's footprint's middle on its ground, turned so the footprint's axis is its +Z - holding its mesh in that frame; the node's `extras` have `source`, the model's `id`; a model's `position` and `rotation`, when not given, are its node's;
-- a building with parts is one model, its parts in its mesh, under the building's `id`;
-- a mesh's primitive for each page of the scenery's atlas it is laid on; the material's `extras` have `page`, the page's path - the file embeds no texture;
+- a building with parts is one model, its parts in its mesh, under the building's `id`; its node's `extras` have its windows' rule too: `light_mode`, `light_threshold`, `light_hours` and their light, `light_color` - linear, white of its intensity (MODEL_FORMAT 4.6) - all its lit windows together, its `<param>`s (5) in their place, and `light_window_colours`, its lit windows' colours: an object of a colour's name - `warm` (a home's bulbs), `neutral_white`, `cold_white`, `red`, `tv_blue` (a television's) - to its share of the windows, 0 or more (the shares need not add up to 1, each is a share of their sum; a colour left out has 0; each window's colour picked of the shares by the generating tool; of none, or of no share above 0, every window `warm`), e.g. `{"warm": 0.6, "neutral_white": 0.25, "cold_white": 0.13, "red": 0.01, "tv_blue": 0.01}`; a model of none is never lit;
+- a mesh's primitive for each page of the scenery's atlas it is laid on; the material's `extras` have `page`, the page's material's name (1: `<pack>://<page>`) - the file embeds no texture;
 - a model cut by a sector's edge has its piece in the models file of each of its sectors, under the same `id`;
 - a sector of no generated model has a file of the root node alone.
+
+A page of the buildings' atlas is a material file of the atlas' pack, a copy of the base pack's of its part with its textures; it has its colour, its ORM, a walls page its normal map and its light mask - grey to white where a window lights, of the window's intensity, the model format's light layer (MODEL_FORMAT 4.6) of the page: a building's walls light there while its rule says, in its light - each window of one of its colours (`light_window_colours`) -, the rest never.
 
 A tool draws a model as its mesh placed by its `position` and `rotation`; a game takes the scenery's export, in which the models are baked into the sectors' data.
 
@@ -347,11 +359,11 @@ A model the source data stands as an asset (a lamp, a tree, a pole, a bench, a p
 
 ### 6.1. A sector's placements file
 
-The models of a line or an area - a fence's spans, a square's planters - stand in a placements file of their kind, `sectors/<id>.<kind>.glb`, bound by `<models file asset>`: a glTF node each, of no mesh, at the model's place and turn in the sector's own coordinates; its `extras` have `source`, its `asset` (the reference of 4.2) when it is not the file's, its `painting`. The file is generated whole with its element; it holds no change of its own.
+The models of a line or an area - a fence's spans, a square's planters - stand in a placements file of their kind, `sectors/<id>.<kind>.glb`, bound by `<models file asset>`: a glTF node each, of no mesh, at the model's place and turn in the sector's own coordinates; its `extras` have `source`, its `asset` (the reference of 4.2) when it is not the file's, its `painting`, its `range` - a number, the distance [m] from the camera within which the model is drawn; without it the model has no limit of its own - and its `channels` - an object: a channel's name -> the value the instance's channel starts with, as text, as a model's `<channel>` (4.2), e.g. `{"light_mode.lamp": "daylight"}`; without it the channels keep the asset's own values. The file is generated whole with its element; it holds no change of its own.
 
 ### 6.2. A sector's roads file
 
-`sectors/<id>.roads.glb`, bound by `<roads file>`, is the mesh of the sector's roads and junctions baked of its `<roads>` (4.5): carriageways, shoulders, junctions' surfaces, lines. A glTF node for each 128 m square of the sector holding any of them, in its own coordinates; a primitive for each page of the scenery's roads' atlas, the material's `extras` have `page`, the page's path - the file embeds no texture. The file is baked whole at every change of the sector's roads; it holds no change of its own.
+`sectors/<id>.roads.glb`, bound by `<roads file>`, is the mesh of the sector's roads and junctions baked of its `<roads>` (4.5): carriageways, shoulders, junctions' surfaces, lines. A glTF node for each 128 m square of the sector holding any of them, in its own coordinates; a primitive for each page of the scenery's roads' atlas, the material's `extras` have `page`, the page's material's name (1) - the file embeds no texture. The file is baked whole at every change of the sector's roads; it holds no change of its own.
 
 ### 6.3. A sector's terrain files
 

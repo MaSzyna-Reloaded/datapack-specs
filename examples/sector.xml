@@ -11,6 +11,9 @@
 	<models>
 		<model id="osm:node/7" asset="maszyna://models/drzewa/drzewo1" position="530.25 245.1 -12.0" rotation="0 90 0"/>
 		<model id="osm:node/7#1" asset="maszyna://models/drzewa/drzewo1" position="534.25 245.1 -12.0" removed="true"/>
+		<model id="osm:node/9" asset="maszyna://models/elektryczne/latarnie/lampa1" position="540.0 245.3 -14.0" rotation="0 180 0">
+			<channel name="light_mode.00" value="daylight"/>
+		</model>
 	</models>
 	<roads file="sectors/0521_0231.roads.glb">
 		<road id="0521_0231.road.osm:way/77#0:0" centre_line="dashed" lanes_backward="1" lanes_forward="1" side_left="sidewalk" side_left_width="2.0" side_right="shoulder" speed_limit="50" width="7.0">

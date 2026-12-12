@@ -13,6 +13,8 @@ Dane dzielą się na dwie grupy:
 
 Elementy sektora opisują zmiany względem danych źródłowych, z których sceneria została zbudowana (OSM i inne). Element jest wskazany przez swoje źródło. Pole, którego element nie podaje, ma wartość z danych źródłowych.
 
+Materiał, którym rysowany jest mesh, jest nazwany URI, `<schemat>://<ścieżka>`, jak asset (4.2); że to materiał, wynika z miejsca nazwy (powierzchnia meshu, `page`), więc ścieżka nie ma rozszerzenia. Schemat to id paczki danych albo silnika: materiał paczki to plik materiału ścieżki w paczce, `.tres` albo `.res` (`common_facades://<tekstura>`; strona atlasu budynków scenerii, `<paczka>://walls_3`; bazowa paczka gry `reloaded`: `reloaded://water/lake`, `reloaded://water/river`, podstawy stron `reloaded://buildings/walls`, `roofs`, `railings`); `maszyna://<tekstura>` to materiał MaSzyny (`maszyna://beton001`). Nazwa bez schematu albo ze schematem, którego nie ma żaden dostawca, nie wskazuje materiału.
+
 Każdy plik jest dokumentem XML w UTF-8. Ścieżki w atrybutach `file` są względne wobec katalogu scenerii. Atrybut `file` jest opcjonalny: zamiast pliku można wpisać tagi bezpośrednio w element, który go deklaruje (inline).
 
 Wartości atrybutów są tekstem:
@@ -107,6 +109,9 @@ Narzędzie pisze też nad scenerią nazwy tego, co opisują jej źródła (`name
   <models file="sectors/0521_0231.fences.glb" asset="maszyna://models/ogrodzenia/plot1"/>
   <models>
     <model id="osm:node/7" asset="maszyna://models/drzewa/drzewo1" position="..."/>
+    <model id="osm:node/9" asset="maszyna://models/elektryczne/latarnie/lampa1" position="...">
+      <channel name="light_mode.00" value="daylight"/>
+    </model>
   </models>
   <roads file="sectors/0521_0231.roads.glb">
     <road id="0521_0231.road.osm:way/77#0:0" lanes_forward="1" lanes_backward="1" width="7.0" centre_line="dashed" side_left="sidewalk" side_left_width="2.0" side_right="shoulder" speed_limit="50">
@@ -178,6 +183,8 @@ Model to dowolny asset postawiony w scenerii: budynek, drzewo, latarnia, ławka.
 `<model>` modelu generowanego stoi w `<models file>` pliku modeli, w którym jest jego mesh, model z assetem w `<models>` bez `file`.
 
 Każda inna wartość modelu jest `<param>` (5): modelu generowanego to dane źródłowe (słownik OSM), prefabu to parametry jego skryptu. Parametr, którego model nie podaje, ma wartość z danych źródłowych albo z assetu.
+
+Model z assetem może ustawić swoje kanały (MODEL_FORMAT 4.9) jako `<channel name="..." value="..."/>` w sobie: wartość, od której zaczyna kanał `name` instancji, jako tekst. Tak latarnia świeci o zmroku przez kanał swojej grupy świateł, `<channel name="light_mode.00" value="daylight"/>` (MODEL_FORMAT 4.6). Kanał, którego model nie podaje, ma wartość własną assetu.
 
 | Dane źródłowe | Parametry modelu generowanego |
 |---|---|
@@ -327,16 +334,21 @@ Wartość modelu inna niż jego własne atrybuty (4.2) i parametr elementu budow
 | Parametr | Element | Znaczenie |
 |---|---|---|
 | `shoreline_seed` | `water` | Ziarno kształtu linii brzegowej. |
+| `light_mode` | wygenerowany budynek (`model`) | Kiedy świecą jego okna: `daylight` albo `hours`, jak `light_mode` warstwy świateł (MODEL_FORMAT 4.6). Domyślnie: reguła budynku narzędzia generującego. |
+| `light_threshold` | wygenerowany budynek (`model`) | Poziom światła otoczenia, poniżej którego świecą jego okna (MODEL_FORMAT 4.6); `0` nigdy. Domyślnie: reguła narzędzia generującego. |
+| `light_hours` | wygenerowany budynek (`model`) | Godziny, w których świecą jego okna, `od do` - dwie liczby, zakres może przechodzić przez północ (MODEL_FORMAT 4.6). Domyślnie: reguła narzędzia generującego. |
 
 ## 6. Plik modeli sektora
 
 `sectors/<id>.glb` zawiera meshe modeli wygenerowanych w sektorze z danych źródłowych (tych bez `asset`), w glTF 2.0:
 
 - węzeł dla każdego modelu, w jego układzie we własnych współrzędnych sektora (od narożnika sektora) - jego początek i obrót: środek obrysu budynku na gruncie, obrócony tak, że oś obrysu jest jego +Z - z jego meshem w tym układzie; `extras` węzła mają `source`, czyli `id` modelu; `position` i `rotation` modelu, gdy nie są podane, są węzła;
-- budynek z częściami jest jednym modelem, z częściami w swoim meshu, pod `id` budynku;
-- prymityw meshu dla każdej strony atlasu scenerii, na której model leży; `extras` materiału mają `page`, czyli ścieżkę strony - plik nie osadza żadnej tekstury;
+- budynek z częściami jest jednym modelem, z częściami w swoim meshu, pod `id` budynku; `extras` jego węzła mają też regułę jego okien: `light_mode`, `light_threshold`, `light_hours` i ich światło, `light_color` - liniowe, białe jego natężenia (MODEL_FORMAT 4.6) - wszystkie jego świecące okna razem, jego `<param>` (5) w ich miejsce, oraz `light_window_colours`, kolory jego świecących okien: obiekt nazwy koloru - `warm` (żarówki domu), `neutral_white`, `cold_white`, `red`, `tv_blue` (telewizora) - na jego udział w oknach, 0 lub więcej (udziały nie muszą sumować się do 1, każdy jest udziałem w ich sumie; kolor pominięty ma 0; kolor każdego okna wybiera z udziałów narzędzie generujące; bez niego lub bez udziału powyżej 0 każde okno `warm`), np. `{"warm": 0.6, "neutral_white": 0.25, "cold_white": 0.13, "red": 0.01, "tv_blue": 0.01}`; model bez niej nigdy nie świeci;
+- prymityw meshu dla każdej strony atlasu scenerii, na której model leży; `extras` materiału mają `page`, czyli nazwę materiału strony (1: `<paczka>://<strona>`) - plik nie osadza żadnej tekstury;
 - model przecięty granicą sektora ma fragment w pliku modeli każdego swojego sektora, pod tym samym `id`;
 - sektor bez wygenerowanych modeli ma plik z samym węzłem głównym.
+
+Strona atlasu budynków to plik materiału paczki atlasu, kopia materiału bazowej paczki jej części z jej teksturami; ma swój kolor, ORM, strona ścian - mapę normalnych i maskę świateł - od szarej do białej tam, gdzie świeci okno, według natężenia okna, warstwę świateł formatu modelu (MODEL_FORMAT 4.6) strony: ściany budynku świecą tam, kiedy mówi jego reguła, jego światłem - każde okno w jednym z jego kolorów (`light_window_colours`) -, reszta nigdy.
 
 Narzędzie rysuje model jako jego mesh ustawiony według `position` i `rotation`; gra dostaje eksport scenerii, w którym modele są wypieczone w dane sektorów.
 
@@ -344,11 +356,11 @@ Model, który dane źródłowe stawiają jako asset (latarnia, drzewo, słup, ł
 
 ### 6.1. Plik rozstawienia sektora
 
-Modele linii albo obszaru - przęsła płotu, donice placu - stoją w pliku rozstawienia swojego rodzaju, `sectors/<id>.<rodzaj>.glb`, wiązanym przez `<models file asset>`: węzeł glTF na każdy, bez meshu, w miejscu i obrocie modelu we własnych współrzędnych sektora; jego `extras` mają `source`, jego `asset`, gdy nie jest assetem pliku, i jego `painting`. Plik jest generowany w całości ze swoim elementem; nie trzyma własnych zmian.
+Modele linii albo obszaru - przęsła płotu, donice placu - stoją w pliku rozstawienia swojego rodzaju, `sectors/<id>.<rodzaj>.glb`, wiązanym przez `<models file asset>`: węzeł glTF na każdy, bez meshu, w miejscu i obrocie modelu we własnych współrzędnych sektora; jego `extras` mają `source`, jego `asset`, gdy nie jest assetem pliku, jego `painting`, jego `range` - liczbę, odległość [m] od kamery, do której model jest rysowany; bez niego model nie ma własnej granicy - i jego `channels` - obiekt: nazwa kanału -> wartość, od której zaczyna kanał instancji, jako tekst, jak `<channel>` modelu (4.2), np. `{"light_mode.lamp": "daylight"}`; bez niego kanały mają wartości własne assetu. Plik jest generowany w całości ze swoim elementem; nie trzyma własnych zmian.
 
 ### 6.2. Plik dróg sektora
 
-`sectors/<id>.roads.glb`, wiązany przez `<roads file>`, to mesh dróg i skrzyżowań sektora wypalony z jego `<roads>` (4.5): jezdnie, pobocza, nawierzchnie skrzyżowań, linie. Węzeł glTF na każdy kwadrat 128 m sektora, który ma coś z dróg, w jego własnych współrzędnych; prymityw na stronę atlasu dróg scenerii, `extras` materiału mają `page`, czyli ścieżkę strony - plik nie osadza żadnej tekstury. Plik jest wypalany w całości przy każdej zmianie dróg sektora; nie trzyma własnych zmian.
+`sectors/<id>.roads.glb`, wiązany przez `<roads file>`, to mesh dróg i skrzyżowań sektora wypalony z jego `<roads>` (4.5): jezdnie, pobocza, nawierzchnie skrzyżowań, linie. Węzeł glTF na każdy kwadrat 128 m sektora, który ma coś z dróg, w jego własnych współrzędnych; prymityw na stronę atlasu dróg scenerii, `extras` materiału mają `page`, czyli nazwę materiału strony (1) - plik nie osadza żadnej tekstury. Plik jest wypalany w całości przy każdej zmianie dróg sektora; nie trzyma własnych zmian.
 
 ### 6.3. Pliki terenu sektora
 

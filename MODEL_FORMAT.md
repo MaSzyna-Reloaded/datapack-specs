@@ -223,7 +223,7 @@ Malowania modelu, czyli jego własne zestawy kolorów, są wariantami materiał�
 
 ### 4.6. Warstwy świateł
 
-Model może mieć kilka niezależnych grup świateł, np. komory semafora lub lampy pojazdu. Każda grupa ma węzeł (podmodel) z siatką powierzchni świateł. Używa się dwóch atlasów: bazowego wyglądu i osobnej warstwy światła. Przypisanie powierzchni do grupy wynika z węzła. Sposób odwołania do atlasu światła pozostaje do ustalenia.
+Model może mieć kilka niezależnych grup świateł, np. komory semafora lub lampy pojazdu. Każda grupa ma węzeł (podmodel) z siatką powierzchni świateł. Używa się dwóch atlasów: bazowego wyglądu i osobnej warstwy światła. Przypisanie powierzchni do grupy wynika z węzła. W wygenerowanych modelach scenerii (SCENERY_FORMAT 6) warstwą świateł jest maska świateł strony atlasu, zapalana według reguły węzła modelu (`light_mode`, `light_threshold`, `light_hours`) jego światłem (`light_color`); dla modelu paczki danych sposób odwołania do atlasu światła pozostaje do ustalenia.
 
 | Klucz w `node.extras` | Opisana wartość | Przykład | Domyślna wartość | Wymaganie |
 |---|---|---|---|---|
