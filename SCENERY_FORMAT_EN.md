@@ -42,7 +42,7 @@ Attribute values are text:
     <far file="far/0520_0230.glb" sectors="0521_0231"/>
   </terrain>
   <stamps>
-    <stamp id="stamp#1" image="assets/decals/graffiti1.png" corners="..." outline="..." size="256 192"/>
+    <stamp id="stamp#1" corners="..." image="assets/decals/graffiti1.png" outline="..."/>
   </stamps>
   <sectors>
     <sector id="0521_0231" file="sectors/0521_0231.xml"/>
@@ -102,6 +102,9 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
     <repainting file="sectors/0521_0231.repainting.png"/>
   </terrain>
   <decals>...</decals>
+  <references>
+    <reference id="reference#1" position="-512.0 201.3 3584.0" size="1024 1024" uri="ortho://PL92-E0437-N0702"/>
+  </references>
 </sector>
 ```
 
@@ -115,7 +118,8 @@ A file named by `<vehicles>` has a root of the same name and holds the same node
 | `<tracks>`, `<traction>` | The sector's railway (4.4). |
 | `<terrain>` | The sector's terrain: its heightmap, the hand changes added to it and its painting (4.6). |
 | `<biomes>` | The sector's biome masks: one `<biome>` per biome painted on its ground (4.7). |
-| `<decals>` | The sector's decals (4.8), the last of its file. |
+| `<decals>` | The sector's decals (4.8). |
+| `<references>` | The sector's references (4.9), the last of its file: pictures on planes an editing tool shows to lay the scenery out by, never exported. |
 
 Each kind of element stands in its container, in the order above; a container of no elements is left out.
 
@@ -154,6 +158,8 @@ Every other value of a model is a `<param>` (5): a generated model's are its sou
 | point objects | OSM keys (`barrier`, `natural`, `power`, `highway`, `railway`, `amenity`, `leisure`, `man_made`...), `direction`, `height` |
 | fences and walls | `barrier`, `fence_type`, `height` |
 | power lines | `power` (`LINE`, `MINOR_LINE`) |
+
+A reference `<scheme>://<path>` names a file by its scheme: a data pack's id, `maszyna` (a model of MaSzyna's), or `scenery` - a file of the scenery's own folder, its path relative to the folder (`scenery://assets/biomes/bush.glb`). A reference's picture (4.9) has two schemes of its own besides `scenery`: `http`/`https` and `ortho`. There is no `file://`: a scenery names nothing outside its folder.
 
 Changing a model's `position`, `rotation` or `removed` changes no mesh: a tool shows the instance anew. Changing a parameter of a generated model builds its mesh again.
 
@@ -242,9 +248,15 @@ A **stamp** is the picture of a decal, an image of the scenery's folder, usually
 | `<stamp>` | `id` | The stamp's name, unique in the scenery (`stamp#<n>`). | Required |
 | | `image` | The image's file, relative to the scenery's folder. | Required |
 | | `corners` | The four corners of the photograph's rectangle, `x0 y0 x1 y1 ...` in the image's pixels, for the perspective. | Optional |
+| | `name` | The name a tool shows. | Optional |
 | | `outline` | The stamp's outline, the polygon `x0 y0 x1 y1 ...` in the image's pixels. | Optional |
-| | `size` | The rectified stamp's size, `width height` in pixels. | Optional |
+| | `background` | The points picked on the image's background, `x0 y0 x1 y1 ...` in its pixels: the background taken out. | Optional |
+| | `selection` | What a point of the background takes out: `area` - the pixels like it joined to it, `colour` - the pixels like it over the whole image. Written with `background`. | Optional |
+| | `tolerance` | How far a pixel's colour may be from a point's to be taken out with it, 0 (the same colour) to 1 (black and white). Written with `background`. | Optional |
+| | `feather` | The outer share of the tolerance the cut fades over, 0 to 1. Written with `background`. | Optional |
+| | `alpha_cut` | The image's transparency under which a pixel is not drawn, 0 to 1. Default `0.5`. | Optional |
 | `<decal>` | `id` | The decal's name, unique in the scenery (`decal#<n>`). | Required |
+| | `name` | The name a tool shows. | Optional |
 | | `stamp` | The stamp's `id`. | Required |
 | | `position` | Its centre, `x y z` in metres, in the world's frame. | Required |
 | | `rotation` | Its rotation, `x y z` in degrees. Default `0 0 0`. | Optional |
@@ -255,6 +267,31 @@ A **stamp** is the picture of a decal, an image of the scenery's folder, usually
 | | `range` | The distance [m] within which the decal is drawn. Default `150`. | Optional |
 
 A decal lies in the sector whose file holds it; a decal moved into another sector moves to that sector's file. The stamps' images are lossless (PNG); a stamp has no normal map.
+
+### 4.9. References
+
+A sector's references stand in `<references>`, the last of its file: pictures laid on planes, which an editing tool shows to lay the scenery out by - an orthophotomap under the terrain, a photograph of a station standing beside it, a drawing of a track layout. They are the tool's aid: a game never reads them and an export leaves them out; they change no build of the sector. A reference is in the file of the sector its `position` lies in; moved into another sector, it moves to that sector's file. A sector may have many.
+
+| Attribute | Meaning | Requirement |
+|---|---|---|
+| `id` | `reference#<n>`, unique in the scenery. | Required |
+| `name` | The name the tool shows; without it, the `id`. | Optional |
+| `uri` | The picture (below). | Required |
+| `position` | The plane's middle, `x y z` in metres, in the world's frame. | Required |
+| `rotation` | The plane's rotation about its middle, `x y z` in degrees. Default `0 0 0`. | Optional |
+| `size` | `width height` in metres: the plane's size along its own X and Z. | Required |
+| `opacity` | How opaque the picture is drawn over the scenery, 0 to 1. Default `0.5`. | Optional |
+| `visible` | `false`: not shown, kept in the scenery. Default `true`. | Optional |
+
+With no rotation a reference lies flat, north up, as the terrain's images (6.3): the picture's top towards +Z (north), its right towards -X (east - the world's X grows west). `rotation="-90 0 0"` stands it up, read from the south.
+
+| `uri` | The picture |
+|---|---|
+| `scenery://<path>` | A picture file of the scenery's folder (PNG, JPEG, WebP), its path relative to the folder: `scenery://references/station.jpg`. A path leading out of the folder (`..`) is refused; a file outside the folder is copied into it first. |
+| `http://...`, `https://...` | A picture on the web (PNG, JPEG, WebP). The tool downloads it into its own cache, never into the scenery's folder. |
+| `ortho://<square>` | The orthophotomap of a square of the grid, by the square's id: `ortho://PL92-E0437-N0702` - the Polish Geoportal's, of a square of the PUWG 1992 grid, 1024 px over its 1024 m (1 px = 1 m). The tool downloads it into its own cache. |
+
+An importing tool may add an `ortho://` reference of each square it imports: lying flat at the square's lowest ground, `size` the square's, its middle the square's.
 
 ## 5. `<param>`
 
@@ -321,7 +358,8 @@ A tool writing a scenery behaves deterministically:
 - a sculpting holding only zeros is not written: its file and its `<sculpting>` vanish;
 - a repainting with no painted pixel is not written: its file and its `<repainting>` vanish;
 - a biome mask of no density (all of whose pixels are 0) is not written: its file and its `<biome>` element vanish;
-- a biome removed from the scenery's definitions loses its masks and its elements in every sector.
+- a biome removed from the scenery's definitions loses its masks and its elements in every sector;
+- a reference (4.9) is never exported.
 
 ## 8. Examples
 

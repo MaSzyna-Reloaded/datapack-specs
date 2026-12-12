@@ -43,6 +43,14 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- A share, 0 to 1: an opacity, a ratio -->
+  <xs:simpleType name="unit01">
+    <xs:restriction base="xs:double">
+      <xs:minInclusive value="0"/>
+      <xs:maxInclusive value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
   <!-- #rrggbb: a colour, its channels in hexadecimal -->
   <xs:simpleType name="colour">
     <xs:restriction base="xs:token">

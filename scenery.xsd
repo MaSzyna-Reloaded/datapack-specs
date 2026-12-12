@@ -42,14 +42,36 @@
 
   <!-- A stamp: an image of the scenery's folder, and where it was marked in it: the four corners of
        the photograph's rectangle (for its perspective), the outline of the stamp, both in the
-       image's pixels; its rectified size [px] -->
+       image's pixels; its background taken out - the points picked on it, the selection (area: the
+       pixels like a point joined to it, colour: like it over the whole image), the tolerance and the
+       feather -, and the image's transparency under which a pixel is not drawn (default 0.5) -->
   <xs:complexType name="stamp">
     <xs:attribute name="id" type="name" use="required"/>
+    <xs:attribute name="name" type="xs:string"/>
     <xs:attribute name="image" type="filePath" use="required"/>
     <xs:attribute name="corners" type="pointList"/>
     <xs:attribute name="outline" type="pointList"/>
-    <xs:attribute name="size" type="vec2"/>
+    <xs:attribute name="background" type="pointList"/>
+    <xs:attribute name="selection">
+      <xs:simpleType>
+        <xs:restriction base="xs:token">
+          <xs:enumeration value="area"/>
+          <xs:enumeration value="colour"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="tolerance" type="unit01"/>
+    <xs:attribute name="feather" type="unit01"/>
+    <xs:attribute name="alpha_cut" type="unit01"/>
   </xs:complexType>
+
+  <!-- A reference's picture (4.9): a file of the scenery's folder, scenery://<path>; a picture on the web,
+       http(s)://...; an orthophoto of a square of the grid, ortho://<square's id> -->
+  <xs:simpleType name="referenceUri">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="(scenery|https?)://\S.*|ortho://\S+"/>
+    </xs:restriction>
+  </xs:simpleType>
 
   <!-- ================================================================== -->
   <!-- Index: scenery.xml                                                  -->
@@ -397,14 +419,29 @@
        rotation 0 0 0, colour #ffffff, opacity 1, normal_fade 0, range 150. -->
   <xs:complexType name="decal">
     <xs:attribute name="id" type="name" use="required"/>
+    <xs:attribute name="name" type="xs:string"/>
     <xs:attribute name="stamp" type="name" use="required"/>
     <xs:attribute name="position" type="vec3" use="required"/>
     <xs:attribute name="rotation" type="vec3"/>
     <xs:attribute name="size" type="vec3" use="required"/>
     <xs:attribute name="colour" type="colour"/>
-    <xs:attribute name="opacity" type="xs:double"/>
-    <xs:attribute name="normal_fade" type="xs:double"/>
+    <xs:attribute name="opacity" type="unit01"/>
+    <xs:attribute name="normal_fade" type="unit01"/>
     <xs:attribute name="range" type="xs:double"/>
+  </xs:complexType>
+
+  <!-- A reference (4.9): a picture on a plane, an aid of the editing tool, never exported. position, the
+       plane's middle in the world's frame [m]; rotation in degrees; size, width and height [m] along the
+       plane's own X and Z; opacity 0-1. Defaults: rotation 0 0 0, opacity 0.5, visible true. -->
+  <xs:complexType name="reference">
+    <xs:attribute name="id" type="name" use="required"/>
+    <xs:attribute name="name" type="xs:string"/>
+    <xs:attribute name="opacity" type="unit01"/>
+    <xs:attribute name="position" type="vec3" use="required"/>
+    <xs:attribute name="rotation" type="vec3"/>
+    <xs:attribute name="size" type="vec2" use="required"/>
+    <xs:attribute name="uri" type="referenceUri" use="required"/>
+    <xs:attribute name="visible" type="bool"/>
   </xs:complexType>
 
   <xs:element name="sector">
@@ -477,11 +514,19 @@
             <xs:field xpath="@id"/>
           </xs:unique>
         </xs:element>
-        <!-- the sector's decals, the last of its file; a decal's id is unique in the scenery -->
+        <!-- the sector's decals; a decal's id is unique in the scenery -->
         <xs:element name="decals" minOccurs="0">
           <xs:complexType>
             <xs:sequence>
               <xs:element name="decal" type="decal" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <!-- the sector's references, the last of its file (4.9): pictures the editing tool shows, never exported -->
+        <xs:element name="references" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="reference" type="reference" maxOccurs="unbounded"/>
             </xs:sequence>
           </xs:complexType>
         </xs:element>
@@ -519,6 +564,10 @@
     </xs:unique>
     <xs:unique name="decalUnique">
       <xs:selector xpath="decals/decal"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="referenceUnique">
+      <xs:selector xpath="references/reference"/>
       <xs:field xpath="@id"/>
     </xs:unique>
     <xs:unique name="powerSourceUnique">

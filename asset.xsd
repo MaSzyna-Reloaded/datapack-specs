@@ -54,12 +54,6 @@
     <xs:list itemType="xs:integer"/>
   </xs:simpleType>
 
-  <xs:simpleType name="vec2">
-    <xs:restriction base="doubleList">
-      <xs:length value="2"/>
-    </xs:restriction>
-  </xs:simpleType>
-
   <xs:simpleType name="vec4">
     <xs:restriction base="doubleList">
       <xs:length value="4"/>
@@ -119,13 +113,6 @@
     <xs:restriction base="xs:token">
       <xs:enumeration value="on"/>
       <xs:enumeration value="off"/>
-    </xs:restriction>
-  </xs:simpleType>
-
-  <xs:simpleType name="unit01">
-    <xs:restriction base="xs:double">
-      <xs:minInclusive value="0"/>
-      <xs:maxInclusive value="1"/>
     </xs:restriction>
   </xs:simpleType>
 
