@@ -17,6 +17,10 @@
 	<stamps>
 		<stamp id="stamp#1" image="assets/decals/graffiti1.png" corners="12 8 380 4 392 290 6 300" outline="40 60 300 52 296 240 44 246"/>
 	</stamps>
+	<maps>
+		<map id="osm" layer="map" opacity="0.3"/>
+		<map credit="© Example contributors" max_zoom="17" name="Topo" url="https://tile.example.org/{z}/{x}/{y}.png" visible="false"/>
+	</maps>
 	<sectors>
 		<sector id="0521_0231" file="sectors/0521_0231.xml"/>
 	</sectors>

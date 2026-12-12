@@ -40,6 +40,27 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <!-- A map the editing tool lays over the scenery (2.1): a built-in one of its registry by its id, or a
+       user's own of its tiles' url ({z}, {x}, {y}), its server's zooms and its credit; shown at a layer
+       (terrain: on the ground, under everything else; map: over everything), at its opacity (default 0.5) -->
+  <xs:simpleType name="mapLayer">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="terrain"/>
+      <xs:enumeration value="map"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="map">
+    <xs:attribute name="id" type="name"/>
+    <xs:attribute name="credit" type="xs:string"/>
+    <xs:attribute name="layer" type="mapLayer"/>
+    <xs:attribute name="max_zoom" type="xs:nonNegativeInteger"/>
+    <xs:attribute name="min_zoom" type="xs:nonNegativeInteger"/>
+    <xs:attribute name="name" type="xs:string"/>
+    <xs:attribute name="opacity" type="unit01"/>
+    <xs:attribute name="url" type="xs:string"/>
+    <xs:attribute name="visible" type="bool"/>
+  </xs:complexType>
+
   <!-- A stamp: an image of the scenery's folder, and where it was marked in it: the four corners of
        the photograph's rectangle (for its perspective), the outline of the stamp, both in the
        image's pixels; its background taken out - the points picked on it, the selection (area: the
@@ -156,6 +177,19 @@
           </xs:complexType>
           <xs:unique name="stampUnique">
             <xs:selector xpath="stamp"/>
+            <xs:field xpath="@id"/>
+          </xs:unique>
+        </xs:element>
+        <!-- The maps the editing tool lays over the scenery (2.1): a built-in one by its id, a user's own by its
+             url; never exported -->
+        <xs:element name="maps" minOccurs="0">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="map" type="map" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+          <xs:unique name="mapUnique">
+            <xs:selector xpath="map"/>
             <xs:field xpath="@id"/>
           </xs:unique>
         </xs:element>

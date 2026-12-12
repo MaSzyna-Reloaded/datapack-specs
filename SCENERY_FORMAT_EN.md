@@ -60,10 +60,28 @@ Attribute values are text:
 | `<terrain>` | The terrain outside the sectors: the far terrain of the blocks of sectors (6.4). | Optional |
 | `<far file sectors>` | The far terrain of one block of sectors: its file `far/<name>.glb` (6.4) and the ids of the sectors the block holds, separated by spaces - explicitly, as a sector's id may be any text without a space. One `<far>` per block. | Optional, many |
 | `<stamps>` | The stamps of the scenery's decals (4.8): a `<stamp>` each. | Optional |
+| `<maps>` | The maps an editing tool lays over the scenery (2.1): a `<map>` each. | Optional |
 | `<sectors>` | Every sector of the scenery: the list of which sectors it has. | Required, unless the scenery has no sector yet |
 | `<sector id file>` | A sector of the world's grid (`id`) and its file. Inline: the sector file's content. | — |
 
 A file named by `<vehicles>` has a root of the same name and holds the same nodes as the inline form.
+
+### 2.1. Maps
+
+A scenery's maps stand in `<maps>`: a slippy map's tiles (`{z}/{x}/{y}`), which an editing tool lays over the scenery to lay it out by. As the references (4.9), they are the tool's aid: a game never reads them and an export leaves them out. A map is built-in - of the tool's registry, named by its `id` (`osm`: OpenStreetMap) - or the user's own, given by its `url`. The tool shows the built-in ones first, in its registry's order, then the own ones, in the file's order; a later map is drawn over an earlier one. A scenery of no `<maps>` (and a built-in map of no `<map>` of its own) has the built-in maps with their defaults.
+
+| Attribute | Meaning | Requirement |
+|---|---|---|
+| `id` | A built-in map: its id in the tool's registry (`osm`). Without it the map is the user's own. | Optional |
+| `name` | An own map's name, which the tool shows. | Optional |
+| `url` | An own map's tiles' address, `{z}`, `{x}` and `{y}` a tile's zoom and numbers: `https://tile.example.org/{z}/{x}/{y}.png`. | Required of an own map |
+| `min_zoom`, `max_zoom` | The zooms an own map's server has. Default `0` and `19`. | Optional |
+| `credit` | An own map's tiles' credit (the server's attribution), shown with them. | Optional |
+| `layer` | The layer the map is shown at: `terrain` - laid on the terrain, under everything else; `map` - over everything, see-through. Default `terrain`. | Optional |
+| `opacity` | The map's opacity, 0 to 1. Default `0.5`. | Optional |
+| `visible` | `false`: not shown, kept in the scenery. Default `true`. | Optional |
+
+A built-in map whose attributes are all their defaults is not written; neither is a `<maps>` of no map.
 
 ## 3. A sector's file
 
@@ -359,9 +377,9 @@ A tool writing a scenery behaves deterministically:
 - a repainting with no painted pixel is not written: its file and its `<repainting>` vanish;
 - a biome mask of no density (all of whose pixels are 0) is not written: its file and its `<biome>` element vanish;
 - a biome removed from the scenery's definitions loses its masks and its elements in every sector;
-- a reference (4.9) is never exported.
+- a reference (4.9) and a map (2.1) are never exported.
 
 ## 8. Examples
 
-- [examples/scenery.xml](examples/scenery.xml) — an index: a scenery's title, licence, epochs, an author, tags, a stamp and its sector.
+- [examples/scenery.xml](examples/scenery.xml) — an index: a scenery's title, licence, epochs, an author, tags, a stamp, maps and a sector.
 - [examples/sector.xml](examples/sector.xml) — a sector's file: its models files, a generated model's changes, models of an asset, a road's and a platform's changes, its tracks, traction and decals.

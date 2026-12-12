@@ -57,10 +57,28 @@ Wartości atrybutów są tekstem:
 | `<terrain>` | Teren poza sektorami: dalekie tereny bloków sektorów (6.4). | Opcjonalne |
 | `<far file sectors>` | Dalekie tereny jednego bloku sektorów: plik `far/<nazwa>.glb` (6.4) i id sektorów, które blok obejmuje, oddzielone spacjami - wprost, bo id sektora może być dowolnym napisem bez spacji. Jeden `<far>` na blok. | Opcjonalne, wiele razy |
 | `<stamps>` | Pieczątki decali scenerii (4.8): po jednym `<stamp>`. | Opcjonalne |
+| `<maps>` | Mapy, które narzędzie edycji kładzie na scenerię (2.1): po jednym `<map>`. | Opcjonalne |
 | `<sectors>` | Każdy sektor scenerii: spis tego, jakie sektory ma. | Wymagane, chyba że sceneria nie ma jeszcze sektora |
 | `<sector id file>` | Sektor siatki świata (`id`) i jego plik. Inline: zawartość pliku sektora. | — |
 
 Plik wskazany przez `<vehicles>` ma korzeń o tej samej nazwie i zawiera te same węzły co wersja inline.
+
+### 2.1. Mapy
+
+Mapy scenerii stoją w `<maps>`: kafelki mapy (slippy map, `{z}/{x}/{y}`), które narzędzie edycji kładzie na scenerię, żeby według nich ją układać. Jak referencje (4.9) to pomoc narzędzia: gra ich nigdy nie czyta, eksport je pomija. Mapa jest wbudowana - z rejestru narzędzia, wskazana przez `id` (`osm`: OpenStreetMap) - albo własna, podana przez `url`. Narzędzie pokazuje najpierw wbudowane, w kolejności swojego rejestru, potem własne, w kolejności pliku; późniejsza mapa jest rysowana nad wcześniejszą. Sceneria bez `<maps>` (i wbudowana mapa bez swojego `<map>`) ma mapy wbudowane z wartościami domyślnymi.
+
+| Atrybut | Znaczenie | Wymaganie |
+|---|---|---|
+| `id` | Mapa wbudowana: jej id w rejestrze narzędzia (`osm`). Bez niego mapa jest własna. | Opcjonalne |
+| `name` | Nazwa mapy własnej, którą pokazuje narzędzie. | Opcjonalne |
+| `url` | Adres kafelków mapy własnej, `{z}`, `{x}` i `{y}` to zoom i numery kafelka: `https://tile.example.org/{z}/{x}/{y}.png`. | Wymagane dla mapy własnej |
+| `min_zoom`, `max_zoom` | Zoomy, które ma serwer mapy własnej. Domyślnie `0` i `19`. | Opcjonalne |
+| `credit` | Podpis kafelków mapy własnej (atrybucja serwera), pokazywany z nimi. | Opcjonalne |
+| `layer` | Warstwa, na której mapa jest pokazywana: `terrain` - położona na terenie, pod wszystkim innym; `map` - nad wszystkim, przezroczysta. Domyślnie `terrain`. | Opcjonalne |
+| `opacity` | Krycie mapy, od 0 do 1. Domyślnie `0.5`. | Opcjonalne |
+| `visible` | `false`: niepokazywana, zachowana w scenerii. Domyślnie `true`. | Opcjonalne |
+
+Mapa wbudowana, której wszystkie atrybuty mają wartości domyślne, nie jest zapisywana; `<maps>` bez żadnej mapy też nie.
 
 ## 3. Plik sektora
 
@@ -356,9 +374,9 @@ Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 - repainting, w którym nie ma żadnego namalowanego piksela, nie jest zapisywany: plik i `<repainting>` znikają;
 - maska biomu bez gęstości (wszystkie piksele są 0) nie jest zapisywana: jej plik i element `<biome>` znikają;
 - bióm usunięty z definicji sceny traci swoje maski i swoje elementy w każdym sektorze;
-- referencja (4.9) nigdy nie jest eksportowana.
+- referencja (4.9) i mapa (2.1) nigdy nie są eksportowane.
 
 ## 8. Przykłady
 
-- [examples/scenery.xml](examples/scenery.xml) — spis: tytuł scenerii, licencja, epoki, autor, tagi, pieczątka i jej sektor.
+- [examples/scenery.xml](examples/scenery.xml) — spis: tytuł scenerii, licencja, epoki, autor, tagi, pieczątka, mapy i sektor.
 - [examples/sector.xml](examples/sector.xml) — plik sektora: jego pliki modeli, zmiany modelu generowanego, modele z assetem, zmiany drogi i peronu, tory, trakcja i decale.
