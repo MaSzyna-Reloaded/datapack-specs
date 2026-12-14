@@ -405,5 +405,5 @@ A tool writing a scenery behaves deterministically:
 
 ## 8. Examples
 
-- [examples/scenery.xml](examples/scenery.xml) — an index: a scenery's title, licence, epochs, an author, tags, a stamp, maps and a sector.
-- [examples/sector.xml](examples/sector.xml) — a sector's file: its models files, a generated model's changes, models of an asset, a road's and a platform's changes, its tracks, traction and decals.
+- [examples/scenery.xml](examples/scenery.xml) — an index: a scenery's meta (title, licence, excerpt, description, periods, tags), an author, a railway line, a place, a block's far terrain, stamps (one with its background taken out), maps and labels, and a sector.
+- [examples/sector.xml](examples/sector.xml) — a sector's file: its models file and a placements file, generated models' changes (a building's windows lit by the hours), models of an asset (their channels, a prefab's parameters, a painting), roads and a junction, platforms, a lake, tracks of a railway line and of none, the catenary in sections, the terrain, biome masks, decals and references.

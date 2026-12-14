@@ -5,17 +5,25 @@
 		<description markup="plaintext">Fragment linii 201 wokół Kartuz: dworzec, przejazd i tory na Kaszubach.</description>
 		<period epoch="V"/>
 		<period epoch="VI" preset="pkp_1980s"/>
+		<period name="Przebudowa stacji" year_start="2015" year_end="2016"/>
 		<tag k="region" v="Kaszuby"/>
 		<tag k="line" v="201"/>
 	</meta>
 	<authors>
 		<author name="Author" roles="other"/>
 	</authors>
+	<railways>
+		<railway id="201" name="Linia kolejowa nr 201" operator="PKP Polskie Linie Kolejowe S.A."/>
+	</railways>
 	<places>
-		<place id="2000001" place="town" name="Kartuzy" position="512.0 0.0 -40.5" lat="54.3370" lon="18.1965" population="14000"/>
+		<place id="2000001" lat="54.3370" lon="18.1965" name="Kartuzy" place="town" population="14000" position="512.0 0.0 -40.5"/>
 	</places>
+	<terrain>
+		<far file="far/0520_0230.glb" sectors="0521_0231"/>
+	</terrain>
 	<stamps>
-		<stamp id="stamp#1" image="assets/decals/graffiti1.png" corners="12 8 380 4 392 290 6 300" outline="40 60 300 52 296 240 44 246"/>
+		<stamp id="stamp#1" corners="12 8 380 4 392 290 6 300" image="assets/decals/graffiti1.png" name="Graffiti na wiadukcie" outline="40 60 300 52 296 240 44 246"/>
+		<stamp id="stamp#2" alpha_cut="0.4" background="5 5 395 5" feather="0.3" image="assets/decals/station_sign.png" selection="colour" tolerance="0.15"/>
 	</stamps>
 	<maps>
 		<map id="osm" layer="map" opacity="0.3"/>

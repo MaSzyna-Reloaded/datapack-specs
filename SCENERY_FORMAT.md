@@ -402,5 +402,5 @@ Narzędzie zapisujące scenerię zachowuje się deterministycznie:
 
 ## 8. Przykłady
 
-- [examples/scenery.xml](examples/scenery.xml) — spis: tytuł scenerii, licencja, epoki, autor, tagi, pieczątka, mapy i sektor.
-- [examples/sector.xml](examples/sector.xml) — plik sektora: jego pliki modeli, zmiany modelu generowanego, modele z assetem, zmiany drogi i peronu, tory, trakcja i decale.
+- [examples/scenery.xml](examples/scenery.xml) — spis: meta scenerii (tytuł, licencja, krótki opis, opis, okresy, tagi), autor, linia kolejowa, miejscowość, daleki teren bloku, pieczątki (jedna z usuniętym tłem), mapy i etykiety oraz sektor.
+- [examples/sector.xml](examples/sector.xml) — plik sektora: jego plik modeli i plik rozstawienia, zmiany modeli generowanych (okna budynku zapalane w godzinach), modele z assetem (ich kanały, parametry prefabu, malowanie), drogi i skrzyżowanie, perony, jezioro, tory linii kolejowej i bez linii, sieć trakcyjna w sekcjach, teren, maski biomów, decale i referencje.
