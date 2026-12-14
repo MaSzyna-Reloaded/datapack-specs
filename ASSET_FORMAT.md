@@ -72,7 +72,7 @@ Extras i rozszerzenia profili w źródłowym glTF są konwencją autorską. Edyt
 | W źródłowym glTF | Do |
 |---|---|
 | `asset.extras`: `forward_axis`, `left_axis`, `up_axis`, `t3d` | `<axes>`, `<t3d>` modelu |
-| `asset.extras`: `osm`, `osm_element`, `geo`, `epochs` | `<osm>`, `<geo>`, `<meta epochs>` |
+| `asset.extras`: `osm`, `osm_element`, `geo`, `epochs` | `<osm>`, `<geo>`, `<meta>` z `<period epoch>` za każdą epokę |
 | `node.extras` (poza kluczami niżej) | `<node>` |
 | `KHR_node_visibility` | `<node visible>` |
 | `KHR_lights_punctual` i klucze światła jego węzła | `<light>` |
@@ -112,9 +112,11 @@ Po imporcie opis jest znaczeniem obiektu. Późniejszy eksport glTF zmienia tylk
 | `title` | Tytuł. |
 | `license` | Licencja, identyfikator SPDX. |
 | `started`, `modified` | Kiedy zaczęto pracę i kiedy ostatnio zmieniono opis, `RRRR-MM-DDTgg:mm:ss`. |
-| `epochs` | Epoki kolejowe obiektu `I` … `VI`; brak oznacza każdą epokę (profil 4.1). |
+| `<excerpt>` | Krótki opis, jeden wiersz tekstu. Opcjonalny. |
+| `<description markup="plaintext|markdown">` | Długi opis, tekst bez ograniczenia długości, zwykły albo w markdownie (domyślnie `plaintext`). Opcjonalny. |
+| `<period epoch year year_start year_end name preset/>` | Okres kolejowy obiektu, powtarzany: epoka `I` … `VI` (profil 4.1), albo lata - `year`, albo od `year_start` do `year_end` (każde z nich może być otwarte); `name` - nazwa okresu. Atrybut `preset` wskazuje preset epoki, w której buduje się scenerię (tylko w `scenery.xml`). Brak `<period>` oznacza każdą epokę. |
 
-`<author name email roles/>` powtarzany: autor, jego e-mail i role (`model`, `textures`, `physics`, `sounds`, `photos`, `other`). Tytuł, autorzy i licencja tworzą pakiet XMP glTF pakietu (`KHR_xmp_json_ld`).
+`<authors>` jest rodzeństwem `<meta>` w korzeniu `<asset>` (nie w `<meta>`) i zawiera powtarzany `<author name email roles/>`: autor, jego e-mail i role (`model`, `textures`, `physics`, `sounds`, `photos`, `other`). Tytuł, autorzy i licencja tworzą pakiet XMP glTF pakietu (`KHR_xmp_json_ld`).
 
 `<tag k v/>` powtarzany, po autorach: własne fakty opisu, każdy klucz i wartość, np. `<tag k="region" v="Kaszuby"/>`; klucz występuje raz.
 
@@ -157,7 +159,7 @@ Elementy potomne modelu, w tej kolejności:
 
 | Element | Zawartość |
 |---|---|
-| `<sources origin>` z `<source kind id sha256 file/>`, w nim `<param name value/>` powtórzone | Źródła modelu, każde rodzaju `kind` (raz): `gltf` - eksport zrobiony gdzie indziej (Blender), `t3d` - model gry T3D/E3D, `osm` - budynek OSM (zbudowany z najlepszego, co o nim jest: siatki 3D GUGiK uproszczonej, modeli LoD2 GUGiK, tagów OSM). `id`: plik źródła plikowego (`gltf` w katalogu źródeł; `t3d` jego ścieżka w danych gry, bez rozszerzenia) albo identyfikator zdalnego (element OSM budynku, `way/123`). `origin`: rodzaj źródła, z którego model wzięto i z którego domyślnie jest odświeżany i importowany ponownie (domyślnie `gltf`). Eksport `gltf` edytor tylko czyta, nigdy go nie zapisuje; model zbudowany z innego źródła zapisuje jako `file` (glTF w folderze obiektu). `sha256`: skrót glTF, z którego model wzięto. `<param>`: opcje, z którymi źródło zaimportowano, każda po nazwie `name` (tekst `value`), do ponownego importu z tymi samymi; źródła `osm`: `model` - z czego go zbudowano, `mesh` (siatka 3D GUGiK), `lod2` (modele LoD2 GUGiK) albo `osm` (tagi OSM), bez niej z najlepszego, co jest. Nagłówek (`osm_element`, `<t3d>`) źródła nie wskazuje. |
+| `<sources origin>` z `<source kind id sha256 file/>`, w nim `<param name value/>` powtórzone | Źródła modelu, każde rodzaju `kind` (raz): `gltf` - eksport zrobiony gdzie indziej (Blender), `t3d` - model gry T3D/E3D, `osm` - budynek OSM (zbudowany z najlepszego, co o nim jest). `id`: plik źródła plikowego (`gltf` w katalogu źródeł; `t3d` jego ścieżka w danych gry, bez rozszerzenia) albo identyfikator zdalnego (element OSM budynku, `way/123`). `origin`: rodzaj źródła, z którego model wzięto i z którego domyślnie jest odświeżany i importowany ponownie (domyślnie `gltf`). Eksport `gltf` edytor tylko czyta, nigdy go nie zapisuje; model zbudowany z innego źródła zapisuje jako `file` (glTF w folderze obiektu). `sha256`: skrót glTF, z którego model wzięto. `<param>`: opcje, z którymi źródło zaimportowano, każda po nazwie `name` (tekst `value`), do ponownego importu z tymi samymi; źródła `osm`: `model` - z czego go zbudowano, `mesh` (siatka 3D), `lod2` (model LoD2) albo `osm` (tagi OSM), bez niej z najlepszego, co jest. Nagłówek (`osm_element`, `<t3d>`) źródła nie wskazuje. |
 | `<axes forward_axis left_axis up_axis/>` | Osie, wzdłuż których stoi model, `+X` … `-Z` (profil 4.1). |
 | `<t3d model skins textures/>` | Pochodzenie T3D/E3D (profil 4.5): model gry, nazwy slotów w kolejności indeksów, tekstury węzła scenerii. |
 | `<node>`, `<added>` | Znaczenie węzłów (7.1). |

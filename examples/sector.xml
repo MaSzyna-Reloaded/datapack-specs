@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sector id="0521_0231">
+	<models file="sectors/0521_0231.glb">
+		<model id="osm:way/153639100" position="512.0 244.7 -40.5" rotation="0 15 0">
+			<param name="height" value="12.5"/>
+			<param name="roof_shape" value="gabled"/>
+		</model>
+		<model id="osm:way/153639104">
+			<param name="levels" value="3"/>
+			<param name="light_hours" value="16 23"/>
+			<param name="light_mode" value="hours"/>
+			<param name="name" value="Dworzec Kartuzy"/>
+		</model>
+		<model id="osm:way/42" removed="true"/>
+	</models>
+	<models file="sectors/0521_0231.fences.glb" asset="maszyna://models/ogrodzenia/plot1"/>
+	<models>
+		<model id="osm:node/7" asset="maszyna://models/drzewa/drzewo1" position="530.25 245.1 -12.0" rotation="0 90 0"/>
+		<model id="osm:node/7#1" asset="maszyna://models/drzewa/drzewo1" position="534.25 245.1 -12.0" removed="true"/>
+		<model id="osm:node/9" asset="maszyna://models/elektryczne/latarnie/lampa1" position="540.0 245.3 -14.0" rotation="0 180 0">
+			<channel name="light_mode.00" value="daylight"/>
+		</model>
+		<model id="osm:node/11" asset="base://station/shelter" position="548.0 245.6 -20.5" rotation="0 15 0">
+			<param name="benches" value="2"/>
+		</model>
+		<model id="kiosk#1" asset="maszyna://models/budynki/kiosk1" painting="kiosk_ruch|dach_blacha" position="556.5 245.2 -24.0" visible="false"/>
+	</models>
+	<roads file="sectors/0521_0231.roads.glb">
+		<road id="0521_0231.road.osm:way/77#0:0" centre_line="dashed" lanes_backward="1" lanes_forward="1" side_left="sidewalk" side_left_width="2.0" side_right="shoulder" speed_limit="50" width="7.0">
+			<curve p1="512.0 244.7 -40.5" c1="10.0 0 2.0" c2="-10.0 0 -1.5" p2="560.0 245.1 -30.0"/>
+		</road>
+		<road id="0521_0231.road.osm:way/79#0:0" centre_line="double" lanes_backward="2" lanes_forward="2" median="painted" median_width="1.5" side_left="shoulder" side_right="shoulder" sources="osm:way/79,osm:way/80" speed_limit="70" width="14.0" width_end="17.0">
+			<curve p1="600.0 245.4 -20.0" c1="20.0 0 8.0" c2="-15.0 0 -9.0" p2="660.0 245.6 10.0"/>
+		</road>
+		<road id="0521_0231.road.osm:way/83#0:0" lanes_backward="1" lanes_forward="1" side_left="shoulder" side_right="shoulder" structure="bridge" surface="paving" width="5.5">
+			<curve p1="560.0 245.1 -30.0" c1="2.0 0 -9.0" p2="575.0 245.0 -75.0"/>
+		</road>
+		<junction id="osm:node/1015" position="560.0 245.1 -30.0">
+			<arm direction="-0.98 -0.2" width="7.0" side_left="shoulder" side_right="sidewalk" side_right_width="2.0"/>
+			<arm direction="0.98 0.2" width="7.0" side_left="shoulder" side_right="sidewalk" side_right_width="2.0"/>
+			<arm direction="0.2 -0.98" width="5.5" side_left="shoulder" side_right="shoulder"/>
+		</junction>
+	</roads>
+	<platforms>
+		<platform id="osm:way/286068796" removed="true"/>
+		<platform id="osm:way/286068801" height="0.55" sheltered="true" width="6.0"/>
+		<platform id="osm:node/2450011" name="Kartuzy" ref="Kz"/>
+	</platforms>
+	<waters>
+		<water id="osm:way/31288411" natural="water" water="lake">
+			<param name="shoreline_seed" value="41"/>
+		</water>
+	</waters>
+	<tracks>
+		<track id="0521_0231.rail.osm:way/77#0:3" railway="201" sources="osm:way/77,osm:way/78" speed_limit="100" structure="bridge">
+			<curve p1="-805.278 218.268 1027.403" c1="-2.254 0 11.107" c2="2.438 0 -11.068" p2="-812.354 218.489 1060.658"/>
+		</track>
+		<switch id="sw500004719" railway="201" width="1.435">
+			<curve p1="-1133.623 219.094 2020.902" p2="-1120.719 218.62 1989.446"/>
+			<curve p1="-1133.623 219.094 2020.902" c1="4.302 0 -10.487" c2="-3.499 0 10.781" p2="-1121.917 218.622 1988.99"/>
+		</switch>
+		<track id="0521_0231.rail.osm:way/81#0:0" bed="gravel" sleeper_kind="wood" speed_limit="20">
+			<curve p1="-1121.917 218.622 1988.99" p2="-1110.2 218.5 1960.0"/>
+		</track>
+	</tracks>
+	<traction>
+		<section id="0521_0231.catenary.section#0" name="Kartuzy">
+			<power_source id="0521_0231.catenary.power" max_output_current="3000.0" nominal_voltage="3000.0" position="1005.946 251.443 -131.818"/>
+			<span id="0521_0231.catenary.span#0" contact_p1="1024.0 257.109 -150.057" contact_p2="987.891 256.978 -113.58" support_p1="1024.0 258.609 -150.057" support_p2="987.891 258.478 -113.58"/>
+			<span id="0521_0231.catenary.span#1" contact_p1="987.891 256.978 -113.58" contact_p2="951.782 256.847 -77.103" parallel="0521_0231.catenary.span#2"/>
+		</section>
+		<section>
+			<span id="0521_0231.catenary.span#2" contact_p1="989.3 256.98 -115.0" contact_p2="953.2 256.85 -78.5"/>
+		</section>
+	</traction>
+	<terrain>
+		<heightmap file="sectors/0521_0231.heightmap.exr" height_scale="1"/>
+		<sculpting file="sectors/0521_0231.sculpting.exr"/>
+		<painting file="sectors/0521_0231.painting.png"/>
+		<repainting file="sectors/0521_0231.repainting.png"/>
+	</terrain>
+	<biomes>
+		<biome id="trees" file="sectors/0521_0231.biome.trees.png"/>
+		<biome id="grass" file="sectors/0521_0231.biome.grass.png"/>
+	</biomes>
+	<decals>
+		<decal id="decal#1" normal_fade="0.5" opacity="0.9" position="-1116.2 221.4 1974.8" rotation="0 90 0" size="2.0 0.5 1.5" stamp="stamp#1"/>
+		<decal id="decal#2" colour="#d8d0c0" position="-1102.0 218.9 1966.3" range="400" rotation="0 -90 0" size="2.0 0.5 1.5" stamp="stamp#1"/>
+		<decal id="decal#3" name="Tablica stacyjna" position="550.2 248.0 -22.1" size="1.6 0.2 0.4" stamp="stamp#2"/>
+	</decals>
+	<references>
+		<reference id="reference#1" position="-512.0 201.3 3584.0" size="1024 1024" uri="ortho://PL92-E0437-N0702"/>
+		<reference id="reference#2" name="Station photo" opacity="0.4" position="-470.0 217.0 3082.0" rotation="-90 0 0" size="12.0 8.0" uri="scenery://references/station.jpg" visible="false"/>
+		<reference id="reference#3" name="Track layout" position="-1120.0 219.0 1990.0" size="200.0 120.0" uri="https://example.org/layouts/kartuzy.png"/>
+	</references>
+</sector>

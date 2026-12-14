@@ -112,9 +112,11 @@ After the import the description is the object's meaning. A later export of the 
 | `title` | Title. |
 | `license` | Licence, an SPDX identifier. |
 | `started`, `modified` | When the work started and when the description was last changed, `YYYY-MM-DDThh:mm:ss`. |
-| `epochs` | The object's railway epochs `I` … `VI`; none means every epoch (profile 4.1). |
+| `<excerpt>` | A short description, one line of text. Optional. |
+| `<description markup="plaintext|markdown">` | A long description, text of any length, plain or in markdown (default `plaintext`). Optional. |
+| `<period epoch year year_start year_end name preset/>` | A railway period of the object, repeated: an epoch `I` … `VI` (profile 4.1), or years - `year`, or from `year_start` to `year_end` (either may be open); `name` names the period. The attribute `preset` names the era preset the scenery is built with (`scenery.xml` only). No `<period>` means every epoch. |
 
-`<author name email roles/>` repeated: an author, its e-mail and its roles (`model`, `textures`, `physics`, `sounds`, `photos`, `other`). Title, authors and licence make the package glTF's XMP packet (`KHR_xmp_json_ld`).
+`<authors>` is a sibling of `<meta>` in the root `<asset>` (not inside `<meta>`) and holds `<author name email roles/>` repeated: an author, its e-mail and its roles (`model`, `textures`, `physics`, `sounds`, `photos`, `other`). Title, authors and licence make the package glTF's XMP packet (`KHR_xmp_json_ld`).
 
 `<tag k v/>` repeated, after the authors: the description's own facts of a key and a value each, e.g. `<tag k="region" v="Kaszuby"/>`; a key stands once.
 
@@ -157,7 +159,7 @@ The model's children, in this order:
 
 | Element | Content |
 |---|---|
-| `<sources origin>` with `<source kind id sha256 file/>`, in it `<param name value/>` repeated | The model's sources, each of a kind `kind` (once): `gltf` - an export made elsewhere (Blender), `t3d` - a game's T3D/E3D model, `osm` - an OSM building (built of the best there is of it: GUGiK's 3D mesh simplified, GUGiK's LoD2 models, OSM's tags). `id`: a file source's file (`gltf` in the sources directory; `t3d` its path in the game's data, of no extension) or a remote one's identifier (the building's OSM element, `way/123`). `origin`: the kind of the source the model was taken of, refreshed and imported anew of by default (`gltf` of none). An export `gltf` the editor only reads, never writes; a model built of another source it writes as `file` (a glTF in the object's folder). `sha256`: the hash of the glTF the model was taken of. `<param>`: the options the source was imported with, each by its name `name` (a text `value`), to be imported anew with the same; an `osm` source's `model` - what it is built of, `mesh` (GUGiK's 3D mesh), `lod2` (GUGiK's LoD2 models) or `osm` (OSM's tags), of none the best there is. The header (`osm_element`, `<t3d>`) never tells a source. |
+| `<sources origin>` with `<source kind id sha256 file/>`, in it `<param name value/>` repeated | The model's sources, each of a kind `kind` (once): `gltf` - an export made elsewhere (Blender), `t3d` - a game's T3D/E3D model, `osm` - an OSM building (built of the best there is of it). `id`: a file source's file (`gltf` in the sources directory; `t3d` its path in the game's data, of no extension) or a remote one's identifier (the building's OSM element, `way/123`). `origin`: the kind of the source the model was taken of, refreshed and imported anew of by default (`gltf` of none). An export `gltf` the editor only reads, never writes; a model built of another source it writes as `file` (a glTF in the object's folder). `sha256`: the hash of the glTF the model was taken of. `<param>`: the options the source was imported with, each by its name `name` (a text `value`), to be imported anew with the same; an `osm` source's `model` - what it is built of, `mesh` (a 3D mesh), `lod2` (a LoD2 model) or `osm` (OSM's tags), of none the best there is. The header (`osm_element`, `<t3d>`) never tells a source. |
 | `<axes forward_axis left_axis up_axis/>` | The axes the model stands along, `+X` … `-Z` (profile 4.1). |
 | `<t3d model skins textures/>` | T3D/E3D origin (profile 4.5): the game's model, the slot names in index order, the scenery node's textures. |
 | `<node>`, `<added>` | Nodes' meaning (7.1). |
