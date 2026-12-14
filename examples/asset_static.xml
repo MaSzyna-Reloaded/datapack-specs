@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- dworzec_kartuzy/asset.xml: a station building made of photos -->
+<asset format="1" type="static">
+	<meta title="Dworzec PKP Kartuzy" license="CC-BY-4.0" started="2026-11-02T18:20:00" modified="2026-12-01T19:40:59" epochs="III IV V VI">
+		<author name="Author" email="author@example.org" roles="model textures photos"/>
+	</meta>
+	<osm element="way/169274682">
+		<tag k="building" v="train_station"/>
+		<tag k="name" v="Dworzec PKP Kartuzy"/>
+		<tag k="addr:city" v="Kartuzy"/>
+		<tag k="addr:street" v="Dworzec"/>
+		<tag k="addr:housenumber" v="4"/>
+		<tag k="addr:postcode" v="83-300"/>
+	</osm>
+	<geo lat="54.3340156" lng="18.2057353" elevation="169" heading="107.5"/>
+	<channels>
+		<channel name="weather.rain" type="number" default="0" min="0" max="1" title="Rain"/>
+		<channel name="building.heating.level" type="number" default="1" min="0" max="1" title="Heating"/>
+		<channel name="bell.0.ringing" type="number" default="0" min="0" max="1" title="Bell"/>
+	</channels>
+	<models>
+		<model key="model" file="models/dworzec_kartuzy.gltf">
+			<sources>
+				<source kind="gltf" id="pkp-peronowe-modern/export/dworzec_kartuzy.glb" sha256="065c1a5d2eee88e7105782bc2ce605d8d82a0f3f94fd45d81653063b0984fa79"/>
+			</sources>
+			<node path="Dworzec_Kartuzy" semantic_id="building"/>
+			<node path="Dworzec_Kartuzy/Building" semantic_id="building.part_0"/>
+			<added name="Chimney_0" parent="Dworzec_Kartuzy/Building" position="2.4 9.1 -1.2" semantic_id="building.chimney.0"/>
+			<lod node="Dworzec_Kartuzy/Building" distances_m="120 400" hysteresis_m="10"/>
+			<auto_lod enabled="true" mode="nodes" levels="2" reduction="0.5" least_triangles="500" first_distance="120"/>
+			<material name="Walls" replacable_texture="walls">
+				<weather>
+					<wet porosity="0.3" roughness="0.2"/>
+					<snow max_slope="0.8"/>
+				</weather>
+			</material>
+			<material name="Roof" replacable_texture="roof">
+				<weather>
+					<wet porosity="0.1" roughness="0.2"/>
+					<runoff flow="slope" speed="1.1" density="6" min_slope="0.05"/>
+					<snow max_slope="0.8"/>
+				</weather>
+				<heat temperature="8" source="building.heating.level">
+					<mask file="textures/roof_heat_mask.png"/>
+				</heat>
+			</material>
+			<material name="Trim" replacable_texture="trim">
+				<weather>
+					<wet porosity="0.1" roughness="0.2"/>
+				</weather>
+			</material>
+			<material name="DormerWalls" replacable_texture="dormer_walls">
+				<weather>
+					<wet porosity="0.1" roughness="0.2"/>
+				</weather>
+			</material>
+			<material name="DormerRoofs" replacable_texture="dormer_roofs">
+				<weather>
+					<wet porosity="0.1" roughness="0.2"/>
+				</weather>
+			</material>
+			<light name="Entrance_Lamp" parent="Dworzec_Kartuzy" position="0 3.2 5.6" rotation="-90 0 0" type="spot" color="1 0.85 0.6" intensity="800" range="15" inner_cone="0.6" outer_cone="1.0" light_id="entrance" light_mode="daylight" light_threshold="0.325" light_attenuation="2" light_shadows="true"/>
+			<light_layer slot="walls" light_id="windows" light_mode="hours" light_threshold="0.325" light_hours="5 23"/>
+			<light_layer slot="roof" light_id="windows"/>
+			<collision node="Dworzec_Kartuzy/Building" kind="box" center="0 4.6 0" size="21.5 9.2 11.8" semantic_id="building.collision.body"/>
+			<emitter node="Dworzec_Kartuzy/Building/Chimney_0">
+				<smoke_source rate="6" max_particles="200" lifetime="4 8" speed="0.5 1.0" cone_angle="0.2" size="0.3 0.6" growth="0.2" acceleration="0 0.1 0" drag="0.1" material="effects.chimney_smoke" source="building.heating.level"/>
+			</emitter>
+			<sound name="Bell" parent="Dworzec_Kartuzy" position="-3.1 3.0 5.8" audio="sounds/bell.ogg">
+				<source gain="1.0" loop="true"/>
+				<emitter type="positional" gain="0.8">
+					<positional coneInnerAngle="6.283185307179586" coneOuterAngle="6.283185307179586" coneOuterGain="0" distanceModel="inverse" refDistance="2" maxDistance="80" rolloffFactor="1"/>
+				</emitter>
+				<sound_control source="bell.0.ringing" play="nonzero"/>
+			</sound>
+			<drip_line node="Dworzec_Kartuzy/Building" catchment_m2="42" source="weather.rain">
+				<edge a="-10.5 6.1 6.0" b="10.5 6.1 6.0" outward="0 0 1"/>
+				<edge a="10.5 6.1 -6.0" b="-10.5 6.1 -6.0" outward="0 0 -1"/>
+			</drip_line>
+			<water_outlet name="Downspout_0" parent="Dworzec_Kartuzy" position="10.6 0.2 6.1" catchment_m2="21" diameter="0.08" speed="0.5" source="weather.rain"/>
+			<heat_source name="Boiler_Room" parent="Dworzec_Kartuzy" position="-7.5 1.5 0" shape="box" size="4 3 5" falloff="2.5" temperature="25" source="building.heating.level"/>
+		</model>
+	</models>
+	<paintings>
+		<painting name="photo" source="pkp-peronowe-modern/export/skins/photo">
+			<material material="Walls" base_color="skins/photo/walls_base_color.png" normal="skins/photo/walls_normal.png" normal_strength="-0.7"/>
+			<material material="Roof" base_color="skins/photo/roof_base_color.png" normal="skins/photo/roof_normal.png" normal_strength="2.3"/>
+			<material material="Trim" base_color="skins/photo/trim_base_color.png"/>
+			<material material="DormerWalls" base_color="skins/photo/dormer_walls_base_color.png"/>
+			<material material="DormerRoofs" base_color="skins/photo/dormer_roofs_base_color.png"/>
+			<light layer="walls" tint="0.8627 0.5282 0.098 1" blend="0.3" brightness="0.58"/>
+			<light layer="roof" tint="1 0.8 0.45 1" blend="0.66" brightness="0"/>
+		</painting>
+	</paintings>
+	<photos>
+		<photo file="photos/IMG_9698.JPEG">
+			<part corners="0 1 2 3" points="334.915 601.1354 808.0882 578.5371 814.0096 926.2292 323.6633 928.4798"/>
+			<part corners="0 3 4 5" points="1300.8372 564.3907 1447.293 414.3628 1604.4651 396.5023 1771.7062 543.9879 1805.7984 919.2465 1298.3309 922.3598"/>
+			<part corners="0 1 2 3" points="1120.4 140.2 1702.8 151.9 1698.3 388.7 1116.9 380.1" tile="1.2 0.9"/>
+		</photo>
+		<photo file="photos/1759878020590e6029a6f41ff7d1ff868d34815d6f-3100.webp">
+			<part corners="0 1 2 3" points="1031.2367 311.1762 1194.8211 381.722 1211.1795 659.8154 1048.6175 680.2635"/>
+		</photo>
+		<projections painting="photo">
+			<projection material="Walls" slot="walls" photo="photos/IMG_9698.JPEG" part="0" size="10.88 8.4999" outline="0.0053 0.2842 0.0053 0.1026 0.2378 0.1026 0.2378 0.2842" uv="0.0053 0.1026 0.2378 0.1026 0.2378 0.2842 0.0053 0.2842"/>
+			<projection material="Walls" slot="walls" photo="photos/IMG_9698.JPEG" part="1" size="12.6445 12" outline="0.2808 0.9946 0.2808 0.813 0.3754 0.7382 0.4564 0.7382 0.551 0.813 0.551 0.9946" uv="0.2808 0.7382 0.551 0.7382 0.551 0.9946 0.2808 0.9946"/>
+			<projection material="Roof" slot="roof" photo="photos/IMG_9698.JPEG" part="2" size="11.9139 8.136" outline="0.8087 0.394 0.4126 0.394 0.4126 0.1236 0.8087 0.1236" uv="0.4126 0.1236 0.8087 0.1236 0.8087 0.394 0.4126 0.394"/>
+		</projections>
+	</photos>
+</asset>
